@@ -1,0 +1,10 @@
+{
+ "det_floor": 0.01,
+ "min_studies": 3,
+ "n_perm": 2000,
+ "n_hits_tested": 39,
+ "n_background": 1557,
+ "hit_median_effect": 0.1272182653173807,
+ "bg_median_effect": 0.12720770008331847,
+ "n_hits_above_bg_95th": 3
+}
