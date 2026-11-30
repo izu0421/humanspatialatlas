@@ -3,16 +3,8 @@ MRGPRX2,receptor,construct,MRGPRX2+GAST
 GAST,partner,construct,MRGPRX2+GAST
 MRGPRX2,receptor,construct,MRGPRX2+SST
 SST,partner,construct,MRGPRX2+SST
-GPR45,receptor,construct,GPR45+CCK
-CCK,partner,construct,GPR45+CCK
-GPR65,receptor,construct,GPR65+CCL23
-CCL23,partner,construct,GPR65+CCL23
 MRGPRF,receptor,construct,MRGPRF+VEGFC
 VEGFC,partner,construct,MRGPRF+VEGFC
-GPR39,receptor,construct,GPR39+FGB
-FGB,partner,construct,GPR39+FGB
-GPR39,receptor,construct,GPR39+FGA
-FGA,partner,construct,GPR39+FGA
 GPR152,receptor,construct,GPR152+GHRL
 GHRL,partner,construct,GPR152+GHRL
 GPR152,receptor,construct,GPR152+PF4
