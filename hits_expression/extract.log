@@ -131,3 +131,42 @@
 22:41:16 6050/7605 done, 0.10 s/sample, ~3 min left
 22:41:25 6100/7605 done, 0.10 s/sample, ~3 min left
 22:41:36 6150/7605 done, 0.10 s/sample, ~2 min left
+22:41:46 6200/7605 done, 0.10 s/sample, ~2 min left
+22:41:57 6250/7605 done, 0.10 s/sample, ~2 min left
+22:42:08 6300/7605 done, 0.10 s/sample, ~2 min left
+22:42:21 6350/7605 done, 0.10 s/sample, ~2 min left
+22:42:33 6400/7605 done, 0.11 s/sample, ~2 min left
+22:42:46 6450/7605 done, 0.11 s/sample, ~2 min left
+22:43:00 6500/7605 done, 0.11 s/sample, ~2 min left
+22:43:17 6550/7605 done, 0.11 s/sample, ~2 min left
+22:43:31 6600/7605 done, 0.11 s/sample, ~2 min left
+22:43:50 6650/7605 done, 0.11 s/sample, ~2 min left
+22:44:08 6700/7605 done, 0.12 s/sample, ~2 min left
+22:44:36 6750/7605 done, 0.12 s/sample, ~2 min left
+22:45:08 6800/7605 done, 0.12 s/sample, ~2 min left
+22:45:46 6850/7605 done, 0.13 s/sample, ~2 min left
+22:46:41 6900/7605 done, 0.13 s/sample, ~2 min left
+22:47:16 6950/7605 done, 0.14 s/sample, ~2 min left
+22:47:42 7000/7605 done, 0.14 s/sample, ~1 min left
+22:48:13 7050/7605 done, 0.14 s/sample, ~1 min left
+22:48:42 7100/7605 done, 0.15 s/sample, ~1 min left
+22:49:17 7150/7605 done, 0.15 s/sample, ~1 min left
+22:49:54 7200/7605 done, 0.16 s/sample, ~1 min left
+22:50:42 7250/7605 done, 0.16 s/sample, ~1 min left
+22:51:21 7300/7605 done, 0.17 s/sample, ~1 min left
+22:52:08 7350/7605 done, 0.17 s/sample, ~1 min left
+22:53:08 7400/7605 done, 0.18 s/sample, ~1 min left
+22:54:33 7450/7605 done, 0.19 s/sample, ~0 min left
+22:56:44 7500/7605 done, 0.20 s/sample, ~0 min left
+23:04:38 7550/7605 done, 0.27 s/sample, ~0 min left
+23:09:54 7600/7605 done, 0.31 s/sample, ~0 min left
+23:12:00 DONE 7705 samples, 439185 rows, 310779 (sample,gene) pairs measurable
+23:12:00 per-gene measurable sample counts, lowest first:
+23:12:00    IFNL3       3786
+23:12:00    GPR75       4167
+23:12:00    LHB         4607
+23:12:00    PF4         4801
+23:12:00    MRGPRX2     4805
+23:12:00    CATSPER2    4936
+23:12:00    GPR152      5161
+23:12:00    GPR45       5166
