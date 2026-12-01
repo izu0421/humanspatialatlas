@@ -26,3 +26,8 @@ celltype_refs/
 # panel genes the reference carried, the label granularity and the solver, which is the
 # provenance a reader needs and the pickle does not provide.
 celltype_models/*.pkl
+
+# Manuscript figures are embedded in manuscript.html as data URIs inside the
+# ENCRYPTED payload. A copy served beside the page at figures/FIG1.png would be
+# readable without the password, so the published root carries none.
+/figures/

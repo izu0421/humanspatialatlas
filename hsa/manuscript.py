@@ -17,7 +17,6 @@ from __future__ import annotations
 import base64
 import logging
 import re
-import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -28,7 +27,6 @@ logger = logging.getLogger(__name__)
 ROOT = RUNS.parent
 MANUSCRIPT = ROOT.parent / "manuscript"
 FIGDIR = MANUSCRIPT / "figures"
-OUTFIG = ROOT / "figures"
 
 # (notebook stem, file stem, figure label, title). The legend is read from the
 # notebook's final markdown cell, so it cannot drift from the panels it describes.
@@ -39,6 +37,10 @@ FIGURES = [
      'One proximity statistic across four physically distinct interaction classes'),
     ('fig3_benchmark', 'FIG3', 'Figure 3',
      'The folding engine, the agent that triages it, and the orphan screen'),
+    ('fig4_validation', 'FIG4', 'Figure 4',
+     'Every control the orphan screen had to pass'),
+    ('fig5_lead_hits', 'FIG5', 'Figure 5',
+     'The two lead hits and the disease associations of the hit genes'),
     ('edf1_pipeline_accounting', 'EDF1', 'Extended Data Figure 1',
      'Where every candidate dataset and sample goes'),
     ('edf2_platform_saturation', 'EDF2', 'Extended Data Figure 2',
@@ -59,7 +61,17 @@ FIGURES = [
      'Recurrence across tissues barely separates annotated pairs from decoys'),
     ('edf10_benchmark_validity', 'EDF10', 'Extended Data Figure 10',
      'The published folding benchmark is confounded by study bias, and an unbiased replacement'),
+    ('suppl1_screen_output', 'SUPPL1', 'Supplementary Figure 1',
+     'What the orphan screen returned, in full'),
+    ('suppl2_hit_structures', 'SUPPL2', 'Supplementary Figure 2',
+     'The eight confirmed hits not shown in Figure 5'),
 ]
+
+# The page runs main figures, then extended data, then supplementary. The heading
+# for a section is emitted once, when its first figure is reached, so a missing
+# figure cannot leave a heading with nothing under it.
+SECTIONS = [("Extended", "Extended data figures"),
+            ("Supplementary", "Supplementary figures")]
 
 
 def _legend(notebook_stem: str, label: str) -> str:
@@ -103,7 +115,6 @@ def _b64(p: Path) -> str:
 
 
 def build() -> Path:
-    OUTFIG.mkdir(parents=True, exist_ok=True)
     try:
         from . import export as _ex
         h = _ex.headline()
@@ -111,20 +122,25 @@ def build() -> Path:
         h = {}
 
     blocks = []
+    seen_headings = set()
     for notebook_stem, stem, label, title in FIGURES:
         legend = _legend(notebook_stem, label)
         src = FIGDIR / f"{stem}.png"
         if not src.exists():
             logger.warning("missing figure %s", src.name)
             continue
-        shutil.copy(src, OUTFIG / src.name)
-        svg = FIGDIR / f"{stem}.svg"
-        if svg.exists():
-            shutil.copy(svg, OUTFIG / svg.name)
-        if label.startswith("Extended") and not any(
-                "supplementary-divider" in b for b in blocks):
-            blocks.append('<hr class="supplementary-divider">'
-                          '<h2 class="supp">Extended data figures</h2>')
+        # The figure is embedded in the page below as a base64 data URI, so it is
+        # NOT also copied next to the page. An earlier version did copy it, which
+        # left every manuscript figure readable at figures/FIG1.png on a site whose
+        # index.html and manuscript.html are both password-protected -- the exact
+        # thing the password was put there to prevent, reachable by guessing a
+        # filename. The source figures stay in manuscript/figures/, under the
+        # notebook that draws them.
+        for prefix, heading in SECTIONS:
+            if label.startswith(prefix) and heading not in seen_headings:
+                seen_headings.add(heading)
+                blocks.append('<hr class="supplementary-divider">'
+                              f'<h2 class="supp">{heading}</h2>')
         blocks.append(
             f'<figure id="{stem}">\n'
             f'  <img src="data:image/png;base64,{_b64(src)}" alt="{title}">\n'

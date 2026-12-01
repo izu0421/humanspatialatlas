@@ -1,0 +1,42 @@
+{
+ "MRGPRF + VEGFC": {
+  "png": "ARM_T1_MRGPRF__VEGFC__Vascular-endothelial-gro_112-227.png",
+  "contacts": 40
+ },
+ "MRGPRX2 + SST": {
+  "png": "ARM_T2_MRGPRX2__SST__Somatostatin-14_103-116.png",
+  "contacts": 23
+ },
+ "GPR4 + CTSG": {
+  "png": "ARM_T2_GPR4__CTSG__Cathepsin-G,-C-terminal-_21-243.png",
+  "contacts": 19
+ },
+ "GPR152 + GHRL": {
+  "png": "ARM_T2_GPR152__GHRL__Obestatin_76-98.png",
+  "contacts": 32
+ },
+ "GPR152 + PF4": {
+  "png": "ARM_T2_GPR152__PF4__Platelet-factor-4,-short_48-101.png",
+  "contacts": 36
+ },
+ "MRGPRX2 + GAST": {
+  "png": "ARM_T2_MRGPRX2__GAST__Gastrin-6_87-92.png",
+  "contacts": 19
+ },
+ "GPR26 + Glutamate": {
+  "png": "GPR26__SLC1A1.png",
+  "contacts": 13
+ },
+ "GPR85 + Noradrenaline": {
+  "png": "GPR85__DBH.png",
+  "contacts": 14
+ },
+ "GPR26 + GABA": {
+  "png": "GPR26__SLC6A1.png",
+  "contacts": 11
+ },
+ "GPR26 + Acetylcholine": {
+  "png": "GPR26__SLC10A4.png",
+  "contacts": 13
+ }
+}
