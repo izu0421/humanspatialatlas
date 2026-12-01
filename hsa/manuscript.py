@@ -35,12 +35,11 @@ FIGURES = [
      'An agent-assembled atlas of human spatial transcriptomics'),
     ('fig2_ligand_receptor', 'FIG2', 'Figure 2',
      'One proximity statistic across four physically distinct interaction classes'),
-    ('fig3_benchmark', 'FIG3', 'Figure 3',
-     'The folding engine, the agent that triages it, and the orphan screen'),
-    ('fig4_validation', 'FIG4', 'Figure 4',
-     'Every control the orphan screen had to pass'),
-    ('fig5_lead_hits', 'FIG5', 'Figure 5',
-     'The two lead hits and the disease associations of the hit genes'),
+    # Figures 3, 4 and 5 were merged: the main figure keeps the controls that could
+    # have refuted a hit and the structures that say what was found, and everything
+    # describing the method moved to Supplementary 3, 4 and 5.
+    ('fig3_hits', 'FIG3', 'Figure 3',
+     "The controls the orphan screen's hits had to pass, and where they bind"),
     ('edf1_pipeline_accounting', 'EDF1', 'Extended Data Figure 1',
      'Where every candidate dataset and sample goes'),
     ('edf2_platform_saturation', 'EDF2', 'Extended Data Figure 2',
@@ -64,7 +63,13 @@ FIGURES = [
     ('suppl1_screen_output', 'SUPPL1', 'Supplementary Figure 1',
      'What the orphan screen returned, in full'),
     ('suppl2_hit_structures', 'SUPPL2', 'Supplementary Figure 2',
-     'The eight confirmed hits not shown in Figure 5'),
+     'The eight confirmed hits not shown in Figure 3'),
+    ('suppl3_screen_method', 'SUPPL3', 'Supplementary Figure 3',
+     'The folding engine, the triage agent, and the screen as executed'),
+    ('suppl4_screen_controls', 'SUPPL4', 'Supplementary Figure 4',
+     'Calibrating the gate, and what a cut does on its own'),
+    ('suppl5_hit_gene_disease', 'SUPPL5', 'Supplementary Figure 5',
+     'Disease associations of the genes behind the confirmed hits'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
