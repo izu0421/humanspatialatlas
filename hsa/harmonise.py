@@ -33,6 +33,8 @@ OUT = RUNS / "harmonise_log.csv"
 # Per-cell columns every sample should carry, so a concatenated atlas is self-describing without
 # a side lookup. Sample-level values are broadcast; that is the point -- after concat they are
 # the only thing distinguishing one section's cells from another's.
+# Fields harmonisation broadcasts. Each is written only when the sample-level value
+# is present, or when the file has nothing real under that key already -- see _write.
 OBS_FIELDS = [
     "sample_id", "accession", "source", "technology_resolved", "tissue",
     "tissue_ontology_term_id", "disease_state", "sex", "age_group", "donor_id",
@@ -44,7 +46,44 @@ COUNTS_RECOVERABLE = {"raw_counts": "yes", "log1p": "yes_expm1", "normalised": "
                       "other": "no", "scaled": "no"}
 
 
-def _write(g, key, val):
+MISSING = {"", "unknown", "nan", "none", "na", "null"}
+
+
+def _is_missing(val) -> bool:
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return True
+    return str(val).strip().lower() in MISSING
+
+
+def _existing_is_informative(g, key) -> bool:
+    """Does the file already hold real per-cell values under `key`?
+
+    Harmonisation broadcasts ONE sample-level value across every cell, so it must not
+    overwrite a column the submitter filled in per cell. donor_id was being lost this
+    way: the CELLxGENE heart sections carry 16 infarct and 7 healthy donors in
+    obs/donor_id, sample_meta had no donor for them, and _write replaced the column
+    with the string "unknown" -- which reads as present to anything checking for
+    nulls, so every donor-level analysis silently lost those studies.
+    """
+    try:
+        d = g[key]
+        if isinstance(d, h5py.Group) and "categories" in d:
+            vals = [x.decode() if isinstance(x, bytes) else str(x)
+                    for x in d["categories"][:]]
+        else:
+            raw = d[:] if not isinstance(d, h5py.Group) else d["values"][:]
+            vals = [x.decode() if isinstance(x, bytes) else str(x) for x in raw[:1000]]
+    except Exception:
+        return False
+    real = {v.strip().lower() for v in vals} - MISSING
+    return len(real) > 0
+
+
+def _write(g, key, val, protect=False):
+    # A sample-level value that is MISSING must never replace per-cell data already
+    # in the file; the broadcast would turn information into the word "unknown".
+    if protect and _is_missing(val) and key in g and _existing_is_informative(g, key):
+        return "kept"
     if key in g:
         del g[key]
     if val is None or (isinstance(val, float) and np.isnan(val)):
@@ -71,9 +110,21 @@ def harmonise_one(path: str, meta: dict) -> dict:
             n = d["codes"].shape[0]
 
         added = []
+        pre_existing = [k for k in obs.keys() if not k.startswith("_")]
+        kept = []
         for f in OBS_FIELDS:
             v = meta.get(f)
-            v = "unknown" if v is None or (isinstance(v, float) and np.isnan(v)) else str(v)
+            # A MISSING sample-level value must not overwrite real per-cell data. This
+            # is how donor_id was lost: the CELLxGENE heart sections carry 16 infarct
+            # and 7 healthy donors in obs/donor_id, sample_meta had none for them, and
+            # the broadcast replaced the column with the string "unknown" -- which
+            # reads as present to anything testing for nulls, so every donor-level
+            # analysis silently dropped those studies instead of reporting them.
+            if _is_missing(v) and f in obs and _existing_is_informative(obs, f):
+                kept.append(f)
+                added.append(f)
+                continue
+            v = "unknown" if _is_missing(v) else str(v)
             if f in obs:
                 del obs[f]
             # one value per cell, stored as a categorical so a 1M-cell section costs a few bytes
@@ -86,11 +137,16 @@ def harmonise_one(path: str, meta: dict) -> dict:
                                dtype=h5py.string_dtype(encoding="utf-8"))
             grp.create_dataset("codes", data=np.zeros(n, dtype=np.int8))
             added.append(f)
+        rec["obs_kept"] = ";".join(kept)
 
         obs.attrs["encoding-type"] = "dataframe"
         obs.attrs["encoding-version"] = "0.2.0"
         obs.attrs["_index"] = idx_name
-        obs.attrs["column-order"] = np.array(added, dtype=object)
+        # Columns the submitter supplied stay in column-order. Setting it to the
+        # broadcast fields alone hid every other column from anndata, which is why a
+        # standardised section appears to carry 13 columns and nothing else.
+        order = added + [k for k in pre_existing if k not in added]
+        obs.attrs["column-order"] = np.array(order, dtype=object)
         rec["obs_added"] = len(added)
         rec["n_obs"] = int(n)
 
