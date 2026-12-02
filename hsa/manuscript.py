@@ -70,6 +70,8 @@ FIGURES = [
      'Calibrating the gate, and what a cut does on its own'),
     ('suppl5_hit_gene_disease', 'SUPPL5', 'Supplementary Figure 5',
      'Disease associations of the genes behind the confirmed hits'),
+    ('suppl6_disease_screen', 'SUPPL6', 'Supplementary Figure 6',
+     'The disease screen displaced from Figure 2'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
