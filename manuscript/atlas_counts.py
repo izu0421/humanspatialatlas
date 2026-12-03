@@ -1,7 +1,7 @@
 """Counts behind the pipeline panels: one fate per candidate dataset and per sample.
 
-Figure 1a and Extended Data Figure 1 both read these functions, so the stage strip and
-the full accounting cannot disagree. Nothing here is typed in: every number is read from
+Figure 1a and Figure 1b both read these functions, so the stage strip and the full
+accounting cannot disagree. Nothing here is typed in: every number is read from
 the catalogue, the sample manifest, or a file that one of the stages wrote.
 """
 from __future__ import annotations

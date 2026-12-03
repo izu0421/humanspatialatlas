@@ -53,34 +53,31 @@ FIGURES = [
      'An LLM agent narrows 109,678 scored ligand-receptor pairs to 19 candidate '
      'ligands for orphan receptors, and AlphaFold3 separates peptide-GPCR pairs '
      'where RoseTTAFold2-PPI is at chance'),
-    ('edf1_pipeline_accounting', 'EDF1', 'Extended Data Figure 1',
-     'Counts and genes per measured unit fall year on year as the platform mix '
-     'shifts, and cancer is the largest disease category in the atlas'),
-    ('edf2_platform_saturation', 'EDF2', 'Extended Data Figure 2',
+    ('edf1_platform_saturation', 'EDF1', 'Extended Data Figure 1',
      'Visium, Xenium and Visium HD saturate at 2,579, 246 and 129 sections, '
      'while Stereo-seq does not saturate within the 99 available'),
-    ('edf3_statistic_components', 'EDF3', 'Extended Data Figure 3',
+    ('edf2_statistic_components', 'EDF2', 'Extended Data Figure 2',
      'z_mean, z_max and called fraction contribute differently to adhesion, '
      'metabolite-receptor, receptor-receptor and ligand-receptor pairs'),
-    ('edf4_range_families', 'EDF4', 'Extended Data Figure 4',
+    ('edf3_range_families', 'EDF3', 'Extended Data Figure 3',
      'Collagen/integrin adhesion scores highest and interferon signalling lowest '
      'in SpatialDM z_max across CellPhoneDB signalling families'),
-    ('edf5_interaction_range', 'EDF5', 'Extended Data Figure 5',
+    ('edf4_interaction_range', 'EDF4', 'Extended Data Figure 4',
      'DSG1–DSC3 and CXCL12–CXCR4 show how interaction range governs what '
      'SpatialDM detects'),
-    ('edf6_method_replication', 'EDF6', 'Extended Data Figure 6',
+    ('edf5_method_replication', 'EDF5', 'Extended Data Figure 5',
      'LIANA+ reproduces SpatialDM scores at r = 0.997 and adds nothing in '
      'combination'),
-    ('edf7_coexpression_confound', 'EDF7', 'Extended Data Figure 7',
+    ('edf6_coexpression_confound', 'EDF6', 'Extended Data Figure 6',
      'Same-cell co-expression tracks nearest-neighbour distance and reverses the '
      'adhesion effect after adjustment'),
-    ('edf8_recurrence_null', 'EDF8', 'Extended Data Figure 8',
+    ('edf7_recurrence_null', 'EDF7', 'Extended Data Figure 7',
      'An empirical p-value floor, negative binomial misfit and PPIA outlier '
      'structure in the orphan recurrence screen of 78 receptors'),
-    ('edf8_recurrence_null', 'EDF9', 'Extended Data Figure 9',
+    ('edf7_recurrence_null', 'EDF8', 'Extended Data Figure 8',
      'Observability-conditioned recurrence reaches AUROC 0.524 against 0.619 for '
      'SpatialDM z_mean on the same benchmark'),
-    ('edf10_benchmark_validity', 'EDF10', 'Extended Data Figure 10',
+    ('edf9_benchmark_validity', 'EDF9', 'Extended Data Figure 9',
      'BioGRID–STRING degree separates RoseTTAFold2-PPI benchmark positives from '
      "negatives 9.6-fold, while the gold standard's positives and negatives are "
      'matched'),
@@ -103,8 +100,8 @@ FIGURES = [
      "The controls the orphan screen's hits had to pass"),
     ('suppl8_atlas_composition', 'SUPPL8', 'Supplementary Figure 8',
      'Four fifths of the samples come from GEO and Zenodo, Visium HD and Xenium '
-     'contribute the most measured units, and the platforms separate into targeted '
-     'panels and whole-transcriptome assays'),
+     'contribute the most measured units, and counts per measured unit fall year '
+     'on year as the platform mix shifts'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading

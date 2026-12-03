@@ -111,10 +111,10 @@ on the 5,000-gene Xenium panel, and 74 of 6,044 samples from the sequencing plat
 fewer. Imaging-based platforms overtook sequencing-based platforms during 2025
 (Supplementary Figure 8d). That shift is visible in the
 samples themselves: median counts and median genes per measured unit both fall year on
-year as the mix moves from spots to bins and cells (Extended Data Figure 1a, b). Cancer is
+year as the mix moves from spots to bins and cells (Supplementary Figure 8e, f). Cancer is
 the largest
 annotated disease category, ahead of healthy donors, and 19% of samples carry no disease
-annotation (Extended Data Figure 1c).
+annotation (Supplementary Figure 8g).
 
 ### SpatialDM z-scores track physical interaction range, from collagen and integrin adhesion to interferon diffusion
 
@@ -134,7 +134,7 @@ How many sections the benchmark needs before it stops improving is a property of
 platform and not of the statistic. Visium reaches 95% of its gain above chance at 2,579
 sections, Xenium at 246 and Visium HD at 129, while Stereo-seq does not reach it within
 the 99 available, so a section is worth a different amount depending on the platform that
-produced it (Extended Data Figure 2). Which component of the statistic carries the
+produced it (Extended Data Figure 1). Which component of the statistic carries the
 separation also depends on the class: adhesion pairs are separated best by the maximum z
 in their single best tissue, at 0.681 against 0.670 for the mean across tissues, while the
 remaining classes are separated best by the mean, by margins of 0.004 or less, and for two
@@ -142,12 +142,12 @@ of the five classes the two scoring methods disagree about which component wins 
 Data Figure 3). A single summary of the statistic therefore hides the class structure.
 
 Stratifying by signalling family shows that the statistic orders families by physical
-interaction range (Extended Data Figure 4). Collagen and integrin adhesion reaches a median
+interaction range (Extended Data Figure 3). Collagen and integrin adhesion reaches a median
 maximum z of 6.37 over 217 annotated pairs, and interferon signalling 0.67 over 40. Each of
 the four contact-dependent families ranks above each of the five diffusible families
 (one-sided Mann-Whitney P = 0.008 over families). Within the ligand-receptor class, the
 maximum z separates pairs whose ligand acts by contact from decoys better than pairs whose
-ligand diffuses, by 0.054 AUROC (95% CI 0.019 to 0.083; Extended Data Figure 5e). The
+ligand diffuses, by 0.054 AUROC (95% CI 0.019 to 0.083; Extended Data Figure 4e). The
 statistic therefore detects contact-dependent interactions specifically, and not
 interactions in general.
 
@@ -156,7 +156,7 @@ sections, spatial information improves on protein abundance alone by 0.0075 AURO
 CellPhoneDB ligand-receptor pairs (95% CI -0.010 to 0.026), an interval that includes zero.
 The gain is carried by the other classes: 0.145 for adhesion pairs (0.101 to 0.181), 0.053
 for metabolite-receptor pairs (0.022 to 0.086) and 0.152 for receptor-receptor pairs, whose
-35 pairs leave an interval that includes zero (-0.008 to 0.329; Extended Data Figure 5e). A second
+35 pairs leave an interval that includes zero (-0.008 to 0.329; Extended Data Figure 4e). A second
 method applied to the same sections and the same pairs agrees with the first at a per-pair
 Pearson correlation of 0.997 and contributes nothing in combination (Extended Data
 Figure 6).
@@ -164,7 +164,7 @@ Figure 6).
 A further confound bounds any proximity result. Nearest-neighbour distance between two
 gene-positive populations tracks how often the two genes are detected in the same cell, at
 approximately 1.5 times the median effect of the fifteen signalling families that appear
-closest (Extended Data Figure 7). For the adhesion class, same-cell co-expression is a mediator and not a
+closest (Extended Data Figure 6). For the adhesion class, same-cell co-expression is a mediator and not a
 confound, so adhesion cannot be assessed by this approach.
 
 ### Cross-tissue recurrence identifies no partner for any of 78 orphan receptors
@@ -177,24 +177,24 @@ significant pair at a false discovery rate of 5%, with a minimum q value of 0.08
 
 Two defects had to be excluded before that result could be interpreted. The empirical
 p-value floor is one divided by the number of decoys plus one, here 5.8 x 10^-4, against a
-Benjamini-Hochberg threshold of 5.3 x 10^-7 (Extended Data Figure 8a). The floor exceeds
+Benjamini-Hochberg threshold of 5.3 x 10^-7 (Extended Data Figure 7a). The floor exceeds
 the threshold by a factor of 1,095, so a single significant pair would have required
 approximately 1.9 million decoys against the 12,473 available, and the absence of hits was
 arithmetic. Replacing the empirical null with a parametric one exposed a second defect: a
 negative binomial null is anti-conservative by a factor of 36 at P < 10^-4, and a
 within-receptor null by 33.5, because 45% of the residual variance lies between partner
 genes and not between receptors. PPIA alone is a top-1% outlier for 38 of 78 receptors
-(Extended Data Figure 8c). A two-way null fitting receptor and partner margins separately
-reduces the anti-conservatism to 3.7-fold (Extended Data Figure 8b). The corrected screen
+(Extended Data Figure 7c). A two-way null fitting receptor and partner margins separately
+reduces the anti-conservatism to 3.7-fold (Extended Data Figure 7b). The corrected screen
 remains empty, and because the null that produced it is still biased towards hits, the
 negative result is conservative.
 
 The statistic itself accounts for the outcome. Recurrence separates annotated
 ligand-receptor pairs from decoys at AUROC 0.524 (95% CI 0.512 to 0.537), reaching 0.636
 for adhesion pairs and 0.677 for receptor-receptor pairs, neither of which transfers to
-orphan G-protein coupled receptors (Extended Data Figure 8d). On the same benchmark, the
+orphan G-protein coupled receptors (Extended Data Figure 7d). On the same benchmark, the
 spatial mean z reaches 0.619 and detection-based abundance alone 0.544, so recurrence
-conditioned on observability is the weakest statistic available (Extended Data Figure 9).
+conditioned on observability is the weakest statistic available (Extended Data Figure 8).
 Widening the gene universe would multiply tests of a near-uninformative statistic, and we
 did not do so.
 
@@ -260,7 +260,7 @@ alignment alone, which is why one pair can set AUCPR at this prevalence.
 The benchmark carries one defect that cannot be corrected within it. Its positives are
 drawn from proteins 9.6-fold better studied than its negatives, measured in an independent
 literature graph, and re-weighting the negatives to match leaves an effective sample size
-of 57 of 2,000 (Extended Data Figure 10). We therefore replaced it. The benchmark we take forward is the leakage-controlled human
+of 57 of 2,000 (Extended Data Figure 9). We therefore replaced it. The benchmark we take forward is the leakage-controlled human
 gold standard of Bernett et al., whose positives are curated from HIPPIE and whose
 negatives are sampled with node degree preserved. On the same independent reference it is
 balanced to 1.09-fold, against 9.57-fold for the published set, and it shares 120 of its
