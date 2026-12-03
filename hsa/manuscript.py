@@ -54,8 +54,8 @@ FIGURES = [
      'ligands for orphan receptors, and AlphaFold3 separates peptide-GPCR pairs '
      'where RoseTTAFold2-PPI is at chance'),
     ('edf1_pipeline_accounting', 'EDF1', 'Extended Data Figure 1',
-     'Of 4,419 candidate datasets and the 11,667 samples of those processed, '
-     '7,620 samples from 1,476 datasets reach the atlas'),
+     'Counts and genes per measured unit fall year on year as the platform mix '
+     'shifts, and cancer is the largest disease category in the atlas'),
     ('edf2_platform_saturation', 'EDF2', 'Extended Data Figure 2',
      'Visium, Xenium and Visium HD saturate at 2,579, 246 and 129 sections, '
      'while Stereo-seq does not saturate within the 99 available'),
@@ -101,6 +101,10 @@ FIGURES = [
      'sections are matched on curated tissue'),
     ('suppl7_hit_controls', 'SUPPL7', 'Supplementary Figure 7',
      "The controls the orphan screen's hits had to pass"),
+    ('suppl8_atlas_composition', 'SUPPL8', 'Supplementary Figure 8',
+     'Four fifths of the samples come from GEO and Zenodo, Visium HD and Xenium '
+     'contribute the most measured units, and the platforms separate into targeted '
+     'panels and whole-transcriptome assays'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading

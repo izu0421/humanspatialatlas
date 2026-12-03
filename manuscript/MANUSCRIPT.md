@@ -69,7 +69,7 @@ pipeline to a screen of 5,000 candidate partners.
 We constructed the atlas as a sequence of seven agents, each with a fixed contract
 (Figure 1a). The harvest agent searches fourteen lanes covering public archives, vendor
 catalogues and the literature, and returned 4,419 candidate datasets. The fate of each is
-accounted for in Extended Data Figure 1. A curation agent assigns each candidate one
+accounted for in Figure 1b. A curation agent assigns each candidate one
 verdict: 953 were not spatial or not human, 327 were under
 restricted access and 631 held raw data only, and 634 await processing. The remaining 1,874
 datasets hold 11,667 samples. Fetching retrieved their expression matrices and coordinates,
@@ -97,20 +97,24 @@ matrices.
 
 No single archive holds the atlas. GEO contributes 5,091 of the 7,620 samples and Zenodo a
 further 989, and the measured units do not follow the sample counts, because the deposits
-placed on general-purpose hosts are predominantly Visium HD and MERFISH (Figure 1b). Colon,
+placed on general-purpose hosts are predominantly Visium HD and MERFISH
+(Supplementary Figure 8a). Colon,
 lung, breast and brain contribute the most measured units, and the fraction measured at
 single-cell resolution, as opposed to spots or bins, varies between them (Figure 1c).
 Xenium contributes the most measured units of any platform, followed by Visium HD and
-MERFISH (Figure 1d). The platforms separate into targeted panels, with medians of 315 to
+MERFISH (Supplementary Figure 8b). The platforms separate into targeted panels, with
+medians of 315 to
 983 genes per sample, and whole-transcriptome assays, with medians of 18,085 to 42,266
-(Figure 1e). The separation holds for platform medians and is not complete: 287 of 1,604
-samples from the imaging platforms measure at least 2,000 genes, 255 of them on the
-5,000-gene Xenium panel, and 76 of 6,064 samples from the sequencing platforms hold fewer. Imaging-based platforms
-overtook sequencing-based platforms during 2025 (Figure 1f). That shift is visible in the
+(Supplementary Figure 8c). The separation holds for platform medians and is not complete:
+285 of 1,576 samples from the imaging platforms measure at least 2,000 genes, 251 of them
+on the 5,000-gene Xenium panel, and 74 of 6,044 samples from the sequencing platforms hold
+fewer. Imaging-based platforms overtook sequencing-based platforms during 2025
+(Supplementary Figure 8d). That shift is visible in the
 samples themselves: median counts and median genes per measured unit both fall year on
-year as the mix moves from spots to bins and cells (Figure 1g, h). Cancer is the largest
+year as the mix moves from spots to bins and cells (Extended Data Figure 1a, b). Cancer is
+the largest
 annotated disease category, ahead of healthy donors, and 19% of samples carry no disease
-annotation (Figure 1i).
+annotation (Extended Data Figure 1c).
 
 ### SpatialDM z-scores track physical interaction range, from collagen and integrin adhesion to interferon diffusion
 
@@ -540,7 +544,7 @@ human, not spatial, or no processed data. A dataset reached through more than on
 was counted once, under its most favourable verdict. Expression matrices and coordinates of
 the datasets judged ready were retrieved and materialised into a single `.h5ad` schema from
 seven source formats. Each sample was assigned exactly one fate, so that the counts in
-Extended Data Figure 1 sum to the 11,667 samples of the processed datasets. Coordinate units were normalised by
+Figure 1b sum to the 11,667 samples of the processed datasets. Coordinate units were normalised by
 gating on the quantisation of nearest-neighbour spacing: the fraction of nearest-neighbour
 distances at the modal value distinguishes a wrong unit, which rescales, from a wrong
 coordinate column, which does not, where section extent does not separate the two cases.
