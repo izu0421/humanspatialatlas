@@ -1,4 +1,4 @@
-# Proximity statistics in a 7,722-sample human spatial atlas detect contact-dependent signalling, and AlphaFold3 co-folding replaces them for orphan GPCR deorphanisation
+# Proximity statistics in a 7,620-sample human spatial atlas detect contact-dependent signalling, and AlphaFold3 co-folding replaces them for orphan GPCR deorphanisation
 
 ## Abstract
 
@@ -6,7 +6,7 @@ Spatial transcriptomics has been widely adopted to infer cell-cell communication
 premise that two interacting molecules are measured near one another. The premise has not
 been tested at the scale of the available corpus, in part because curating that corpus by
 hand is prohibitive. Here we present a human spatial transcriptomics atlas assembled by a
-pipeline of agents, comprising 7,722 samples from 1,487 datasets across eleven assay
+pipeline of agents, comprising 7,620 samples from 1,476 datasets across eleven assay
 platforms, and use it to measure what a spatial proximity statistic detects. Across
 four annotated interaction classes the statistic separates annotated pairs from
 prevalence-matched decoys at a median area under the receiver operating characteristic
@@ -64,7 +64,7 @@ pipeline to a screen of 5,000 candidate partners.
 
 ## Results
 
-### An agent pipeline assembles 7,722 human spatial transcriptomics samples from 19 public archives and eleven assay platforms
+### An agent pipeline assembles 7,620 human spatial transcriptomics samples from 19 public archives and eleven assay platforms
 
 We constructed the atlas as a sequence of seven agents, each with a fixed contract
 (Figure 1a). The harvest agent searches fourteen lanes covering public archives, vendor
@@ -78,10 +78,10 @@ datasets hold 11,667 samples. Fetching retrieved their expression matrices and c
 the standardiser does not recognise, 1,636 of them GeoMx region-of-interest files, 1,032
 have no recoverable coordinates and 220 fail to materialise. Harmonisation reconciles
 observation fields, count conventions and coordinate units; annotation applies
-organ-specific CellTypist models and labels 1,452 of the 1,625 samples at cell resolution
+organ-specific CellTypist models and labels 1,452 of the 1,576 samples at cell resolution
 with 136 cell types; and review checks every materialised file against the schema, with 70
 samples quarantined as not human, simulated or carrying coordinates unrelated to
-expression. The atlas comprises the 7,722 samples that remain, from 1,487 datasets in 19
+expression. The atlas comprises the 7,620 samples that remain, from 1,476 datasets in 19
 archives. The pipeline is re-runnable end to end, so a new deposit enters the atlas without
 manual intervention.
 
@@ -95,8 +95,8 @@ extent does not. Separately, the same material is deposited under multiple acces
 12% of an early headline count resolved to duplicates identified by hashing expression
 matrices.
 
-No single archive holds the atlas. GEO contributes 5,104 of the 7,722 samples and Zenodo a
-further 1,061, and the measured units do not follow the sample counts, because the deposits
+No single archive holds the atlas. GEO contributes 5,091 of the 7,620 samples and Zenodo a
+further 989, and the measured units do not follow the sample counts, because the deposits
 placed on general-purpose hosts are predominantly Visium HD and MERFISH (Figure 1b). Colon,
 lung, breast and brain contribute the most measured units, and the fraction measured at
 single-cell resolution, as opposed to spots or bins, varies between them (Figure 1c).

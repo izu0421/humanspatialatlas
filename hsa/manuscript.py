@@ -30,48 +30,77 @@ FIGDIR = MANUSCRIPT / "figures"
 
 # (notebook stem, file stem, figure label, title). The legend is read from the
 # notebook's final markdown cell, so it cannot drift from the panels it describes.
+# The title is the author's, following the journals the user publishes in: a
+# title states the finding with its number where there is one (Figure 1, every
+# Extended Data figure), and names the subject where the figure is a method or a
+# panel of controls (Figure 2). Every number here is one the figure's own
+# notebook prints when executed.
+#
+# The title here is NOT what the page shows: the rendered caption is the
+# notebook's own bold heading, and the title below is used for the image's alt
+# text and as the caption of last resort. `sync_captions.py` writes these titles
+# into the notebooks, so edit a title here and run that script.
 FIGURES = [
     ('fig1_atlas', 'FIG1', 'Figure 1',
-     'An agent-assembled atlas of human spatial transcriptomics'),
+     'An agent pipeline assembles >200 million cells and 145 million spots from '
+     '7,620 human spatial transcriptomics samples into the Human Spatial Atlas'),
     ('fig2_ligand_receptor', 'FIG2', 'Figure 2',
-     'One proximity statistic across four physically distinct interaction classes'),
-    # Figures 3, 4 and 5 were merged: the main figure keeps the controls that could
-    # have refuted a hit and the structures that say what was found, and everything
-    # describing the method moved to Supplementary 3, 4 and 5.
+     'Prediction of ligand receptor interactions across the HSA'),
+    # Figures 3, 4 and 5 were merged: the main figure keeps the agent, the screen
+    # it drives and the structures that say what was found; the controls moved to
+    # Supplementary 3, 4 and 7.
     ('fig3_hits', 'FIG3', 'Figure 3',
-     "The controls the orphan screen's hits had to pass, and where they bind"),
+     'An LLM agent narrows 109,678 scored ligand-receptor pairs to 19 candidate '
+     'ligands for orphan receptors, and AlphaFold3 separates peptide-GPCR pairs '
+     'where RoseTTAFold2-PPI is at chance'),
     ('edf1_pipeline_accounting', 'EDF1', 'Extended Data Figure 1',
-     'Where every candidate dataset and sample goes'),
+     'Of 4,419 candidate datasets and the 11,667 samples of those processed, '
+     '7,620 samples from 1,476 datasets reach the atlas'),
     ('edf2_platform_saturation', 'EDF2', 'Extended Data Figure 2',
-     'Each platform saturates at a different atlas size'),
+     'Visium, Xenium and Visium HD saturate at 2,579, 246 and 129 sections, '
+     'while Stereo-seq does not saturate within the 99 available'),
     ('edf3_statistic_components', 'EDF3', 'Extended Data Figure 3',
-     'Interaction classes rely on different components of the composite statistic'),
+     'z_mean, z_max and called fraction contribute differently to adhesion, '
+     'metabolite-receptor, receptor-receptor and ligand-receptor pairs'),
     ('edf4_range_families', 'EDF4', 'Extended Data Figure 4',
-     'Spatial signal orders signalling families by physical range'),
+     'Collagen/integrin adhesion scores highest and interferon signalling lowest '
+     'in SpatialDM z_max across CellPhoneDB signalling families'),
     ('edf5_interaction_range', 'EDF5', 'Extended Data Figure 5',
-     'Physical interaction range sets what a proximity statistic can detect'),
+     'DSG1–DSC3 and CXCL12–CXCR4 show how interaction range governs what '
+     'SpatialDM detects'),
     ('edf6_method_replication', 'EDF6', 'Extended Data Figure 6',
-     'A second method scores the same pairs the same way'),
+     'LIANA+ reproduces SpatialDM scores at r = 0.997 and adds nothing in '
+     'combination'),
     ('edf7_coexpression_confound', 'EDF7', 'Extended Data Figure 7',
-     'Same-cell co-expression confounds spatial proximity'),
+     'Same-cell co-expression tracks nearest-neighbour distance and reverses the '
+     'adhesion effect after adjustment'),
     ('edf8_recurrence_null', 'EDF8', 'Extended Data Figure 8',
-     'The orphan recurrence screen returns nothing, and the statistic is why'),
+     'An empirical p-value floor, negative binomial misfit and PPIA outlier '
+     'structure in the orphan recurrence screen of 78 receptors'),
     ('edf8_recurrence_null', 'EDF9', 'Extended Data Figure 9',
-     'Recurrence across tissues barely separates annotated pairs from decoys'),
+     'Observability-conditioned recurrence reaches AUROC 0.524 against 0.619 for '
+     'SpatialDM z_mean on the same benchmark'),
     ('edf10_benchmark_validity', 'EDF10', 'Extended Data Figure 10',
-     'The published folding benchmark is confounded by study bias, and an unbiased replacement'),
+     'BioGRID–STRING degree separates RoseTTAFold2-PPI benchmark positives from '
+     "negatives 9.6-fold, while the gold standard's positives and negatives are "
+     'matched'),
     ('suppl1_screen_output', 'SUPPL1', 'Supplementary Figure 1',
-     'What the orphan screen returned, in full'),
+     'The orphan screen returns 4,769 folds over 75 receptors, of which 68 reach '
+     'the agent and 19 are recommended'),
     ('suppl2_hit_structures', 'SUPPL2', 'Supplementary Figure 2',
      'The eight confirmed hits not shown in Figure 3'),
     ('suppl3_screen_method', 'SUPPL3', 'Supplementary Figure 3',
-     'The folding engine, the triage agent, and the screen as executed'),
+     'Swapping the alignment changes nothing measurable (B - A = -0.040, 95% CI '
+     '-0.304 to +0.216) and the engines swap rank with assumed prevalence'),
     ('suppl4_screen_controls', 'SUPPL4', 'Supplementary Figure 4',
-     'Calibrating the gate, and what a cut does on its own'),
+     'Calibrating the gate, and what cutting a partner does on its own'),
     ('suppl5_hit_gene_disease', 'SUPPL5', 'Supplementary Figure 5',
      'Disease associations of the genes behind the confirmed hits'),
     ('suppl6_disease_screen', 'SUPPL6', 'Supplementary Figure 6',
-     'The disease screen displaced from Figure 2'),
+     'No disease-specific ligand-receptor pair survives correction once healthy '
+     'sections are matched on curated tissue'),
+    ('suppl7_hit_controls', 'SUPPL7', 'Supplementary Figure 7',
+     "The controls the orphan screen's hits had to pass"),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
@@ -217,7 +246,7 @@ def build() -> Path:
 <nav class="nav">
   <a class="back" href="index.html">&larr; back to the atlas</a>
   <a class="out" href="https://www.yizhouyu.com/chaperone/reports/hits/"
-     target="_blank" rel="noopener">the hits behind Figure 4, with their controls &rarr;</a>
+     target="_blank" rel="noopener">the hits behind Figure 3, with their controls &rarr;</a>
 </nav>
 <header>
   <h1>Human Spatial Atlas enables ligand&ndash;receptor deorphanisation</h1>

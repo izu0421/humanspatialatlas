@@ -1,6 +1,6 @@
 """Counts behind the pipeline panels: one fate per candidate dataset and per sample.
 
-Figure 1a and Extended Data Figure 10 both read these functions, so the stage strip and
+Figure 1a and Extended Data Figure 1 both read these functions, so the stage strip and
 the full accounting cannot disagree. Nothing here is typed in: every number is read from
 the catalogue, the sample manifest, or a file that one of the stages wrote.
 """
@@ -28,11 +28,44 @@ def _query(sql: str) -> pd.DataFrame:
         return pd.read_sql(sql, con)
 
 
+def atlas_mask(man: pd.DataFrame) -> pd.Series:
+    """The rows that ARE the atlas, by the rule `hsa.export.headline` counts with.
+
+    `h5ad_path.notna() & verdict != "quarantined"` is NOT that rule, and the difference is
+    not small. It keeps 101 sections that are byte-identical copies of another row, since
+    Zenodo mints a record id per version and authors mirror GEO series elsewhere, and one
+    mouse sample sitting inside an otherwise human dataset. Counting those put the figures
+    at 7,722 sections where the headline, the dashboard and every per-platform table said
+    7,620, so a figure disagreed with its own page by 102 samples while both were read
+    "from the data".
+
+    Redundant copies are confirmed by hashing X, not by matching shapes; see `hsa/dedupe.py`.
+    """
+    import sys
+
+    sys.path.insert(0, str(HSA.parent / "hsa"))
+    from hsa import dedupe
+
+    key = ["source", "accession", "sample_id"]
+    k = man[key].astype(str)
+    keep = man.h5ad_path.notna() & ~man.verdict.isin(["quarantined", "duplicate"])
+
+    red = dedupe.redundant_keys()
+    if red:
+        keep &= pd.Series([t not in red for t in map(tuple, k.values)], index=man.index)
+
+    sm = _query("select source, accession, sample_id, species from sample_meta")
+    sm[key] = sm[key].astype(str)
+    species = (k.merge(sm, on=key, how="left")
+                .set_axis(man.index).species)
+    keep &= species.isin(["homo_sapiens", "human_in_mouse_xenograft"])
+    return keep
+
+
 def load_manifest():
     """The sample manifest, and the part of it that is the atlas."""
     man = pd.read_csv(HSA / "runs/sample_manifest.csv", low_memory=False)
-    atlas = man[man.h5ad_path.notna() & man.verdict.ne("quarantined")]
-    return man, atlas
+    return man, man[atlas_mask(man)]
 
 
 def dataset_fates(man: pd.DataFrame) -> pd.Series:
@@ -59,7 +92,12 @@ def sample_fates(man: pd.DataFrame) -> pd.Series:
     fate[status.str.startswith("no_recognised_matrix")] = "format not recognised"
     fate[status.str.contains("no_coords|no coordinates")] = "no coordinates"
     fate[man.verdict.eq("quarantined")] = "quarantined"
-    fate[man.h5ad_path.notna() & man.verdict.ne("quarantined")] = "in the atlas"
+    # A sample that materialised is not yet in the atlas: the two strata below leave the
+    # flow after materialisation, and were previously counted as atlas members, which is
+    # how the accounting came to 102 samples more than the headline it accounts for.
+    materialised = man.h5ad_path.notna() & ~man.verdict.isin(["quarantined", "duplicate"])
+    fate[materialised] = "re-deposited or not human"
+    fate[atlas_mask(man)] = "in the atlas"
     out = fate.value_counts()
     assert out.sum() == len(man)
     return out
