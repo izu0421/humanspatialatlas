@@ -19,23 +19,31 @@ is the house style every legend here follows.
 
 One paragraph per panel, opened by its letter and a close parenthesis, exactly as Word
 numbers them in the docx: `a)`, `b)`, and `c, d)` for a pair of panels that share a
-description. Panels are described, not interpreted: the grammar is the plot type, then
-each quantity with the axis it is on, then the keys that make the drawing readable.
+description. Panels are described, not interpreted: name the quantity and the axis it is
+on, then the keys that make the drawing readable.
 
-    a) Cartoon depicting the assembly pipeline, drawn as a cycle around the atlas it maintains.
+**Do not open with the kind of plot.** A reader can see that it is a bar plot. `Bar plot of
+samples per archive, x-axis` spends its first three words on what the eye already has; what
+the reader cannot see is which archives, on what scale, and what the colour means. Lead
+with the quantity:
 
-    b) Bar plot of samples per archive, x-axis on a log scale, per archive, y-axis; bar
-    colour separates primary deposition repositories from general-purpose hosts, see key.
+    a) The assembly pipeline, drawn as a cycle around the atlas it maintains.
 
-    c) Scatterplot of measured units per tissue, x-axis on a log scale, against tissue,
-    y-axis; marker colour indicates the fraction of units measured at single-cell
+    b) Samples per archive, x-axis on a log scale, for the eight archives contributing the
+    most with all others pooled, y-axis; colour separates primary deposition repositories
+    from general-purpose hosts, see key.
+
+    c) Measured units per tissue, x-axis on a log scale, for the fifteen tissues carrying
+    the most, y-axis; colour indicates the fraction of those units measured at single-cell
     resolution, see right colour bar.
 
-Openers in the docx: `Cartoon depicting`, `Bar plot of`, `Box plot of`, `Heatmap of`,
-`Scatterplot of`, `Phylogenetic tree of`, `Venn diagram comparing`, `Symmetric heatmap
-of`, `Concentration-response curves for`, `Forest plot with`. Keys are pointed at where
-they sit: `see key`, `see bottom legend`, `see lower right colour bar`. Abbreviations are
-defined where first used: `acetylcholine, ACh`.
+A panel that repeats another takes `As in (b), stratified by interaction class, x-axis.`
+How a mark is to be read still belongs in the legend, because it cannot be seen: `solid
+boxes are observed and hatched grey boxes are a null`, `the open circle marks the
+saturation point`, `the dashed line at 2,000 genes separates targeted panels from
+whole-transcriptome assays`. Keys are pointed at where they sit: `see key`, `see bottom
+legend`, `see right colour bar`. Abbreviations are defined where first used:
+`acetylcholine, ACh`.
 
 Why a panel was drawn a particular way belongs in the Results or the Methods, never in
 the legend. A number belongs in the legend only when it says what is drawn (an n, a

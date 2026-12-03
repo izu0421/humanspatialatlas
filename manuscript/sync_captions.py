@@ -80,7 +80,11 @@ def main() -> int:
         text = "".join(target["source"]).lstrip()
         m = HEAD.match(text)
         want = heading(label, title)
-        new = want + text[m.end():]
+        # The title is its own paragraph. The page splits a legend on blank lines, so a
+        # title that runs straight into panel a renders as one block with it while every
+        # other panel gets its own, which reads as a typo rather than a style.
+        rest = text[m.end():].lstrip("\n")
+        new = want + "\n\n" + rest
         if new == text:
             continue
         changed.append((label, " ".join(m.group(1).split())[:70]))
