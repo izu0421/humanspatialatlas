@@ -82,8 +82,8 @@ FIGURES = [
      "negatives 9.6-fold, while the gold standard's positives and negatives are "
      'matched'),
     ('suppl1_screen_output', 'SUPPL1', 'Supplementary Figure 1',
-     'The orphan screen returns 4,769 folds over 75 receptors, of which 68 reach '
-     'the agent and 19 are recommended'),
+     "The protein arm's 4,769 folds over 75 receptors, the pairs that clear the "
+     'interface-PAE gate, and the two controls behind each hit'),
     ('suppl2_hit_structures', 'SUPPL2', 'Supplementary Figure 2',
      'The eight confirmed hits not shown in Figure 3'),
     ('suppl3_screen_method', 'SUPPL3', 'Supplementary Figure 3',

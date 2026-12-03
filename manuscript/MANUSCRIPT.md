@@ -224,7 +224,8 @@ indistinguishable, at 0.840 and 0.839, and both exceed RoseTTAFold2-PPI at 0.761
 difference of +0.079 (95% CI +0.048 to +0.110) that favours AlphaFold3 in every one of
 2,000 bootstrap resamples.
 
-The ranking of the engines nevertheless depends on the prevalence assumed (Figure 3a).
+The ranking of the engines nevertheless depends on the prevalence assumed
+(Supplementary Figure 3).
 AlphaFold3 leads at the native ratio of four decoys per positive and falls below
 RoseTTAFold2-PPI beyond 104 decoys per positive on omicMSA alignments, and 183 on the fast
 alignments. This reproduces, with the alignment held fixed, the reversal reported between
@@ -338,11 +339,11 @@ its docking success, about 40% either way, and not whether the pair binds. 47 of
 rejections in the first pass cited this rule. It is now reported as a measure of pose
 quality and takes no part in setting a verdict.
 
-With that removed and both arms triaged, 63 candidates carry a verdict: 57 protein and the
-6 metabolite pairs the calibrated gate admits. 18 are confirmed novel, all on the protein
-arm (Figure 3g), against 4 when the topology rule was setting verdicts. The rest are 17
-insufficiently supported, 15 attributable to a post-translational modification, 5
-implausible, 4 subcomplexes and 4 promiscuous pockets. 53 of the 63 still carry a topology
+With that removed and both arms triaged, 68 candidates carry a verdict: 62 protein and the
+6 metabolite pairs the calibrated gate admits. 19 are confirmed novel, all on the protein
+arm (Figure 3c), against 4 when the topology rule was setting verdicts. The rest are 17
+insufficiently supported, 17 attributable to a post-translational modification, 6
+promiscuous pockets, 5 implausible and 4 subcomplexes. 58 of the 68 still carry a topology
 violation, which is now recorded rather than acted on.
 
 These are hypotheses that a non-discriminating filter was suppressing, and not findings:
@@ -389,10 +390,10 @@ the agent calls the GPR26 pairs promiscuous pockets and both noradrenaline pairs
 which is the conclusion the counter-screen reached from the folds alone.
 
 The screen covers 5,000 candidate pairs across 75 orphan receptors, ranked by the residual
-of the two-way null so that an abundant partner does not dominate (Figure 3c). 4,913 of the
+of the two-way null so that an abundant partner does not dominate (Figure 3c). 4,915 of the
 5,000 folded, and the screen was closed there. All 146 metabolite candidates folded, against
-4,767 of 4,854 protein candidates. The 87 not folded are not a random sample: 85 of them are
-the entire subset whose partner had no omicMSA, so the single-sequence comparison the design
+4,769 of 4,854 protein candidates. The 85 not folded are not a random sample: all but two
+are the subset whose partner had no omicMSA, so the single-sequence comparison the design
 allowed for has no data, and the remaining two exhausted GPU memory. They are larger than
 average because the partners that lack an omicMSA are large proteins, and not because large
 complexes failed: of the 4,471 candidates at or above the smallest unfolded size, 4,384
@@ -417,14 +418,14 @@ activity are held out as ambiguous so they are not counted as negatives. Interfa
 places the cognate ligand first in its own receptor's panel for 10 of 16 receptors, with a
 median rank of 1 against a chance median of 8.5, and separates cognate from clean negative
 at an AUROC of 0.951 (95% CI 0.902 to 0.985) against a detection floor of 0.711 at this
-sample size (Figure 3e). The receptor chain's own pLDDT ranks at chance, median rank 8,
+sample size. The receptor chain's own pLDDT ranks at chance, median rank 8,
 which is the control that the measurement is of the ligand. Saturation against a threshold
 is therefore not an inability to rank, and the two claims have to be separated before a
 gate is set.
 
 Placed on that scale, the orphan metabolite folds sit where the known non-binders sit:
 median interface pTM 0.84 against 0.83 for clean negatives and 0.93 for cognate pairs, and
-median ligand pLDDT 64.5 against 65.6 and 82.1 (Figure 3d). The screen is measuring these
+median ligand pLDDT 64.5 against 65.6 and 82.1. The screen is measuring these
 candidates, and what it says about most of them is that they are not cognate pairs.
 
 The operating point comes from the same 16 receptors, fitted before any orphan fold was
@@ -439,7 +440,7 @@ permissive pocket, not three ligands.
 
 Two receptors reaching the bar on one molecule is the pattern worth testing, so we tested
 it. Noradrenaline was folded against 15 receptors that do not bind it, one that does and
-the two candidates (Figure 3f). Four of the 15 negative controls clear the calibrated bar,
+the two candidates. Four of the 15 negative controls clear the calibrated bar,
 27% against the 6.3% the benchmark panel gives at the same cut. GPR153 ranks sixth of 18
 and clears the bar; GPR85 ranks seventh and fails it. Both rank below ADORA2A, a purinergic
 receptor that does not bind noradrenaline. In the reciprocal arm neither candidate is
