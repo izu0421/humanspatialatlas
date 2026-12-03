@@ -69,7 +69,7 @@ pipeline to a screen of 5,000 candidate partners.
 We constructed the atlas as a sequence of seven agents, each with a fixed contract
 (Figure 1a). The harvest agent searches fourteen lanes covering public archives, vendor
 catalogues and the literature, and returned 4,419 candidate datasets. The fate of each is
-accounted for in Figure 1b. A curation agent assigns each candidate one
+accounted for in Figure 1c. A curation agent assigns each candidate one
 verdict: 953 were not spatial or not human, 327 were under
 restricted access and 631 held raw data only, and 634 await processing. The remaining 1,874
 datasets hold 11,667 samples. Fetching retrieved their expression matrices and coordinates,
@@ -100,7 +100,7 @@ further 989, and the measured units do not follow the sample counts, because the
 placed on general-purpose hosts are predominantly Visium HD and MERFISH
 (Supplementary Figure 8a). Colon,
 lung, breast and brain contribute the most measured units, and the fraction measured at
-single-cell resolution, as opposed to spots or bins, varies between them (Figure 1c).
+single-cell resolution, as opposed to spots or bins, varies between them (Figure 1b).
 Xenium contributes the most measured units of any platform, followed by Visium HD and
 MERFISH (Supplementary Figure 8b). The platforms separate into targeted panels, with
 medians of 315 to
@@ -544,7 +544,7 @@ human, not spatial, or no processed data. A dataset reached through more than on
 was counted once, under its most favourable verdict. Expression matrices and coordinates of
 the datasets judged ready were retrieved and materialised into a single `.h5ad` schema from
 seven source formats. Each sample was assigned exactly one fate, so that the counts in
-Figure 1b sum to the 11,667 samples of the processed datasets. Coordinate units were normalised by
+Figure 1c sum to the 11,667 samples of the processed datasets. Coordinate units were normalised by
 gating on the quantisation of nearest-neighbour spacing: the fraction of nearest-neighbour
 distances at the modal value distinguishes a wrong unit, which rescales, from a wrong
 coordinate column, which does not, where section extent does not separate the two cases.
