@@ -31,3 +31,6 @@ celltype_models/*.pkl
 # ENCRYPTED payload. A copy served beside the page at figures/FIG1.png would be
 # readable without the password, so the published root carries none.
 /figures/
+
+# the review .docx is 12 MB and rebuilt by manuscript/build_docx.py on demand
+manuscript/HSA_manuscript_*.docx
