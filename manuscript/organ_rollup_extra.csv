@@ -1,0 +1,29 @@
+pattern,organ,note
+renal|kidney|nephron,kidney,"before the brain rules: cortex_of_right_kidney contains 'cortex'"
+adrenal,adrenal_gland,
+"cardiac|myocard|atrium|ventricl|sinoatrial|atrioventricular|aortic_valve|apex_of_heart|auricular|heart",heart,"before the brain rules: left_cardiac_ventricle contains no brain word but ventricle alone is ambiguous with the brain's ventricles; no brain-ventricle label exists in this atlas"
+ovary|ovarian,ovary,"before the brain rules: 'ovary' is unambiguous"
+uterus|myometri|endometri|decidua,uterus,
+cervix|ectocervix|endocervix,cervix,
+chorioamniotic|placenta|chorion|amnion,placenta,
+esophag|oesophag,esophagus,
+thyroid,thyroid_gland,
+testis|testicul|epididym,testis,
+spinal_cord,spinal_cord,"lumbar_spinal_cord, lumbar_spinal_cord_l3_l4 and the rest"
+dorsal_root_ganglion|ganglion|_nerve|^nerve|schwannoma|neurofibroma,peripheral_nerve,"vestibular_schwannoma is a nerve-sheath tumour"
+"cortex|brodmann|gyrus|cerebr|hippocamp|amygdal|thalam|striatum|caudate|putamen|accumbens|locus_ceruleus|substantia_nigra|midbrain|hindbrain|forebrain|white_matter|gray_matter|grey_matter|meninge|pons|medulla_oblongata|hypothalam|frontal_lobe|temporal_lobe|parietal_lobe|parietal_lobule|occipital_lobe|basal_ganglia|globus_pallidus|claustrum|insula|cingulate|entorhinal|subiculum|neuroblastoma|brain",brain,"the brain subregions, after every organ rule whose own labels contain one of these words"
+lymph_node|lymphoid|tonsil|thymus|spleen|bone_marrow,lymphoid,"thymus and spleen sit with the lymphoid organs, as in the UBERON roll-up"
+ilium|femur|rib|vertebra|bone_element|bone_tissue|sarcoma|osteo,bone,"ewing_sarcoma_tumor is a bone tumour"
+cornea|retina|macula|sclera|choroid|eye,eye,
+nasopharynx|sinonasal|nose|nasal,pharynx,
+bronchus|bronchi|alveol|trachea,lung,
+mammary_gland|nipple,breast,
+colorectum|colon|rectum|sigmoid|cecum|caecum|appendix,large_intestine,
+ileum|duodenum|jejunum|small_intestine,small_intestine,
+mouth_mucosa|labial_gland|salivary|tongue|gingiv|buccal,oral_cavity,
+skin_of_|nose_skin|epidermis|dermis,skin,
+fat_pad|adipose,adipose,
+vein|artery|aorta|vasculature|vascular,artery,
+vastus_lateralis|muscle_of|skeletal_muscle|quadriceps,skeletal_muscle,
+synovial|synovium,synovium,
+embryo|fetal_|foregut|hindlimb|craniocervical|^head$,embryo or whole body,"a whole organism or a body region, not an organ; kept as its own node rather than assigned to one"

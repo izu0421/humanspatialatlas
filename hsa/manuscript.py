@@ -100,8 +100,9 @@ FIGURES = [
      "The controls the orphan screen's hits had to pass"),
     ('suppl8_atlas_composition', 'SUPPL8', 'Supplementary Figure 8',
      'Four fifths of the samples come from GEO and Zenodo, Visium HD and Xenium '
-     'contribute the most measured units, and counts per measured unit fall year '
-     'on year as the platform mix shifts'),
+     'contribute the most measured units, counts per measured unit fall year on '
+     'year as the platform mix shifts, and the material is concentrated in a few '
+     'tissues'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
