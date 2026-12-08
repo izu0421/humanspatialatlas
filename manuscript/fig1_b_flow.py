@@ -62,7 +62,12 @@ UNIT_COLOUR = {"cell resolution": RED, "spot / bin": BLUE}
 MIN_SHARE = 0.004
 MIN_SHARE_ORGAN = 0.01
 POOL_ARCHIVE, POOL_PLATFORM, POOL_ORGAN = "other archives", "other platforms", "other organs"
-UNMAPPED = "not rolled up"
+# Sections whose tissue term none of the three passes below could place in an organ. 271 of
+# the 393 are deposited as the literal string "unknown"; the rest name something that is not
+# an organ (reproductive_system, blood_vessel, external_soft_tissue_zone) or a structure the
+# tables do not list (cochlea, dental_pulp). "not rolled up" named the MECHANISM, which only
+# means anything to someone who knows there is a roll-up; this names the state a reader sees.
+UNMAPPED = "organ not assigned"
 
 # Organ roll-up, in three passes, each one only filling what the one before left.
 #
@@ -111,7 +116,7 @@ def organ_of(atlas: pd.DataFrame) -> pd.Series:
     print(f"organ roll-up: {n_uberon:,} sections by UBERON id, {n_name:,} more by tissue name, "
           f"{n_extra:,} more by the ordered rules, {int(organ.isna().sum()):,} left as "
           f"'{UNMAPPED}' ({atlas.n_cells[organ.isna()].sum() / atlas.n_cells.sum():.1%} of "
-          f"units, {len(missing)} distinct labels)")
+          f"cells or spots, {len(missing)} distinct labels)")
     if len(missing):
         print(f"  largest unmapped: {', '.join(f'{k} ({v})' for k, v in missing.head(8).items())}")
     return organ.fillna(UNMAPPED)
@@ -196,13 +201,17 @@ def draw(fig, box, paths: pd.DataFrame, per_section: pd.DataFrame, flow_w=0.50, 
         # at this width the organ title then lands on top of the platform one. The organ column
         # is named over the LABELS, which is where a reader looks for it.
         titles=None, leaf_ax=ax_lab, leaf_size=5.6,
-        leaf_text=lambda r: f"{r.node}  {r.cells:,.0f} \u00b7 {F.fmt_n(leaf_units.get(r.node, 0))}")
+        # Only the cell-or-spot total. The section count used to sit here too and again in
+        # the violin's own count column on the far right, the same number twice on every row.
+        # It stays on the right, next to the violin it is the n of, and the rows remain
+        # ordered by it.
+        leaf_text=lambda r: f"{r.node}  {F.fmt_n(leaf_units.get(r.node, 0))}")
 
     for x, text, target in ((0.0, "archive", ax), (1.0, "platform", ax)):
         target.text(x, -0.014, text, ha="left", va="bottom", fontsize=6.2)
     # x in axes fractions, y in DATA units: these axes run y from 1.005 at the top to -0.005
     # at the bottom, so an axes-fraction y of -0.014 is below the figure, not above the column.
-    ax_lab.text(0.0, -0.014, "organ  (sections \u00b7 units)", ha="left", va="bottom",
+    ax_lab.text(0.0, -0.014, "organ  (cells or spots)", ha="left", va="bottom",
                 fontsize=6.2,
                 transform=F.blended_transform_factory(ax_lab.transAxes, ax_lab.transData))
 
@@ -216,7 +225,7 @@ def draw(fig, box, paths: pd.DataFrame, per_section: pd.DataFrame, flow_w=0.50, 
               [by_leaf.get(n, np.array([])) for n in leaves.node],
               [UNIT_COLOUR[leaf_colour.get(n, "spot / bin")] for n in leaves.node],
               row_height=0.85 * 7.0 / F.points_per_unit(ax_vio),
-              xlabel="units per section (log10)", n_label="sections", n_empty="--")
+              xlabel="cells or spots per section (log10)", n_label="sections", n_empty="--")
     return {"flow": ax, "labels": ax_lab, "violin": ax_vio}, nodes, leaves
 
 
