@@ -252,7 +252,7 @@ def build() -> Path:
 </nav>
 <header>
   <h1>Human Spatial Atlas enables ligand&ndash;receptor deorphanisation</h1>
-  <div class="authors">Yizhou Yu, Maciej Wiatrak and Sarah A Teichmann</div>
+  <div class="authors">Yizhou Yu, Maciej Wiatrak, Hansheng Xue, Chenrui Xia, Nadav Yayon and Sarah A Teichmann</div>
   <div class="stats">
     <div><b>{n_cells}</b><span>cells</span></div>
     <div><b>{n_spots}</b><span>spots &amp; bins</span></div>
