@@ -223,7 +223,7 @@ def draw(fig, box, paths: pd.DataFrame, per_section: pd.DataFrame, flow_w=0.50, 
                    .reset_index().sort_values("n").groupby("organ").resolution.last())
     F.violins(ax_vio, leaves.slot,
               [by_leaf.get(n, np.array([])) for n in leaves.node],
-              [UNIT_COLOUR[leaf_colour.get(n, "spot / bin")] for n in leaves.node],
+              ["#9AA0AC" for _ in leaves.node],
               row_height=0.85 * 7.0 / F.points_per_unit(ax_vio),
               xlabel="cells or spots per section (log10)", n_label="sections", n_empty="--")
     return {"flow": ax, "labels": ax_lab, "violin": ax_vio}, nodes, leaves
