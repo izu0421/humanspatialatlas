@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LR distance catalogue &middot; Human Spatial Atlas</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#fbfbfc;--panel:#fff;--fg:#16181d;--muted:#5b6170;--line:#e4e6ea;--accent:#3454a3;--eosin:#c24d7a;--bad:#b2412f;color-scheme:light;
+  --r-sm:6px;--r:10px;--r-lg:14px;
+  --f-display:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;--f-body:"Source Sans 3","Segoe UI",Roboto,sans-serif;
+  --f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--panel:#181b21;--fg:#e6e8ec;--muted:#9aa1ad;--line:#2a2e37;--accent:#8fa8dd;--eosin:#ec8fb2;--bad:#ef8a77;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--panel:#181b21;--fg:#e6e8ec;--muted:#9aa1ad;--line:#2a2e37;--accent:#8fa8dd;--eosin:#ec8fb2;--bad:#ef8a77;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 18px 64px}
+h1{font:700 1.6rem/1.2 var(--f-display);margin:0 0 4px}
+h1 span{color:var(--accent)}
+h2{font:700 1.05rem/1.25 var(--f-display);margin:30px 0 10px}
+.lede{color:var(--muted);margin:0 0 18px;max-width:72ch}
+a{color:var(--accent)}
+
+/* ---- the schematic: what one row is, and what the two distances mean ---- */
+.schema{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin:0 0 18px;
+  font:12.5px/1.65 var(--f-mono);color:var(--muted);overflow-x:auto;white-space:pre}
+.schema b{color:var(--fg);font-weight:600}
+.schema i{color:var(--eosin);font-style:normal}
+
+.banner{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:9px 13px;min-width:116px}
+.stat .n{font:700 1.18rem/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.stat .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--eosin);
+  border-radius:var(--r-sm);padding:11px 14px;margin:0 0 18px;font-size:.88rem;color:var(--muted);max-width:92ch}
+.note b{color:var(--fg)}
+
+.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end;margin:0 0 12px}
+.ctl{display:grid;gap:4px}
+.ctl span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input,select{font:inherit;font-size:.9rem;padding:7px 9px;border-radius:var(--r-sm);border:1px solid var(--line);
+  background:var(--panel);color:var(--fg)}
+input#q{min-width:250px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:600 .85rem var(--f-body);padding:7px 12px;border-radius:var(--r-sm);border:1px solid var(--line);
+  background:var(--panel);color:var(--fg);cursor:pointer}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.count{font-size:.84rem;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+
+.tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+thead th{position:sticky;top:0;background:var(--panel);z-index:2;cursor:pointer;font:600 .76rem var(--f-body);
+  color:var(--muted);text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line)}
+/* text-transform:uppercase renders the micron sign as a capital Greek Mu, so "obs µm" read as
+   "OBS MM" in the header. The unit opts out of the transform; the word still gets it. */
+thead th .u{text-transform:none;letter-spacing:0}
+thead th:hover{color:var(--fg)}
+thead th.sorted{color:var(--accent)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+tbody tr.sel{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+td.gene{font-family:var(--f-mono);font-size:.82rem}
+.na{color:var(--muted)}
+.chip{display:inline-block;font:600 .67rem var(--f-body);padding:1px 6px;border-radius:9px;
+  border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.chip.ok{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.chip.warn{color:var(--eosin);border-color:color-mix(in srgb,var(--eosin) 45%,var(--line))}
+.chip.off{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+
+/* ---- the detail panel ---- */
+dialog{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);color:var(--fg);
+  max-width:min(980px,94vw);width:100%;padding:0}
+dialog::backdrop{background:rgba(10,12,16,.55)}
+.dhead{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.dhead h3{font:700 1.08rem/1.2 var(--f-display);margin:0}
+.dhead .sub{font-size:.82rem;color:var(--muted)}
+.dhead button{margin-left:auto}
+.dbody{padding:4px 18px 20px;max-height:74vh;overflow:auto}
+.kv{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:1px 14px;font-size:.86rem;margin:0 0 6px}
+.kv dt{color:var(--muted);padding:3px 0}
+.kv dd{margin:0;padding:3px 0;font-variant-numeric:tabular-nums}
+.kv dd.mono{font-family:var(--f-mono);font-size:.82rem}
+h4{font:600 .78rem var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;
+  margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}
+.err{color:var(--bad)}
+.loading{color:var(--muted);font-size:.88rem;padding:18px 0}
+</style></head>
+<body>
+<div class="wrap">
+
+<h1>Ligand&ndash;receptor distance catalogue <span>HSA</span></h1>
+<p class="lede">Every CellPhoneDB interaction, measured as a physical distance in the Human Spatial
+Atlas. One row is one (interaction, gene pair): for each section, the median distance from a cell
+expressing gene A to its nearest cell expressing gene B, against a prevalence-matched null drawn
+from the same section.</p>
+
+<div class="schema"><b>one row</b> = one (CellPhoneDB interaction, gene pair), pooled over the sections that could measure it
+
+   section                                       <b>obs_um</b>   median over A+ cells of the distance
+   ┌───────────────────────────┐                           to the nearest B+ cell
+   │   A+        B+        A+  │              <b>null_um</b>   the same statistic with B+ replaced by a
+   │    ●───────▶○          ●  │                           random set of the same prevalence
+   │         ·  ·              │                <b>ratio</b>   obs_um / null_um.  <i>&lt; 1 = closer than chance</i>
+   │   ○      A+ ●─▶○      B+  │             <b>vs_decoy</b>   log2 ratio against this section's own
+   │              obs_um       │                           median over ~12,900 decoy pairs
+   └───────────────────────────┘
+
+<i>obs_um alone is not interpretable.</i>  Within a section, Spearman(prevalence of B, obs_um) = &minus;0.94:
+a common gene is always nearer. That is why every distance here is shown beside its null and its
+ratio, and why the table opens sorted on <b>vs_decoy</b> &mdash; not on <b>obs_um</b>, and not on
+<b>ratio</b> either, whose exact zeros are co-expression rather than the strongest proximity.</div>
+
+<div class="banner" id="banner"></div>
+
+<div class="note"><b>Four measurability states, never two.</b> A pair can be absent from every panel,
+on a panel but below the 40-cell floor, on a panel with zero positive cells in every section
+(measured and absent &mdash; a biological result), or measured. The <code>status</code> column names
+which, and no row is hidden. <b>Homodimers</b> carry a substituted distance: when A and B are the
+same gene every A+ cell is its own nearest B+ cell, so the standard statistic is 0 by construction
+and the row reports the distance to the nearest <i>other</i> positive cell. Those rows are marked
+<span class="chip warn">noself</span>.</div>
+
+<h2>Pairs</h2>
+<div class="controls">
+  <label class="ctl"><span>Search gene or interaction</span>
+    <input id="q" type="search" placeholder="CDH5, VEGFC, TGFB1-TGFBR1&hellip;" autocomplete="off"></label>
+  <label class="ctl"><span>Class</span><select id="fclass"></select></label>
+  <label class="ctl"><span>Status</span><select id="fstat"></select></label>
+  <label class="ctl"><span>Organ</span><select id="forgan"></select></label>
+  <button id="bhomo" type="button" title="Show only the 18 same-gene rows">homodimers</button>
+  <span class="count" id="count"></span>
+</div>
+<div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+<div class="loading" id="status">Loading the catalogue&hellip;</div>
+
+<h2>Download</h2>
+<p class="lede">The page shows a subset of the columns. These files carry all of them, including the
+unmeasured rows the table marks but does not score.</p>
+<div class="dl" id="dl"></div>
+
+<footer>
+  <div id="prov"></div>
+  <div>Built by <code>lr_atlas/cpdb/</code>: <code>01_sections</code> &rarr; <code>03_panel</code>
+  &rarr; <code>04_measure</code> &rarr; <code>05_catalogue</code> &rarr; <code>09_annotation</code>
+  &rarr; <code>10_web_payload</code>. Every number on this page is read from
+  <code>tables/pairs.csv</code> and <code>tables/organs.csv</code> at load time, so the page cannot
+  disagree with the catalogue it was built from.</div>
+</footer>
+</div>
+
+<dialog id="d"><div class="dhead">
+  <div><h3 id="dtitle"></h3><div class="sub" id="dsub"></div></div>
+  <button type="button" id="dclose">Close</button>
+</div><div class="dbody" id="dbody"></div></dialog>
+
+<script>
+"use strict";
+const T = "lr_catalogue/tables/";
+
+/* RFC4180 CSV -> array of objects. Written out rather than split(",") because
+   hsa_distance_variant and several CellPhoneDB columns contain commas inside quotes. */
+function parseCSV(text) {
+  const rows = []; let row = [], field = "", q = false, i = 0;
+  if (text.charCodeAt(0) === 0xFEFF) i = 1;                       // strip a BOM
+  for (; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+    else if (c !== "\r") field += c;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r => r.length === head.length)
+             .map(r => { const o = {}; head.forEach((h, j) => o[h] = r[j]); return o; });
+}
+
+const num = v => (v === "" || v == null) ? null : (Number.isFinite(+v) ? +v : null);
+const fmt = (v, d = 1) => v == null ? '<span class="na">&mdash;</span>'
+  : v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtN = v => v == null ? '<span class="na">&mdash;</span>' : v.toLocaleString();
+/* A DISTANCE OF 0 IS NEVER PRINTED BARE. Two different facts produce one. A homodimer's standard
+   statistic is 0 in every unit, so its row reports the substituted noself distance instead and is
+   chipped `noself`. The other case is a pair where over half the A+ cells are themselves B+, so
+   the nearest B+ cell IS the cell: 9 pairs, among them the DSG1-DSC1 desmosome and four
+   COL10A1-integrin rows. Printing "0.0" beside a 9.4 um null would read as "these two molecules
+   are in contact", which is not what was measured. */
+const fmtDist = (v, r, d = 1) => (v === 0)
+  ? '<span class="chip warn" title="Over half the cells expressing ' + esc(r.a) + ' also express ' +
+    esc(r.b) + ', so the nearest ' + esc(r.b) + '-positive cell is the same cell. Co-expression, ' +
+    'not a measured separation of zero.">same cell</span>'
+  : fmt(v, d);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const titleise = s => String(s).replace(/_/g, " ");
+
+let PAIRS = [], ORGANS = null, organLoad = null, BYORGAN = [];
+/* vs_decoy, not ratio: ascending on ratio puts the nine ratio == 0 rows first, and those are
+   co-expression (over half the A+ cells are themselves B+), not the strongest proximity. vs_decoy
+   is the decoy-controlled statistic -- log2 of this pair's ratio against the section's own median
+   over ~12,900 decoy pairs -- and it has no degenerate floor. */
+let sortKey = "vsd", sortAsc = true, homoOnly = false, selected = null;
+
+/* The pair columns the table shows. obs is immediately followed by null and ratio: the three are
+   one reading and separating them would invite a sort on obs_um alone. */
+const COLS = [
+  { k: "interactors", t: "interaction", l: true, get: r => `<span class="gene">${esc(r.interactors)}</span>${r.homo ? ' <span class="chip warn">noself</span>' : ""}` },
+  { k: "classification", t: "class", l: true, get: r => esc(titleise(r.classification)) },
+  { k: "sections", t: "sections", get: r => fmtN(r.sections) },
+  { k: "studies", t: "studies", get: r => fmtN(r.studies) },
+  { k: "organs", t: "organs", get: r => fmtN(r.organs) },
+  { k: "obs", t: 'obs <span class="u">µm</span>', get: r => fmtDist(r.obs, r) },
+  { k: "nul", t: 'null <span class="u">µm</span>', get: r => fmt(r.nul) },
+  { k: "ratio", t: "ratio", get: r => fmtDist(r.ratio, r, 3) },
+  { k: "vsd", t: "vs decoy", get: r => fmt(r.vsd, 3) },
+  { k: "prev", t: "prev B", get: r => fmt(r.prev, 3) },
+  { k: "status", t: "status", l: true, get: r => statusChip(r.status) },
+];
+
+function statusChip(s) {
+  if (s === "measured") return '<span class="chip ok">measured</span>';
+  if (!s) return '<span class="na">&mdash;</span>';
+  if (s.startsWith("not on any panel")) return '<span class="chip off">no panel</span>';
+  if (s.indexOf("zero positive") >= 0) return '<span class="chip warn">zero detected</span>';
+  if (s.indexOf("40-cell floor") >= 0) return '<span class="chip warn">below floor</span>';
+  if (s.indexOf("homodimer") >= 0) return '<span class="chip warn">homodimer, no panel</span>';
+  return '<span class="chip">' + esc(s.slice(0, 26)) + "</span>";
+}
+
+/* ---- load ------------------------------------------------------------------------------ */
+async function boot() {
+  const st = document.getElementById("status");
+  try {
+    const [pTxt, iTxt] = await Promise.all([
+      fetch(T + "pairs.csv").then(r => { if (!r.ok) throw new Error("pairs.csv " + r.status); return r.text(); }),
+      fetch(T + "by_organ_index.csv").then(r => r.ok ? r.text() : "")
+    ]);
+    PAIRS = parseCSV(pTxt).map(r => ({
+      id: +r.pair_id, interactors: r.interactors, classification: r.classification || "unassigned",
+      a: r.hsa_gene_a, b: r.hsa_gene_b, status: r.hsa_measurability, variant: r.hsa_distance_variant,
+      sections: num(r.hsa_n_sections_measured), studies: num(r.hsa_n_studies_measured),
+      organs: num(r.hsa_n_organs_measured),
+      onPanelSec: num(r.hsa_n_sections_on_panel), onPanelStu: num(r.hsa_n_studies_on_panel),
+      onPanelOrg: num(r.hsa_n_organs_on_panel),
+      belowFloor: num(r.hsa_n_sections_below_floor), zeroDet: num(r.hsa_n_sections_zero_detected),
+      obs: num(r.hsa_obs_um_median), obsQ1: num(r.hsa_obs_um_q1), obsQ3: num(r.hsa_obs_um_q3),
+      nul: num(r.hsa_null_um_median), ratio: num(r.hsa_ratio_median),
+      ratioQ1: num(r.hsa_ratio_q1), ratioQ3: num(r.hsa_ratio_q3),
+      vsd: num(r.hsa_vs_decoy_median), prev: num(r.hsa_prev_b_median),
+      diam: num(r.hsa_diam_um_median), coex: num(r.hsa_coex_median),
+      nRatioZero: num(r.hsa_n_ratio_zero),
+      ctA: r.hsa_ct_a_mode, ctB: r.hsa_ct_b_mode, ctStatus: r.hsa_ct_status,
+      ctStudies: num(r.hsa_n_studies_ct_available),
+      hetStatus: r.hsa_het_status, hetP: num(r.hsa_het_p_perm), hetExcess: num(r.hsa_het_excess),
+      hetOrgans: r.hsa_organs_in_test, tech: r.hsa_technologies,
+      beadSec: num(r.hsa_bead_n_sections_measured), beadObs: num(r.hsa_bead_obs_um_median),
+      strategy: r.annotation_strategy, source: r.source, dir: r.directionality,
+      homo: !!(r.hsa_gene_a && r.hsa_gene_b &&
+               r.hsa_gene_a.toUpperCase() === r.hsa_gene_b.toUpperCase())
+    }));
+    BYORGAN = iTxt ? parseCSV(iTxt) : [];
+    st.textContent = "";
+    buildBanner(); buildFilters(); buildDownloads(); render();
+  } catch (e) {
+    st.innerHTML = '<span class="err">Could not load the catalogue: ' + esc(e.message) +
+      ". The tables live beside this page in <code>" + T + "</code>.</span>";
+  }
+}
+
+/* every banner number is COMPUTED from the loaded rows, never written into the markup */
+function buildBanner() {
+  const meas = PAIRS.filter(r => r.status === "measured");
+  const sec = Math.max(0, ...PAIRS.map(r => r.sections || 0));
+  const b = [
+    [PAIRS.length, "gene pairs"],
+    [new Set(PAIRS.map(r => r.interactors)).size, "interactions"],
+    [meas.length, "measured"],
+    [BYORGAN.length, "organs"],
+    [sec, "sections, best-covered pair"],
+    [PAIRS.filter(r => r.homo).length, "homodimers"],
+  ];
+  document.getElementById("banner").innerHTML = b.map(([n, k]) =>
+    `<div class="stat"><div class="n">${n.toLocaleString()}</div><div class="k">${k}</div></div>`).join("");
+  const nTested = PAIRS.filter(r => r.hetStatus === "tested").length;
+  document.getElementById("prov").innerHTML =
+    `${meas.length.toLocaleString()} of ${PAIRS.length.toLocaleString()} gene pairs measured at cell ` +
+    `resolution; ${nTested.toLocaleString()} carry a between-organ heterogeneity test. ` +
+    `Distances are microns; the bead (Slide-seq) stratum is reported separately and never pooled ` +
+    `with cell resolution.`;
+}
+
+function buildFilters() {
+  const fill = (el, vals, all) => {
+    el.innerHTML = `<option value="">${all}</option>` +
+      vals.map(v => `<option value="${esc(v)}">${esc(titleise(v))}</option>`).join("");
+  };
+  fill(document.getElementById("fclass"),
+    [...new Set(PAIRS.map(r => r.classification))].sort(), "all classes");
+  // the status filter lists EVERY state present, so a failure state can be selected and read,
+  // not just filtered away
+  fill(document.getElementById("fstat"),
+    [...new Set(PAIRS.map(r => r.status))].sort(), "all states");
+  fill(document.getElementById("forgan"),
+    BYORGAN.map(o => o.organ), "pooled over all organs");
+  ["q", "fclass", "fstat", "forgan"].forEach(id =>
+    document.getElementById(id).addEventListener("input", () => { organSwitch(); }));
+  document.getElementById("bhomo").addEventListener("click", e => {
+    homoOnly = !homoOnly; e.currentTarget.classList.toggle("on", homoOnly); render();
+  });
+  document.getElementById("dclose").addEventListener("click", () => document.getElementById("d").close());
+}
+
+function buildDownloads() {
+  const f = [
+    ["tables/cpdb_annotation.csv.gz", "Full annotation", "6,003 rows &times; 60 columns, CellPhoneDB's own 19 plus ours"],
+    ["tables/pairs.csv", "Pair table", "what this page loads"],
+    ["tables/organs.csv", "Per-organ, long", "every measured (pair, organ) cell"],
+    ["tables/by_organ_index.csv", "Organ index", "row and section counts per organ"],
+    ["lr_catalogue/README.md", "README", "column by column"],
+  ];
+  document.getElementById("dl").innerHTML = f.map(([p, t, d]) =>
+    `<a class="stat" style="text-decoration:none;min-width:190px" href="${p.startsWith("lr_catalogue") ? p : T + p.replace("tables/", "")}">
+       <div class="n" style="font-size:.95rem">${t}</div><div class="k">${d}</div></a>`).join("");
+}
+
+/* ---- per-organ view -------------------------------------------------------------------- */
+/* ONE loader, shared by the organ view and the detail panel. These were two copies of the same
+   parse; a column added to one and not the other is how half the UI silently loses it. */
+function loadOrgans() {
+  organLoad = organLoad || fetch(T + "organs.csv").then(r => {
+    if (!r.ok) throw new Error("organs.csv " + r.status);
+    return r.text();
+  }).then(t => {
+    const byPair = new Map();
+    for (const q of parseCSV(t)) {
+      const k = +q.pair_id;
+      if (!byPair.has(k)) byPair.set(k, []);
+      byPair.get(k).push({
+        organ: q.organ, sections: num(q.hsa_n_sections_measured),
+        studies: num(q.hsa_n_studies_measured), obs: num(q.hsa_obs_um_median),
+        nul: num(q.hsa_null_um_median), ratio: num(q.hsa_ratio_median),
+        vsd: num(q.hsa_vs_decoy_median), prev: num(q.hsa_prev_b_median),
+        link: q.hsa_ct_link_top, inOrgan: num(q.hsa_n_sections_in_organ),
+        noself: q.noself === "1"
+      });
+    }
+    return byPair;
+  });
+  return organLoad;
+}
+
+async function organSwitch() {
+  const o = document.getElementById("forgan").value;
+  if (o && !ORGANS) {
+    const st = document.getElementById("status");
+    st.textContent = "Loading the per-organ table (6 MB, once per visit)…";
+    try { ORGANS = await loadOrgans(); st.textContent = ""; }
+    catch (e) { st.innerHTML = '<span class="err">per-organ table failed to load: ' + esc(e.message) + "</span>"; }
+  }
+  render();
+}
+
+/* ---- render ---------------------------------------------------------------------------- */
+function rows() {
+  const q = document.getElementById("q").value.trim().toUpperCase();
+  const fc = document.getElementById("fclass").value;
+  const fs = document.getElementById("fstat").value;
+  const fo = document.getElementById("forgan").value;
+  let out = PAIRS;
+  if (q) out = out.filter(r => (r.interactors || "").toUpperCase().includes(q) ||
+    (r.a || "").toUpperCase() === q || (r.b || "").toUpperCase() === q ||
+    (r.ctA || "").toUpperCase().includes(q) || (r.ctB || "").toUpperCase().includes(q));
+  if (fc) out = out.filter(r => r.classification === fc);
+  if (fs) out = out.filter(r => r.status === fs);
+  if (homoOnly) out = out.filter(r => r.homo);
+  // in an organ view the pair row shows THAT ORGAN's numbers, and a pair not measured there
+  // drops out: the organ files hold its unmeasured row, and the status filter above reaches it
+  if (fo && ORGANS) {
+    out = out.map(r => {
+      const cell = (ORGANS.get(r.id) || []).find(c => c.organ === fo);
+      return cell ? Object.assign({}, r, {
+        sections: cell.sections, studies: cell.studies, organs: 1, obs: cell.obs,
+        nul: cell.nul, ratio: cell.ratio, vsd: cell.vsd, prev: cell.prev,
+        obsQ1: null, obsQ3: null, ratioQ1: null, ratioQ3: null, _organ: fo, _link: cell.link
+      }) : null;
+    }).filter(Boolean);
+  }
+  const dir = sortAsc ? 1 : -1;
+  return out.sort((x, y) => {
+    const a = x[sortKey], b = y[sortKey];
+    if (typeof a === "string" || typeof b === "string")
+      return dir * String(a ?? "").localeCompare(String(b ?? ""));
+    if (a == null) return 1;                         // nulls last, in both directions
+    if (b == null) return -1;
+    return dir * (a - b);
+  });
+}
+
+function render() {
+  const data = rows();
+  const thead = document.querySelector("#tbl thead");
+  thead.innerHTML = "<tr>" + COLS.map(c =>
+    `<th data-k="${c.k}" class="${c.l ? "l" : ""}${sortKey === c.k ? " sorted" : ""}">${c.t}${sortKey === c.k ? (sortAsc ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr>";
+  thead.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k;
+    if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = (k === "ratio" || k === "obs" || k === "interactors" || k === "classification" || k === "status"); }
+    render();
+  }));
+  const CAP = 400;
+  const shown = data.slice(0, CAP);
+  document.querySelector("#tbl tbody").innerHTML = shown.map(r =>
+    `<tr data-id="${r.id}">` + COLS.map(c => `<td class="${c.l ? "l" : ""}">${c.get(r)}</td>`).join("") + "</tr>").join("");
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.addEventListener("click", () => {
+    detail(PAIRS.find(p => p.id === +tr.dataset.id));
+  }));
+  const fo = document.getElementById("forgan").value;
+  document.getElementById("count").innerHTML =
+    `${data.length.toLocaleString()} rows` +
+    (data.length > CAP ? ` &middot; showing the first ${CAP.toLocaleString()} &mdash; narrow the search` : "") +
+    (fo ? ` &middot; numbers are <b>${esc(titleise(fo))}</b> only` : "");
+}
+
+/* ---- detail ---------------------------------------------------------------------------- */
+function detail(r) {
+  if (!r) return;
+  document.getElementById("dtitle").textContent = r.interactors;
+  document.getElementById("dsub").innerHTML =
+    `${esc(r.a)} &rarr; ${esc(r.b)} &middot; ${esc(titleise(r.classification))} &middot; ${esc(r.dir || "")}`;
+  const kv = (rows) => '<dl class="kv">' + rows.filter(Boolean).map(([k, v, mono]) =>
+    `<dt>${k}</dt><dd class="${mono ? "mono" : ""}">${v}</dd>`).join("") + "</dl>";
+
+  let html = "";
+  if (r.homo) html += `<div class="note" style="margin-top:14px"><b>Substituted distance.</b> ${esc(r.variant)}</div>`;
+  html += "<h4>Measurability</h4>" + kv([
+    ["state", statusChip(r.status) + " " + esc(r.status || "")],
+    ["on panel", `${fmtN(r.onPanelSec)} sections &middot; ${fmtN(r.onPanelStu)} studies &middot; ${fmtN(r.onPanelOrg)} organs`],
+    ["measured", `${fmtN(r.sections)} sections &middot; ${fmtN(r.studies)} studies &middot; ${fmtN(r.organs)} organs`],
+    ["not measured", `${fmtN(r.belowFloor)} below the 40-cell floor &middot; ${fmtN(r.zeroDet)} with zero positive cells`],
+    ["technologies", esc(r.tech || ""), true],
+  ]);
+  html += "<h4>Distance, cell resolution</h4>" + kv([
+    ["obs µm (IQR)", `${fmtDist(r.obs, r)} <span class="na">(${fmt(r.obsQ1)}&ndash;${fmt(r.obsQ3)})</span>`],
+    ["null µm", fmt(r.nul)],
+    ["ratio (IQR)", `${fmtDist(r.ratio, r, 3)} <span class="na">(${fmt(r.ratioQ1, 3)}&ndash;${fmt(r.ratioQ3, 3)})</span>`],
+    r.obs === 0 ? ["why 0", `${fmtN(r.nRatioZero)} of ${fmtN(r.sections)} measured sections put the ` +
+      `nearest ${esc(r.b)}-positive cell in the SAME cell as the ${esc(r.a)}-positive one ` +
+      `(median co-expression ${fmt(r.coex, 3)}). The pair is co-expressed, not separated by zero microns.`] : null,
+    ["vs decoy, log2", fmt(r.vsd, 3)],
+    ["prevalence of B", fmt(r.prev, 3)],
+    ["co-expression", fmt(r.coex, 3)],
+    ["unit diameter µm", fmt(r.diam)],
+    ["statistic", esc(r.variant || ""), true],
+  ]);
+  html += "<h4>Bead stratum, reported apart</h4>" + kv([
+    ["measured", fmtN(r.beadSec) + " sections"],
+    ["obs µm", fmt(r.beadObs)],
+    ["why apart", "a 10 µm Slide-seq bead is not a cell; pooling averages bead pitches with cell diameters"],
+  ]);
+  html += "<h4>Cell types</h4>" + kv([
+    ["A side", esc(r.ctA || "") || '<span class="na">&mdash;</span>', true],
+    ["B side", esc(r.ctB || "") || '<span class="na">&mdash;</span>', true],
+    ["label status", esc(r.ctStatus || "")],
+    ["studies with labels", fmtN(r.ctStudies)],
+  ]);
+  html += "<h4>Between organs</h4>" + kv([
+    ["test", esc(r.hetStatus || "")],
+    r.hetP != null ? ["permutation p", fmt(r.hetP, 3)] : null,
+    r.hetExcess != null ? ["observed / permuted variance", fmt(r.hetExcess, 3)] : null,
+    r.hetOrgans ? ["organs in the test", esc(r.hetOrgans), true] : null,
+  ]);
+
+  html += '<h4>Per organ</h4><div id="dorg" class="loading">Loading&hellip;</div>';
+  document.getElementById("dbody").innerHTML = html;
+  document.getElementById("d").showModal();
+
+  (async () => {
+    if (!ORGANS) {
+      try { ORGANS = await loadOrgans(); } catch (e) {
+        document.getElementById("dorg").innerHTML = '<span class="err">per-organ table failed to load</span>';
+        return;
+      }
+    }
+    const cells = (ORGANS.get(r.id) || []).slice().sort((a, b) => (a.ratio ?? 9) - (b.ratio ?? 9));
+    const el = document.getElementById("dorg");
+    if (!cells.length) {
+      el.innerHTML = '<span class="na">No organ measured this pair. The per-organ files still carry ' +
+        'a row for it in every organ, naming why.</span>';
+      return;
+    }
+    el.classList.remove("loading");
+    el.innerHTML = '<div class="tablewrap" style="max-height:320px"><table><thead><tr>' +
+      ['organ', 'sections', 'studies', 'obs µm', 'null µm', 'ratio', 'vs decoy', 'prev B', 'dominant cell-type link']
+        .map((h, i) => `<th class="${i === 0 || i === 8 ? "l" : ""}">${h}</th>`).join("") +
+      "</tr></thead><tbody>" + cells.map(c =>
+        `<tr><td class="l">${esc(titleise(c.organ))}${c.noself ? ' <span class="chip warn" title="distance to the nearest OTHER positive cell">noself</span>' : ""}</td>` +
+        `<td>${fmtN(c.sections)}</td><td>${fmtN(c.studies)}</td>` +
+        `<td>${fmtDist(c.obs, r)}</td><td>${fmt(c.nul)}</td><td>${fmtDist(c.ratio, r, 3)}</td><td>${fmt(c.vsd, 3)}</td>` +
+        `<td>${fmt(c.prev, 3)}</td><td class="l">${esc(c.link || "")}</td></tr>`).join("") +
+      "</tbody></table></div>" +
+      `<p class="lede" style="font-size:.84rem;margin:8px 0 0">${cells.length} organ(s) measured this ` +
+      `pair, ordered by ratio. An organ measured in fewer than 3 studies is still shown &mdash; the ` +
+      `study count is the column beside it, not a reason to withhold the measurement.</p>`;
+  })();
+}
+
+boot();
+</script>
+</body></html>
