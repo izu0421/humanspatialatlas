@@ -69,9 +69,16 @@ import pandas as pd
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
+sys.path.insert(0, "/data/yzy21/yy/space_agent/lr_atlas")
+from coord_scale import um_per_unit  # noqa: E402  one scale rule, shared with 04_measure.py
+
 ROOT = Path("/data/yzy21/yy/space_agent")
 OUT = ROOT / "lr_atlas" / "cpdb"
-TECH = {"Xenium", "CosMx", "MERFISH", "STARmap", "Atera", "Slide-seq"}
+TECH = {"Xenium", "CosMx", "MERFISH", "STARmap", "Atera", "Slide-seq", "Visium HD"}
+# Visium HD enters ONLY as segmented cells (added 2026-12-10): 10x Space Ranger segmented_outputs
+# (`<capture>/segmented_cells`, already in um) and bin2cell objects in hsa/visium_hd_cells/ (image
+# pixels; scaled by coord_scale.um_per_unit). Its 2/8/16 um bins never enter -- a bin is not a cell.
+HD_CELLS_DIR = "/data/yzy21/yy/space_agent/hsa/visium_hd_cells/"
 BEAD_TECH = {"Slide-seq"}
 FRAC_NN_LT1_MAX = 0.05          # screen 4
 MIN_FINITE_COORDS = 500
@@ -204,6 +211,9 @@ def probe(path: str) -> dict:
         with h5py.File(path, "r") as h:
             xy = np.asarray(h["obsm/spatial"][:, :2], dtype=float)
             out["xy_md5"] = hashlib.md5(np.ascontiguousarray(xy.round(3))).hexdigest()[:16]
+            # geometry below is in um for every section; the fingerprint above stays on raw bytes
+            out["coord_scale"] = um_per_unit(h)
+            xy = xy * out["coord_scale"]
             X = h["X"]
             if isinstance(X, h5py.Group):                      # sparse
                 out["x_md5"] = hashlib.md5(np.ascontiguousarray(X["data"][:200_000])).hexdigest()[:16]
@@ -262,7 +272,33 @@ def main() -> None:
     sel = lr[lr.technology.isin(TECH)
              & lr.verdict.isin(["ready", "usable_with_care"])
              & lr.coord_unit.eq("microns")].copy()
-    print("1. lr_ready filter          %5d sections, %d accessions" % (len(sel), sel.accession.nunique()))
+    hd = sel.technology.eq("Visium HD")
+    sel = sel[~hd | sel.sample_id.astype(str).str.endswith("/segmented_cells")]
+    # bin2cell Visium HD cells are not lr_ready rows: they reach the manifest only as hd_cells_path
+    # of their parent capture. Taken from the LR ledger, include == True, so the duplicate and
+    # xenograft exclusions that ledger applies hold here too. sample_id stays the PARENT's for the
+    # manifest join below and gets its "/cells" suffix right after it.
+    led = pd.read_csv(ROOT / "lr_atlas/lr_sections_v3.csv", low_memory=False)
+    b2c = led[led.include & led.h5ad_path.astype(str).str.startswith(HD_CELLS_DIR)].copy()
+    # the parent key comes from the manifest row that points at this file, never from string
+    # surgery on the ledger's sample_id (rsplit gave 37 keys the manifest does not hold)
+    par = pd.read_csv(ROOT / "hsa/runs/sample_manifest.csv", low_memory=False,
+                      usecols=["source", "accession", "sample_id", "hd_cells_path"])
+    par = par[par.hd_cells_path.notna()].drop_duplicates("hd_cells_path")
+    b2c = b2c.merge(par.rename(columns={"sample_id": "parent_sid"}),
+                    left_on=["source", "accession", "h5ad_path"],
+                    right_on=["source", "accession", "hd_cells_path"], how="left")
+    assert b2c.parent_sid.notna().all(), "bin2cell file with no manifest parent row"
+    b2c = pd.DataFrame({"source": b2c.source, "accession": b2c.accession,
+                        "sample_id": b2c.parent_sid,
+                        "technology": "Visium HD", "path": b2c.h5ad_path,
+                        "is_counts": True, "coord_unit": "microns", "verdict": "ready",
+                        "panel_class": "whole_transcriptome", "reasons": "bin2cell Visium HD cells"})
+    b2c["_b2c"] = True
+    sel = pd.concat([sel, b2c], ignore_index=True)
+    print("1. lr_ready filter          %5d sections, %d accessions (Visium HD cells: %d segmented "
+          "+ %d bin2cell)" % (len(sel), sel.accession.nunique(),
+                              int(sel.technology.eq("Visium HD").sum() - len(b2c)), len(b2c)))
 
     man = pd.read_csv(ROOT / "hsa/runs/sample_manifest.csv", low_memory=False)
     keep = ["source", "accession", "sample_id", "unit", "tissue", "tissue_ontology_term_id",
@@ -280,6 +316,9 @@ def main() -> None:
                                   "keys; study_key would depend on row order" % (pub_split > 1).sum())
     sel = sel.merge(man[keep].drop_duplicates(["source", "accession", "sample_id"]),
                     on=["source", "accession", "sample_id"], how="left")
+    is_b2c = sel["_b2c"].eq(True)
+    sel.loc[is_b2c, "sample_id"] = sel.loc[is_b2c, "sample_id"].astype(str) + "/cells"
+    sel = sel.drop(columns=["_b2c"], errors="ignore")
     miss = sel.tissue_ontology_term_id.isna().sum()
     print("   manifest join             %5d rows with no metadata (must be 0)" % miss)
     assert miss == 0, "sample_manifest does not cover every section; fix the join keys first"

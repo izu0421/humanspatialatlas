@@ -108,7 +108,9 @@ def measure(path: str, genes_csv: str, pairs: list, tag: str) -> dict:
 
         a = ad.read_h5ad(path)
         a, gene_src = to_symbols(a)
-        xy = np.asarray(a.obsm["spatial"], dtype=float)[:, :2]
+        # um for every section: bin2cell Visium HD cells are stored in image pixels
+        from coord_scale import um_per_unit_path
+        xy = np.asarray(a.obsm["spatial"], dtype=float)[:, :2] * um_per_unit_path(path)
         finite = np.isfinite(xy).all(axis=1)
         a, xy = a[finite].copy(), xy[finite]
         n = len(xy)
