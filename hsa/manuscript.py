@@ -84,11 +84,15 @@ FIGURES = [
      'BioGRID–STRING degree separates RoseTTAFold2-PPI benchmark positives from '
      "negatives 9.6-fold, while the gold standard's positives and negatives are "
      'matched'),
+    ('edf10_moran_diffusivity', 'EDF10', 'Extended Data Figure 10',
+     "Contact-dependent classes show higher spatial autocorrelation than diffusible "
+     "classes, and detection-adjusted Moran's I reveals focal ligands paired with "
+     'broadly distributed receptors'),
     ('suppl1_screen_output', 'SUPPL1', 'Supplementary Figure 1',
      "The protein arm's 4,769 folds over 75 receptors, the pairs that clear the "
      'interface-PAE gate, and the two controls behind each hit'),
     ('suppl2_hit_structures', 'SUPPL2', 'Supplementary Figure 2',
-     'The eight confirmed hits not shown in Figure 3'),
+     'The eight confirmed hits not shown in Figure 4'),
     ('suppl3_screen_method', 'SUPPL3', 'Supplementary Figure 3',
      'Swapping the alignment changes nothing measurable (B - A = -0.040, 95% CI '
      '-0.304 to +0.216) and the engines swap rank with assumed prevalence'),
@@ -163,6 +167,7 @@ def build() -> Path:
         h = {}
 
     blocks = []
+    toc_items = []
     seen_headings = set()
     for notebook_stem, stem, label, title in FIGURES:
         legend = _legend(notebook_stem, label)
@@ -182,6 +187,7 @@ def build() -> Path:
                 seen_headings.add(heading)
                 blocks.append('<hr class="supplementary-divider">'
                               f'<h2 class="supp">{heading}</h2>')
+        toc_items.append((stem, label))
         blocks.append(
             f'<figure id="{stem}">\n'
             f'  <img src="data:image/png;base64,{_b64(src)}" alt="{title}">\n'
@@ -197,73 +203,75 @@ def build() -> Path:
     n_ds = f"{h.get('datasets', 0):,}"
     n_tis = f"{h.get('tissues', 0):,}"
 
+    short = lambda lab: (lab.replace("Extended Data Figure ", "ED ").replace("Supplementary Figure ", "S")
+                         .replace("Figure ", "Fig. "))
+    toc = " ".join(f'<a href="#{stem}">{short(label)}</a>' for stem, label in toc_items)
+    from .logo import svg as _svg
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HSA &mdash; manuscript figures</title>
+<title>Manuscript &middot; Human Spatial Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
- :root {{ --ink:#1a1a1a; --mut:#666; --line:#e4e4e8; --accent:#8c3a44; }}
+ /* the same tokens and the same site bar as the atlas and the catalogue pages */
+ :root {{ --bg:#f6f7f9; --panel:#fff; --fg:#16181d; --muted:#5b6170; --line:#dfe2e7; --accent:#0d4bb1;
+         --accent-soft:#e9eef8; --eosin:#c24d7a; color-scheme:light;
+         --f-display:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+         --f-body:"Source Sans 3","Segoe UI",Roboto,sans-serif; }}
+ @media (prefers-color-scheme: dark) {{ :root {{ --bg:#0e1013; --panel:#191b20; --fg:#e8eaee; --muted:#9aa1ad;
+         --line:#2c3038; --accent:#8fb0f2; --accent-soft:#1e2636; --eosin:#ec8fb2; color-scheme:dark; }} }}
  * {{ box-sizing:border-box }}
- body {{ margin:0; background:#fff; color:var(--ink);
-        font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }}
- .wrap {{ max-width:1080px; margin:0 auto; padding:34px 22px 80px; }}
- header {{ border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:26px; }}
- h1 {{ font-size:25px; margin:0 0 7px; letter-spacing:-.01em; line-height:1.28; }}
- .authors {{ font-size:14.5px; color:var(--ink); margin:0 0 7px; }}
- .sub {{ color:var(--mut); font-size:13.5px; }}
- .stats {{ display:flex; flex-wrap:wrap; gap:26px; margin:18px 0 0; }}
- .stats div b {{ display:block; font-size:19px; color:var(--accent); }}
- .stats div span {{ font-size:11.5px; color:var(--mut); text-transform:uppercase;
-                    letter-spacing:.04em; }}
- figure {{ margin:0 0 42px; }}
- figure img {{ width:100%; height:auto; border:1px solid var(--line); border-radius:7px;
-               background:#fff; }}
- figcaption {{ font-size:13px; color:#333; margin-top:11px; line-height:1.58; }}
- hr.supplementary-divider {{ border:0; border-top:1px solid #d8d8de; margin:54px 0 0; }}
- h2.supp {{ font-size:15px; font-weight:600; letter-spacing:.06em;
-            text-transform:uppercase; color:#6b6b73; margin:26px 0 8px; }}
- figcaption b {{ color:var(--ink); }}
- .back {{ display:inline-block; margin-bottom:22px; font-size:13.5px; color:var(--accent);
-          text-decoration:none; }}
- .back:hover {{ text-decoration:underline; }}
- .note {{ background:#faf8fc; border-left:3px solid var(--accent); padding:13px 16px;
-          font-size:13px; color:#444; margin:0 0 34px; border-radius:0 5px 5px 0; }}
- @media (prefers-color-scheme: dark) {{
-   :root {{ --ink:#e8e8ea; --mut:#9a9aa2; --line:#2e2e34; --accent:#d29aa2; }}
-   body {{ background:#17171a; }}
-   figure img {{ background:#fff; }}
-   .note {{ background:#1c1a20; color:#c8c8ce; }}
-   figcaption {{ color:#c0c0c6; }}
-   hr.supplementary-divider {{ border-top-color:#3a3a42; }}
-   h2.supp {{ color:#9a9aa2; }}
- }}
- .nav {{ display:flex; justify-content:space-between; align-items:baseline;
-          flex-wrap:wrap; gap:12px; margin:0 0 22px; }}
- .nav .back {{ margin-bottom:0; }}
- /* the outbound target is NOT behind this page's password, so it is styled as a
-    link off the page and opens in its own tab */
- .nav .out {{ font-size:13px; color:#2166AC; text-decoration:none;
-              border-bottom:1px solid rgba(33,102,172,.35); }}
- .nav .out:hover {{ border-bottom-color:#2166AC; }}
- @media (prefers-color-scheme: dark) {{ .nav .out {{ color:#7fb0e0;
-          border-bottom-color:rgba(127,176,224,.35); }} }}
+ body {{ margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 var(--f-body);
+        -webkit-font-smoothing:antialiased; }}
+ .wrap {{ max-width:1120px; margin:0 auto; padding:0 20px 80px; }}
+ a {{ color:var(--accent); }}
+ .sitebar {{ display:flex; align-items:center; gap:18px; padding:16px 0; border-bottom:1px solid var(--line);
+            margin-bottom:40px; }}
+ .sitebar .home {{ display:flex; align-items:center; gap:10px; font:700 1rem var(--f-display); color:var(--fg);
+                  text-decoration:none; }}
+ .sitebar .home .logo {{ width:28px; height:28px; }}
+ .sitebar nav {{ margin-left:auto; display:flex; gap:4px; flex-wrap:wrap; }}
+ .sitebar nav a {{ font:600 .9rem var(--f-body); color:var(--muted); text-decoration:none; padding:5px 11px;
+                  border-radius:999px; }}
+ .sitebar nav a:hover {{ color:var(--fg); }}
+ .sitebar nav a[aria-current] {{ color:var(--accent); background:var(--accent-soft); }}
+ @media (max-width:560px){{.sitebar{{flex-wrap:wrap;gap:8px}}.sitebar .home{{white-space:nowrap}}.sitebar nav{{margin-left:-11px;width:100%;flex-wrap:nowrap;overflow-x:auto}}.sitebar nav a{{white-space:nowrap}}}}
+ h1 {{ font:700 2rem/1.15 var(--f-display); margin:0 0 10px; letter-spacing:-.01em; max-width:24ch; }}
+ .authors {{ color:var(--muted); margin:0; font-size:1.02rem; }}
+ .stats {{ color:var(--muted); font-size:.88rem; margin:14px 0 0; font-variant-numeric:tabular-nums; }}
+ .stats b {{ color:var(--fg); font-weight:600; }}
+ .toc {{ display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; margin:30px 0 44px; padding:14px 0;
+        border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:.88rem; }}
+ .toc a {{ text-decoration:none; padding:3px 9px; border-radius:999px; color:var(--muted); font-weight:600; }}
+ .toc a:hover {{ color:var(--accent); background:var(--accent-soft); }}
+ .toc .out {{ margin-left:auto; font-weight:400; color:var(--accent); }}
+ figure {{ margin:0 0 56px; scroll-margin-top:16px; }}
+ /* figures are drawn on white, so the plate stays white in dark mode too */
+ figure img {{ display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:10px;
+              background:#fff; }}
+ figcaption {{ font-size:.88rem; color:var(--muted); margin-top:12px; max-width:92ch; }}
+ figcaption p {{ margin:0 0 8px; }}
+ figcaption b {{ color:var(--fg); }}
+ hr.supplementary-divider {{ border:0; border-top:1px solid var(--line); margin:60px 0 0; }}
+ h2.supp {{ font:700 1.1rem/1.25 var(--f-display); margin:30px 0 22px; }}
 </style></head><body><div class="wrap">
-<nav class="nav">
-  <a class="back" href="index.html">&larr; back to the atlas</a>
-  <a class="out" href="https://www.yizhouyu.com/chaperone/reports/hits/"
-     target="_blank" rel="noopener">the hits behind Figure 3, with their controls &rarr;</a>
-</nav>
-<header>
-  <h1>Human Spatial Atlas enables ligand&ndash;receptor deorphanisation</h1>
-  <div class="authors">Yizhou Yu, Maciej Wiatrak, Hansheng Xue, Chenrui Xia, Nadav Yayon and Sarah A Teichmann</div>
-  <div class="stats">
-    <div><b>{n_cells}</b><span>cells</span></div>
-    <div><b>{n_spots}</b><span>spots &amp; bins</span></div>
-    <div><b>{n_samp}</b><span>samples</span></div>
-    <div><b>{n_ds}</b><span>datasets</span></div>
-    <div><b>{n_tis}</b><span>tissues</span></div>
-  </div>
+<header class="sitebar">
+  <a class="home" href="index.html">{_svg(inline=True)}<span>Human Spatial Atlas</span></a>
+  <nav aria-label="Site">
+    <a href="index.html">Atlas</a>
+    <a href="lr_catalogue.html">Ligand&ndash;receptor catalogue</a>
+    <a href="manuscript.html" aria-current="page">Manuscript</a>
+  </nav>
 </header>
+<h1>Human Spatial Atlas enables ligand&ndash;receptor deorphanisation</h1>
+<p class="authors">Yizhou Yu, Maciej Wiatrak, Hansheng Xue, Chenrui Xia, Nadav Yayon and Sarah A Teichmann</p>
+<p class="stats"><b>{n_samp}</b> sections &nbsp;&middot;&nbsp; <b>{n_ds}</b> datasets &nbsp;&middot;&nbsp;
+  <b>{n_cells}</b> cells &nbsp;&middot;&nbsp; <b>{n_spots}</b> spots and bins &nbsp;&middot;&nbsp; <b>{n_tis}</b> tissues</p>
+<nav class="toc" aria-label="Figures">{toc}
+  <a class="out" href="https://www.yizhouyu.com/chaperone/reports/hits/" target="_blank"
+     rel="noopener">The hits behind Figure 4, with their controls &rarr;</a></nav>
 {chr(10).join(blocks)}
 </div></body></html>
 """
