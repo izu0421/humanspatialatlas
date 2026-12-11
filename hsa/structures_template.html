@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structures · Human Spatial Atlas</title>
+<meta name="description" content="AlphaFold 3 models of orphan receptors with the ligands the Human Spatial Atlas nominates.">
+<link rel="icon" href="logo.svg">
+<style>
+/* One viewer pair per ligand class, a row of pairs to choose from, and three numbers.
+   A plain black page: the structures carry the colour. Receptor blue (light outside the cell,
+   dark inside), ligand lemon yellow, contact orange. */
+:root{
+  color-scheme:dark;
+  --bg:#000; --surface:#000; --surface-2:#0c0c0c;
+  --ink:#f2f2f2; --ink-2:#b0b0b0; --ink-3:#808080;
+  --rule:#2a2a2a; --rule-2:#1c1c1c;
+  --rec:#63a6e6; --rec-out:#bfe0ff; --rec-in:#3d5876; --rec-soft:#26405b;
+  --lig:#efdc55; --contact:#ff7a52;
+  --sans:Arial,Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;margin:0;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-weight:700;margin:0;line-height:1.08;letter-spacing:-0.02em;text-wrap:balance}
+p{margin:0}
+a{color:var(--rec);text-decoration:none;border-bottom:1px solid var(--rule)}
+a:hover{border-bottom-color:var(--rec)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
+
+.sitebar{display:flex;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.sitebar a{border-bottom:0}
+.sitebar .home{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink)}
+.sitebar .home img{width:24px;height:24px}
+.sitebar nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.sitebar nav a{font-size:13.5px;color:var(--ink-2);padding:5px 11px;border-radius:999px}
+.sitebar nav a:hover{color:var(--ink)}
+.sitebar nav a[aria-current]{color:var(--ink);background:#1a1a1a}
+@media (max-width:560px){.sitebar{flex-wrap:wrap;gap:8px}.sitebar .home{white-space:nowrap}.sitebar nav{margin-left:-7px;width:100%;flex-wrap:nowrap;overflow-x:auto}.sitebar nav a{white-space:nowrap;padding:5px 7px;font-size:.84rem}}
+
+.mast{border-bottom:1px solid var(--rule)}
+.mast .wrap{padding-block:36px 0}
+.mast h1{font-size:clamp(32px,6vw,54px);letter-spacing:-0.035em}
+.mast p{max-width:58ch;color:var(--ink-2);margin-top:10px;font-size:16px}
+.strip{display:flex;flex-wrap:wrap;margin-top:24px;border-top:1px solid var(--rule-2);font-size:12px}
+.strip>div{padding:12px 22px 12px 0;margin-right:22px;border-right:1px solid var(--rule-2);display:flex;gap:7px;align-items:baseline}
+.strip>div:last-child{border-right:0}
+.strip b{font-weight:500;font-variant-numeric:tabular-nums}
+.strip span{color:var(--ink-3);text-transform:uppercase;letter-spacing:.07em;font-size:10px}
+
+section{border-bottom:1px solid var(--rule)}
+section>.wrap{padding-block:40px}
+h2{font-size:clamp(23px,3.2vw,31px);margin:0 0 18px}
+
+.shell{border:1px solid var(--rule);background:var(--surface)}
+.duo{display:grid;grid-template-columns:1fr 1fr}
+.pane{min-width:0;display:flex;flex-direction:column}
+.pane+.pane{border-left:1px solid var(--rule-2)}
+.vp{position:relative;width:100%;height:clamp(300px,52vh,520px)}
+@media (max-width:720px){.duo{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:1px solid var(--rule-2)}.vp{height:clamp(260px,44vh,400px)}}
+.vp canvas{display:block}
+.vpnote{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3);letter-spacing:.07em;text-transform:uppercase;pointer-events:none}
+.badge{position:absolute;left:14px;top:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;z-index:2}
+.badge b{font-weight:500;color:var(--ink)}
+.badge span{color:var(--ink-3)}
+
+.ctrls{display:flex;flex-wrap:wrap;background:var(--surface-2)}
+.ctrls.pairs{border-bottom:1px solid var(--rule)}
+.ctrls.view{border-top:1px solid var(--rule)}
+.ctrls button{appearance:none;background:none;border:0;border-right:1px solid var(--rule-2);font-family:var(--sans);font-size:11.5px;color:var(--ink-2);padding:12px 16px;cursor:pointer}
+.ctrls button:hover{color:var(--ink);background:var(--surface)}
+.ctrls button[aria-pressed="true"]{color:var(--ink);background:var(--surface);box-shadow:inset 0 2px 0 var(--rec)}
+.ctrls.pairs button[aria-pressed="true"]{box-shadow:inset 0 2px 0 var(--lig)}
+.ctrls .sp{flex:1}
+
+.seq{padding:10px 14px;border-top:1px solid var(--rule-2);text-align:center;font-size:12.5px;color:var(--ink-3)}
+.seq b{font-weight:500;color:var(--lig)}
+.seq a{color:var(--ink-2)}
+.legendrow{display:flex;padding:10px 16px;border-top:1px solid var(--rule-2)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.legend i{display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:2px}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--rule-2);border:1px solid var(--rule);border-top:0}
+.facts>div{background:var(--surface);padding:14px 16px}
+.facts b{font-size:21px;font-weight:500;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;display:block}
+.facts b em{font-style:normal;color:var(--ink-3);font-size:13px;padding:0 5px}
+.facts b .h{color:var(--rec)} .facts b .l{color:var(--contact)}
+.facts>div>span{font-size:12.5px;color:var(--ink-2);display:block;margin-top:3px}
+
+footer .wrap{padding-block:24px 34px;font-size:11.5px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+@media (max-width:620px){section>.wrap{padding-block:30px}.ctrls button{padding:11px 12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="wrap"><header class="sitebar">
+  <a class="home" href="index.html"><img src="logo.svg" alt="">Human Spatial Atlas</a>
+  <nav aria-label="Site">
+    <a href="index.html" title="Password required">Atlas</a>
+    <a href="lr_catalogue.html">Ligand&ndash;receptor catalogue</a>
+    <a href="structures.html" aria-current="page">Structures</a>
+    <a href="manuscript.html" title="Password required">Manuscript</a>
+  </nav>
+</header></div>
+
+<header class="mast"><div class="wrap">
+  <h1>Predicted ligands for orphan receptors</h1>
+  <p>AlphaFold 3 models of orphan G protein-coupled receptors with the partners the atlas nominates.</p>
+  <div class="strip">
+    <div><b>__N_PASS__</b><span>pairs pass every gate</span></div>
+    <div><b>__N_PROT__</b><span>protein ligands</span></div>
+    <div><b>__N_LIG__</b><span>small molecules</span></div>
+    <div><b>__N_ALL__</b><span>pairs folded and assessed</span></div>
+    <div><a href="https://www.yizhouyu.com/chaperone/reports/hits/">evidence for every pair</a></div>
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <h2>Protein and peptide ligands</h2>
+  <div class="shell" id="prot">
+    <div class="ctrls pairs" role="group" aria-label="Pair"></div>
+    <div class="duo">
+      <div class="pane" data-p="complex"><div class="vp"><div class="vpnote">loading structure</div><div class="badge"></div></div></div>
+      <div class="pane" data-p="site"><div class="vp"><div class="vpnote">loading structure</div><div class="badge"></div></div></div>
+    </div>
+    <div class="seq"></div>
+    <div class="ctrls view">
+      <div class="sp"></div>
+      <button data-a="spin" aria-pressed="true">spin</button>
+      <button data-a="reset" aria-pressed="false">recentre</button>
+    </div>
+    <div class="legendrow"><div class="legend">
+      <span><i style="background:var(--rec-out)"></i>receptor, outside the cell</span>
+      <span><i style="background:var(--rec)"></i>in the membrane</span>
+      <span><i style="background:var(--rec-in)"></i>inside the cell</span>
+      <span><i style="background:var(--lig)"></i>ligand</span>
+      <span><i style="background:var(--contact)"></i>contact</span>
+    </div></div>
+  </div>
+  <div class="facts"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Small-molecule ligands</h2>
+  <div class="shell" id="lig">
+    <div class="ctrls pairs" role="group" aria-label="Pair"></div>
+    <div class="duo">
+      <div class="pane" data-p="complex"><div class="vp"><div class="vpnote">loading structure</div><div class="badge"></div></div></div>
+      <div class="pane" data-p="site"><div class="vp"><div class="vpnote">loading structure</div><div class="badge"></div></div></div>
+    </div>
+    <div class="seq"></div>
+    <div class="ctrls view">
+      <div class="sp"></div>
+      <button data-a="spin" aria-pressed="true">spin</button>
+      <button data-a="reset" aria-pressed="false">recentre</button>
+    </div>
+    <div class="legendrow"><div class="legend">
+      <span><i style="background:var(--rec-out)"></i>receptor, outside the cell</span>
+      <span><i style="background:var(--rec)"></i>in the membrane</span>
+      <span><i style="background:var(--rec-in)"></i>inside the cell</span>
+      <span><i style="background:var(--lig)"></i>ligand</span>
+      <span><i style="background:var(--contact)"></i>contact</span>
+    </div></div>
+  </div>
+  <div class="facts"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>AlphaFold 3 predictions, not yet tested at the bench · unpublished work in progress · built __BUILT__</span>
+  <span>hover to name a residue · drag to rotate · scroll to zoom</span>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.4.2/3Dmol-min.js"></script>
+<script>
+(function(){
+"use strict";
+const META=__META__;
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const AA = n => n.charAt(0)+n.slice(1).toLowerCase();
+const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; };
+
+/* quaternion that turns unit vector u onto unit vector v */
+function quat(u,v){
+  const d=dot(u,v);
+  if(d>0.99999) return [0,0,0,1];
+  if(d<-0.99999){ const p=norm(cross(u,Math.abs(u[0])<0.9?[1,0,0]:[0,1,0])); return [p[0],p[1],p[2],0]; }
+  const c=cross(u,v), s=Math.sqrt((1+d)*2);
+  return [c[0]/s,c[1]/s,c[2]/s,s/2];
+}
+
+function setup(key){
+  const root=document.getElementById(key), items=META[key];
+  const facts=root.parentNode.querySelector(".facts"), seq=root.querySelector(".seq");
+  const pane={}; root.querySelectorAll(".pane").forEach(p=>pane[p.dataset.p]={el:p,V:null,home:null});
+  const cache={}; let cur=null, ready=false;
+  let spin=!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.querySelector('button[data-a="spin"]').setAttribute("aria-pressed",String(spin));
+
+  const tabs=root.querySelector(".ctrls.pairs");
+  tabs.innerHTML=items.map((m,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===0)+'">'+m.rec+' + '+m.lig+'</button>').join("");
+
+  const note=t=>root.querySelectorAll(".vp").forEach(v=>{
+    let n=v.querySelector(".vpnote");
+    if(!t){ if(n) n.remove(); return; }
+    if(!n){ n=document.createElement("div"); n.className="vpnote"; v.appendChild(n); }
+    n.textContent=t; });
+
+  function hover(V,m){
+    const name=a=>{
+      if(a.chain===m.rc) return m.rec+" "+AA(a.resn)+a.resi+(m.contacts.includes(a.resi)?" · contact":"");
+      return m.kind==="protein" ? m.lig+" "+AA(a.resn)+a.resi : m.lig;
+    };
+    V.setHoverable({},true,
+      (a,v)=>{ if(a.hov) return; a.hov=v.addLabel(name(a),{position:a,fontSize:12,font:"Arial",
+        backgroundColor:css("--ink"),backgroundOpacity:.92,fontColor:css("--surface"),borderThickness:0,
+        inFront:true,alignment:"bottomCenter"}); v.render(); },
+      (a,v)=>{ if(!a.hov) return; v.removeLabel(a.hov); delete a.hov; v.render(); });
+  }
+
+  function draw(m,txt){
+    const rec=css("--rec"), out=css("--rec-out"), inn=css("--rec-in"), soft=css("--rec-soft"),
+          lig=css("--lig"), con=css("--contact");
+    const ax=sub(m.axis.ext,m.axis.cyt), L=dot(ax,ax);
+    const tm=new Set(); m.tm_spans.forEach(s=>{ for(let r=s[0];r<=s[1];r++) tm.add(r); });
+    /* a helix in the membrane is blue; everything else is coloured by which side of the membrane it is on */
+    const region=a=>tm.has(a.resi)?rec:(dot(sub([a.x,a.y,a.z],m.axis.cyt),ax)/L>0.5?out:inn);
+    const R={chain:m.rc}, P={chain:m.lc}, C={chain:m.rc,resi:m.contacts};
+    const core=[]; m.tm_spans.forEach(s=>{ for(let r=s[0];r<=s[1];r++) core.push(r); });
+    const CORE={chain:m.rc,resi:core};                    /* the helix bundle, without disordered tails */
+    /* ligand residues that touch the receptor, found in the model itself */
+    const PC=m.kind==="protein" ? {chain:m.lc,byres:true,within:{distance:4.5,sel:C}} : P;
+    const up=quat(norm(ax),[0,1,0]);
+
+    for(const k of ["complex","site"]){
+      const V=pane[k].V;
+      V.removeAllSurfaces(); V.removeAllLabels(); V.removeAllModels();
+      V.addModel(txt,"pdb");
+      V.setStyle({},{});
+      if(k==="complex"){
+        V.setStyle(R,{cartoon:{colorfunc:region,thickness:.4}});
+        if(m.kind==="protein") V.setStyle(P,{cartoon:{color:lig,thickness:.4}});
+        else V.setStyle(P,{stick:{color:lig,radius:.3},sphere:{color:lig,scale:.34}});
+        V.addSurface($3Dmol.SurfaceType.MS,{color:con,opacity:.82},C,R);
+        V.zoomTo({or:[CORE,P]},0); V.zoom(.74);
+      } else {
+        /* the receptor is the one translucent cartoon of this scene, so the pocket shows through */
+        V.setStyle(R,{cartoon:{color:soft,thickness:.3,opacity:.55}});
+        V.setStyle(C,{cartoon:{color:soft,thickness:.3,opacity:.55},stick:{color:con,radius:.17}});
+        if(m.kind==="protein"){
+          V.setStyle(P,{cartoon:{color:lig,thickness:.35}});
+          V.setStyle(PC,{cartoon:{color:lig,thickness:.35},stick:{color:lig,radius:.14}});
+        } else V.setStyle(P,{stick:{color:lig,radius:.3},sphere:{color:lig,scale:.3}});
+        V.zoomTo({or:[C,PC]},0); V.zoom(m.kind==="protein"?.95:.7);
+      }
+      /* stand the receptor upright: the side that faces out of the cell at the top */
+      const v=V.getView(); v[4]=up[0]; v[5]=up[1]; v[6]=up[2]; v[7]=up[3]; V.setView(v);
+      const e=V.modelToScreen({x:m.axis.ext[0],y:m.axis.ext[1],z:m.axis.ext[2]}),
+            c=V.modelToScreen({x:m.axis.cyt[0],y:m.axis.cyt[1],z:m.axis.cyt[2]});
+      if(e.y>c.y){ v[4]=-up[0]; v[5]=-up[1]; v[6]=-up[2]; V.setView(v); }
+      hover(V,m);
+      V.render();
+      pane[k].home=V.getView();
+    }
+    pane.complex.el.querySelector(".badge").innerHTML="<b>"+m.rec+" + "+m.lig+"</b> <span>· outside of the cell at the top</span>";
+    pane.site.el.querySelector(".badge").innerHTML="<b>binding site</b> <span>· "+m.contacts.length+" receptor residues in contact</span>";
+    seq.innerHTML=m.readout;
+    facts.innerHTML=m.facts.map(f=>"<div><b>"+f[0]+"</b><span>"+f[1]+"</span></div>").join("");
+  }
+
+  async function show(i){
+    const m=items[i]; cur=i; ready=false;
+    tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===i)));
+    try{
+      if(!cache[m.file]){ const r=await fetch(m.file); if(!r.ok) throw 0; cache[m.file]=await r.text(); }
+    }catch(e){ note("structure unavailable"); return; }
+    if(cur!==i) return;                      /* a later click won the race */
+    try{
+      for(const k of ["complex","site"]) if(!pane[k].V)
+        pane[k].V=$3Dmol.createViewer(pane[k].el.querySelector(".vp"),{backgroundAlpha:0,antialias:true});
+      note(""); draw(m,cache[m.file]); ready=true;
+    }catch(e){ note("3D viewer unavailable"); }
+  }
+
+  function tick(){
+    if(spin&&ready) for(const k of ["complex","site"]) pane[k].V.rotate(0.3,"y");
+    requestAnimationFrame(tick);
+  }
+
+  tabs.addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) show(+b.dataset.i); });
+  root.querySelector(".ctrls.view").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b||!ready) return;
+    if(b.dataset.a==="spin"){ spin=!spin; b.setAttribute("aria-pressed",String(spin)); }
+    else for(const k of ["complex","site"]) pane[k].V.setView(pane[k].home);
+  });
+  window.__hsa=window.__hsa||{}; window.__hsa[key]={pane,items,show,state:()=>({cur,ready})};
+  show(0).then(()=>requestAnimationFrame(tick));
+}
+setup("prot"); setup("lig");
+})();
+</script>
+</body></html>

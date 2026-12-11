@@ -53,7 +53,8 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); }
 body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 560px; background: var(--wash);
   pointer-events: none; z-index: 0; }
 .wrap > * { position: relative; z-index: 1; }
-.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 72px; display: grid; gap: 30px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 72px; display: grid; gap: 30px;
+  grid-template-columns: minmax(0, 1fr); }
 .brand { display: flex; gap: 16px; align-items: center; min-width: 0; }
 .brand > div { min-width: 0; }
 .logo { width: 68px; height: 68px; flex: none; filter: drop-shadow(0 4px 10px rgba(58,63,154,.22)); }
@@ -70,7 +71,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 560px; b
   padding: 5px 11px; border-radius: var(--r-pill); }
 .sitebar nav a:hover { color: var(--fg); }
 .sitebar nav a[aria-current] { color: var(--accent); background: var(--accent-soft); }
-@media (max-width:560px){.sitebar{flex-wrap:wrap;gap:8px}.sitebar .home{white-space:nowrap}.sitebar nav{margin-left:-11px;width:100%;flex-wrap:nowrap;overflow-x:auto}.sitebar nav a{white-space:nowrap}}
+@media (max-width:560px){.sitebar{flex-wrap:wrap;gap:8px}.sitebar .home{white-space:nowrap}.sitebar nav{margin-left:-7px;width:100%;flex-wrap:nowrap;overflow-x:auto}.sitebar nav a{white-space:nowrap;padding:5px 7px;font-size:.84rem}}
 .intro { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 28px; }
 .intro .lede { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 62ch; }
 /* how the page's counts relate: one sentence under the summary row */
@@ -79,6 +80,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 560px; b
 #organNote { color: var(--fg); font-size: 0.95rem; margin-top: 18px; }
 #organNote + .funnelNote { margin-top: 8px; }
 .explore { margin-top: 30px; }
+.askSection { margin-top: 30px; padding-top: 28px; border-top: 1px solid var(--line); }
+details.fold { margin-top: 34px; border-top: 1px solid var(--line); }
+details.fold > summary { cursor: pointer; list-style: none; padding: 18px 0; display: flex; flex-wrap: wrap;
+  align-items: baseline; gap: 6px 14px; font: 700 1rem var(--f-display); color: var(--fg); }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent); transform: rotate(-45deg); margin-right: 2px; align-self: center;
+  transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(45deg); }
+details.fold > summary span { font: 400 0.88rem var(--f-body); color: var(--muted); }
+details.fold > summary:hover { color: var(--accent); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .agents h2.built { margin-bottom: 0; }
 .explore { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); padding-top: 26px; }
 @media (max-width: 760px) { .explore { grid-template-columns: 1fr; gap: 18px; } }
@@ -229,6 +242,10 @@ button.hint:hover, button.hint:focus-visible, button.hint[aria-expanded="true"] 
 .hintbox .key { display: block; margin-top: 4px; }
 .hintbox .swatch { margin: 0 5px 0 0; }
 @media (prefers-reduced-motion: reduce) { .hintbox { transition: none; } }
+/* phones: an absolutely placed box hangs off the right edge and widens the page, so the
+   box becomes a sheet pinned to the bottom of the screen */
+@media (max-width: 560px) { .hintbox { position: fixed; top: auto; bottom: 12px; left: 12px; right: 12px;
+  width: auto; max-width: none; transform: translateY(3px); } }
 
 /* ── Hero: a capture array that folds itself together ──────────────────────────
    A 2D canvas, no library and no network. Drawn at Visium's real geometry: 55 um
@@ -509,6 +526,7 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
     <nav aria-label="Site">
       <a href="index.html" aria-current="page">Atlas</a>
       <a href="lr_catalogue.html">Ligand&ndash;receptor catalogue</a>
+      <a href="structures.html">Structures</a>
       <a href="manuscript.html">Manuscript</a>
     </nav>
   </header>
@@ -533,38 +551,19 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
 
   <div>
     <section class="kpis" id="kpis" aria-label="Summary"></section>
-    <p class="funnelNote" id="organNote"></p>
-    <p class="funnelNote" id="funnelNote"></p>
   </div>
 
   <nav class="explore" aria-label="Explore">
     <a href="lr_catalogue.html"><b>Ligand&ndash;receptor catalogue</b>
-      <span>Where 6,003 ligand&ndash;receptor gene pairs sit in tissue, organ by organ, each with a
-      section to look at. Public, no password.</span></a>
+      <span>Where ligand&ndash;receptor gene pairs sit in tissue, organ by organ.</span></a>
+    <a href="structures.html"><b>Structures</b>
+      <span>Orphan receptors modelled with the ligands the atlas nominates.</span></a>
     <a href="manuscript.html"><b>Manuscript</b>
       <span>The current draft with every figure and its legend.</span></a>
-    <a href="https://www.yizhouyu.com/chaperone/"><b>Orphan receptor screen</b>
-      <span>Structure predictions for the receptor candidates the atlas nominates.</span></a>
   </nav>
 
-  <section class="panel agents">
-    <h2 class="built">How the atlas is built<span class="count">every stage runs again when something new is deposited</span></h2>
-
-    <div class="cycle" id="cycle">
-      <svg class="cycleRing" id="cycleRing" viewBox="0 0 600 600" aria-hidden="true"></svg>
-      <div class="cycleHub" id="cycleHub"></div>
-      <div class="cycleNodes" id="agentFlow"></div>
-      <div class="qnode">
-        <span class="cdisc" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="m11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.3-4.3"
-            stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="qtext"><span class="cname">Query agent</span>
-          <span class="ccap">a question in, an answer out of the catalogue</span></span>
-      </div>
-    </div>
+  <section class="askSection" aria-label="Ask the atlas">
       <div class="askUnder" id="askPanel">
-    <!-- The node directly above is labelled "Query agent"; repeating it here put the
-         same two words on consecutive lines. The count line stands on its own. -->
     <h2><span class="count" id="askCount"></span><span class="hintwrap" data-hint>
     <button class="hint" type="button" aria-expanded="false" aria-describedby="hintAsk"
       aria-label="How this answers">i</button><span class="hintbox" role="tooltip" id="hintAsk">
@@ -581,6 +580,28 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
     </form>
     <div class="askchips" id="askChips"></div>
     <div class="askout" id="askOut" hidden></div>
+    </div>
+  </section>
+
+  <details class="fold" id="fold">
+  <summary>How the atlas is built, and what is in it<span>pipeline, technologies, cell types, review, every dataset</span></summary>
+  <p class="funnelNote" id="organNote"></p>
+  <p class="funnelNote" id="funnelNote"></p>
+
+  <section class="panel agents">
+    <h2 class="built">How the atlas is built<span class="count">every stage runs again when something new is deposited</span></h2>
+
+    <div class="cycle" id="cycle">
+      <svg class="cycleRing" id="cycleRing" viewBox="0 0 600 600" aria-hidden="true"></svg>
+      <div class="cycleHub" id="cycleHub"></div>
+      <div class="cycleNodes" id="agentFlow"></div>
+      <div class="qnode">
+        <span class="cdisc" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.3-4.3"
+            stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="qtext"><span class="cname">Query agent</span>
+          <span class="ccap">a question in, an answer out of the catalogue</span></span>
+      </div>
     </div>
     <p class="cycleKey">
       <span class="hintwrap" data-hint><button class="hint" type="button"
@@ -631,7 +652,7 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
   <section class="panel">
     <h2>Curation outcome<span class="count">every dataset the agents recorded, by verdict</span></h2>
     <div class="funnel" id="funnel" role="img" aria-label="Datasets by verdict"></div>
-    <div class="legend" id="funnelLegend"></div>
+    <div class="legend" id="funnelLegend" style="margin-bottom:22px"></div>
   </section>
 
   <section class="grid3">
@@ -695,6 +716,7 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
     <div class="tablebox"><table><thead><tr><th>Source</th><th>Est. human datasets</th><th>Access</th></tr></thead><tbody id="srcRows"></tbody></table></div>
     </details>
   </section>
+  </details>
 
   <footer>
 Code: <span class="hintwrap" data-hint><a href="https://github.com/izu0421/humanspatialatlas"

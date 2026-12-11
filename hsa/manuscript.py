@@ -240,7 +240,7 @@ def build() -> Path:
                   border-radius:999px; }}
  .sitebar nav a:hover {{ color:var(--fg); }}
  .sitebar nav a[aria-current] {{ color:var(--accent); background:var(--accent-soft); }}
- @media (max-width:560px){{.sitebar{{flex-wrap:wrap;gap:8px}}.sitebar .home{{white-space:nowrap}}.sitebar nav{{margin-left:-11px;width:100%;flex-wrap:nowrap;overflow-x:auto}}.sitebar nav a{{white-space:nowrap}}}}
+ @media (max-width:560px){{.sitebar{{flex-wrap:wrap;gap:8px}}.sitebar .home{{white-space:nowrap}}.sitebar nav{{margin-left:-7px;width:100%;flex-wrap:nowrap;overflow-x:auto}}.sitebar nav a{{white-space:nowrap;padding:5px 7px;font-size:.84rem}}}}
  h1 {{ font:700 2rem/1.15 var(--f-display); margin:0 0 10px; letter-spacing:-.01em; max-width:24ch; }}
  .authors {{ color:var(--muted); margin:0; font-size:1.02rem; }}
  .stats {{ color:var(--muted); font-size:.88rem; margin:14px 0 0; font-variant-numeric:tabular-nums; }}
@@ -265,6 +265,7 @@ def build() -> Path:
   <nav aria-label="Site">
     <a href="index.html">Atlas</a>
     <a href="lr_catalogue.html">Ligand&ndash;receptor catalogue</a>
+    <a href="structures.html">Structures</a>
     <a href="manuscript.html" aria-current="page">Manuscript</a>
   </nav>
 </header>
