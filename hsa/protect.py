@@ -50,7 +50,6 @@ input{font:inherit;padding:9px 11px;border-radius:var(--r);border:1px solid var(
 button{justify-self:stretch;font:600 .95rem var(--f-body);padding:10px;border-radius:var(--r);border:0;background:var(--accent);color:var(--panel);cursor:pointer}
 input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .err{color:var(--bad);font-size:.85rem;min-height:1.2em}
-.pub a{color:var(--accent);text-decoration:none;font-weight:600}.pub a:hover{text-decoration:underline}
 .build{color:var(--muted);font-size:.72rem;margin-top:1.1rem;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 </style></head>
 <body>
@@ -61,7 +60,6 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
   <label for="pw">Password<input id="pw" type="password" required autofocus></label>
   <button type="submit" id="go">Open</button>
   <div class="err" id="err" role="alert"></div>
-  <p class="pub"><a href="lr_catalogue.html">The ligand&ndash;receptor catalogue is public &rarr;</a></p>
   <div class="build" title="If this is older than you expect, your browser is serving a cached copy -- hard-reload">__BUILD__</div>
 </form>
 <script id="payload" type="application/json">__PAYLOAD__</script>
