@@ -33,7 +33,7 @@ LOGIN = """<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box}
-:root{--bg:#fbfbfc;--panel:#fff;--fg:#16181d;--muted:#5b6170;--line:#e4e6ea;--accent:#3454a3;--eosin:#c24d7a;--bad:#b2412f;color-scheme:light;
+:root{--bg:#f6f7f9;--panel:#fff;--fg:#16181d;--muted:#5b6170;--line:#dfe2e7;--accent:#0d4bb1;--eosin:#c24d7a;--bad:#b2412f;color-scheme:light;
   --r-sm:6px;--r:10px;--r-lg:14px;
   --f-display:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;--f-body:"Source Sans 3","Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--panel:#181b21;--fg:#e6e8ec;--muted:#9aa1ad;--line:#2a2e37;--accent:#8fa8dd;--eosin:#ec8fb2;--bad:#ef8a77;color-scheme:dark}}
@@ -50,16 +50,18 @@ input{font:inherit;padding:9px 11px;border-radius:var(--r);border:1px solid var(
 button{justify-self:stretch;font:600 .95rem var(--f-body);padding:10px;border-radius:var(--r);border:0;background:var(--accent);color:var(--panel);cursor:pointer}
 input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .err{color:var(--bad);font-size:.85rem;min-height:1.2em}
+.pub a{color:var(--accent);text-decoration:none;font-weight:600}.pub a:hover{text-decoration:underline}
 .build{color:var(--muted);font-size:.72rem;margin-top:1.1rem;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 </style></head>
 <body>
 <form id="f" autocomplete="off">
   __LOGO__
-  <h1>Human Spatial Atlas <span>HSA</span></h1>
-  <p>This dashboard is private. Enter the password to view it.</p>
+  <h1>Human Spatial Atlas</h1>
+  <p>This page is private. Enter the password to open it.</p>
   <label for="pw">Password<input id="pw" type="password" required autofocus></label>
-  <button type="submit" id="go">View dashboard</button>
+  <button type="submit" id="go">Open</button>
   <div class="err" id="err" role="alert"></div>
+  <p class="pub"><a href="lr_catalogue.html">The ligand&ndash;receptor catalogue is public &rarr;</a></p>
   <div class="build" title="If this is older than you expect, your browser is serving a cached copy -- hard-reload">__BUILD__</div>
 </form>
 <script id="payload" type="application/json">__PAYLOAD__</script>
@@ -88,7 +90,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
       show(html);
     } catch (e2) {
       err.textContent = "That password is not correct. Try again.";
-      go.disabled = false; go.textContent = "View dashboard";
+      go.disabled = false; go.textContent = "Open";
     }
   });
 })();

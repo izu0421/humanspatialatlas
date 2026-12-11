@@ -23,6 +23,7 @@ Browse it at **[humanspatialatlas.org/lr_catalogue.html](https://humanspatialatl
 | `spatialdm_organ_index.csv` | 42 | organs SpatialDM scored: pairs, sections, and whether the organ also has a distance |
 | `moran_genes.csv` | 1,354 | Moran's I per gene: sections, organs, median I, I against genes of equal detection |
 | `moran_gene_organs.csv` | 54,678 | the same per (gene, organ) |
+| `../sections/` | 75 sections | one cell-resolution and one spot section per organ, for the page's tissue view (see below) |
 
 Every table joins on `pair_id`, which is the row position in `pairs.csv`.
 
@@ -110,6 +111,45 @@ Raw I rises with detection rate (Spearman +0.71 across (gene, section) rows); th
 that (Spearman −0.01). `organs.csv` and `by_organ/*.csv.gz` carry `hsa_moran_{a,b}_I_median` and
 `hsa_moran_{a,b}_resid_median` for that organ.
 
+## Representative sections, the picture behind the numbers
+
+Clicking a pair on the page draws it in a real tissue section: every cell (or spot) of the section
+as a grey dot, the ones expressing gene A in blue, gene B in pink, both in black. Built by
+`pipeline/10d_section_payload.py` into `sections/`.
+
+**Which section.** One cell-resolution section and one spot section per organ, 75 in all
+(36 cell: 19 Xenium, 9 Visium HD segmented cells, 4 CosMx, 3 Atera, 1 STARmap; 39 Visium spot).
+
+| kind | rule |
+|---|---|
+| cell | the organ's measured cell-resolution section with the most measured pairs; a healthy section is preferred when it measures at least 90% as many pairs as the best one |
+| spot | the organ's Visium section with the most catalogue genes detected, with no preference for healthy tissue (34 of the 39 are diseased) |
+
+Larynx, urethra and vagina have a cell section only; oesophagus, soft tissue, testis, thymus,
+thyroid gland and uterus have a spot section only. 5,997 of the 6,003 gene pairs have both genes
+in at least one of the 75 sections (median 55 sections per pair); the page opens the section of
+the organ filter if one is set, otherwise the organ where the most sections measured the pair.
+
+**What is drawn.** At most 15,000 units per section, a uniform random sample (seed 0) when the
+section is larger: 35 sections are sampled, 40 are drawn whole. A sampled picture is therefore
+sparser than the tissue, and the distance between two dots in it is not the measured distance.
+The counts in the legend and the distances in the sentence under the picture are over the
+**whole** section, taken from the same `04_measure` rows that feed the catalogue (cells) or from
+the section's SpatialDM scores (spots). They describe that one section; the tiles above the
+picture are medians over every section.
+
+**Files.**
+
+| file | content |
+|---|---|
+| `index.json` | gene list (1,354), the selection rule, and one record per section: organ, technology, accession, disease state, units in the section and drawn, micron scale, which genes it carries |
+| `<id>.json` | byte offset of every gene in `<id>.bin`, and the section's own numbers per pair (cells: `n_a, n_b, n_both, obs_um, null_um, ratio, vs_decoy, status`; spots: `z, z_norm`) |
+| `<id>.bin` | coordinates as interleaved little-endian uint16 x, y (one scale for both axes), then one block per gene: the drawn units with a non-zero count, as a bitmap (least significant bit first) or as sorted uint16 indices, whichever is smaller |
+
+The page reads a `.bin` with HTTP Range requests, so a click costs the coordinates plus two gene
+blocks (about 60 kB) and never the whole file (35.5 MB over all sections). A unit counts as
+expressing a gene when its raw count is above zero, the same rule as the distance measurement.
+
 ## A distance of zero is never a distance of zero
 
 Two different facts produce `hsa_obs_um_median == 0`, and `hsa_distance_variant` says which.
@@ -166,4 +206,5 @@ them would have hidden every measurement they carry.
 
 Built by `pipeline/09_annotation.py` from `catalogue_pairs.parquet` and
 `catalogue_by_organ.parquet`; the web tables by `pipeline/10_web_payload.py`,
-`pipeline/10b_spatialdm_payload.py` and `pipeline/10c_moran_payload.py`.
+`pipeline/10b_spatialdm_payload.py` and `pipeline/10c_moran_payload.py`; the representative
+sections by `pipeline/10d_section_payload.py`.

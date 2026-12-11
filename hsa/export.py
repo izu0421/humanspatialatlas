@@ -159,13 +159,20 @@ def headline():
         k = list(zip(hum.source.astype(str), hum.accession.astype(str), hum.sample_id.astype(str)))
         hum = hum[[x in on_disk for x in k]]
     ok = hum[hum.status.eq("ok") & hum.n_cells.notna()].copy()
-    is_spot = ok.technology.astype(str).apply(
+    # Cell or spot is a property of the OBJECT, not of the platform. The manifest's unit column
+    # knows that a Space Ranger "segmented_cells" object is Visium HD by platform and cells by
+    # unit; the technology name does not, and going by the name filed 11 such objects (4.57M
+    # cells) under spots. The name is only the fallback for a row the manifest does not hold.
+    tech_spot = ok.technology.astype(str).apply(
         lambda t: t not in CELL_TECH and t in SPOT_TECH)
+    unit_of = {}
+    if mfp.exists() and "unit" in mm.columns:
+        unit_of = dict(zip(map(tuple, mm[kk].values), mm.unit))
+    k_ok = list(zip(ok.source.astype(str), ok.accession.astype(str), ok.sample_id.astype(str)))
+    man_unit = pd.Series([unit_of.get(x) for x in k_ok], index=ok.index, dtype=object)
+    is_spot = man_unit.eq("spot/bin").where(man_unit.notna(), tech_spot).astype(bool)
     d = hum[hum.donor_id.notna() & ~hum.donor_id.isin(["unknown", ""])]
     t = hum[hum.tissue_ontology_term_id.str.startswith("UBERON", na=False)]
-    per_tech = (ok.assign(unit=np.where(is_spot, "spot/bin", "cell"))
-                  .groupby(["technology", "unit"]).n_cells.agg(["size", "sum"])
-                  .reset_index().sort_values("sum", ascending=False))
     # Two different questions, and conflating them overstates the atlas. "cells"/"spots" below
     # count every unit materialised. But a Visium HD section that bin2cell segmented appears
     # BOTH as millions of bins and as its segmented cells, and the tissue is the same tissue --
@@ -197,6 +204,20 @@ def headline():
         [(str(a), str(sid)) in seg_keys for a, sid in zip(ok.accession, ok.sample_id)],
         index=ok.index)
     bins_unsegmented = int(ok.loc[is_spot & ~hd_seg_mask, "n_cells"].sum())
+    # The per-technology table makes the same adjustment as the two totals, so its bars add up
+    # to them. It used to be the raw table: Visium HD stood at 595M bins on a page whose
+    # headline said 174M spots, because the bins of segmented sections were still in the bar.
+    cnt = ok.assign(unit=np.where(is_spot, "spot/bin", "cell"))
+    cnt = cnt[~(is_spot & hd_seg_mask)]
+    per_tech = cnt.groupby(["technology", "unit"]).n_cells.agg(["size", "sum"]).reset_index()
+    if seg_n:
+        hit = per_tech.technology.eq("Visium HD") & per_tech.unit.eq("cell")
+        if hit.any():
+            per_tech.loc[hit, "size"] += seg_n
+            per_tech.loc[hit, "sum"] += seg_cells
+        else:
+            per_tech.loc[len(per_tech)] = ["Visium HD", "cell", seg_n, seg_cells]
+    per_tech = per_tech.sort_values("sum", ascending=False)
 
     # The headline pair is the segmentation-aware one: a Visium HD section that bin2cell
     # segmented contributes its CELLS, and its bins are not also counted, because they are the
@@ -205,6 +226,7 @@ def headline():
     cells_raw = int(ok.loc[~is_spot, "n_cells"].sum())
     spots_raw = int(ok.loc[is_spot, "n_cells"].sum())
     return {
+        **organ_totals(ok),
         "cells": cells_raw + seg_cells,
         "spots": bins_unsegmented,
         "cells_raw": cells_raw,
@@ -218,6 +240,27 @@ def headline():
         "per_tech": [[r.technology, r.unit, int(r["size"]), int(r["sum"])]
                      for _, r in per_tech.iterrows()],
     }
+
+
+def organ_totals(ok):
+    """What the organ files hold, and why that is fewer sections than the atlas.
+
+    hsa_by_organ/ stores pure-human RNA sections only, so it leaves out the xenografts (human
+    tumour in a mouse host) and the protein-panel sections. Both totals are on the page; this is
+    the bridge between them, counted and not asserted.
+    """
+    f = RUNS.parent / "hsa_by_organ" / "organ_manifest.csv"
+    if not f.exists():
+        return {}
+    om = pd.read_csv(f)
+    c, s = om[om.split.eq("cells")], om[om.split.eq("spots")]
+    n_organ = int(om.n_sections.sum())
+    xeno = int(ok.species.eq("human_in_mouse_xenograft").sum())
+    return {"organ_cells": int(c.n_obs.sum()), "organ_cell_sections": int(c.n_sections.sum()),
+            "organ_spots": int(s.n_obs.sum()), "organ_spot_sections": int(s.n_sections.sum()),
+            "organ_sections": n_organ, "organ_files": int(len(om)),
+            "xenograft_sections": xeno,
+            "other_non_organ_sections": int(len(ok)) - n_organ - xeno}
 
 
 def review_summary():
@@ -396,6 +439,27 @@ def annotation():
     }
 
 
+def page_html(payload_text: str):
+    """The dashboard document for an already-serialised payload: (html, favicon, login-page logo).
+
+    Shared by run() and by hsa.rerender, which rebuilds the page from the payload inside the last
+    published build after a template edit, so a design change cannot also move a number.
+    """
+    from .logo import svg
+    body = (TEMPLATE.read_text().replace("__HSA_LOGO__", svg(inline=True))
+            .replace("__HSA_DATA__", payload_text))
+    favicon = "data:image/svg+xml;base64," + base64.b64encode(svg().encode()).decode()
+    full = ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
+            f"<link rel=\"icon\" href=\"{favicon}\">\n"
+            "<style>*,*::before,*::after{box-sizing:border-box}:root{color-scheme:light;"
+            "padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}"
+            "body{margin:0;-webkit-font-smoothing:antialiased}img{max-width:100%}[hidden]{display:none!important}</style>\n"
+            "</head>\n<body>\n" + body + "\n</body></html>\n")
+    login_logo = svg(inline=False).replace('xmlns=', 'class="logo" role="img" aria-label="HSA logo" xmlns=')
+    return full, favicon, login_logo
+
+
 def run():
     OUT.mkdir(exist_ok=True)
     # Rebuild the master sheet first: it joins the QC table, the biological labels, the panel and
@@ -500,19 +564,9 @@ def run():
         # could have answered at all
         "qa": qa.build(sm) if len(sm) else None,
     }
-    from .logo import svg
-    body = (TEMPLATE.read_text().replace("__HSA_LOGO__", svg(inline=True))
-            .replace("__HSA_DATA__", json.dumps(payload, default=str).replace("</", "<\\/")))
-    favicon = "data:image/svg+xml;base64," + base64.b64encode(svg().encode()).decode()
-    full = ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
-            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
-            f"<link rel=\"icon\" href=\"{favicon}\">\n"
-            "<style>*,*::before,*::after{box-sizing:border-box}:root{color-scheme:light;"
-            "padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}"
-            "body{margin:0;-webkit-font-smoothing:antialiased}img{max-width:100%}[hidden]{display:none!important}</style>\n"
-            "</head>\n<body>\n" + body + "\n</body></html>\n")
+    full, favicon, login_logo = page_html(json.dumps(payload, default=str).replace("</", "<\\/"))
     from .protect import protect
-    locked = protect(full, favicon, svg(inline=False).replace('xmlns=', 'class="logo" role="img" aria-label="HSA logo" xmlns='))
+    locked = protect(full, favicon, login_logo)
     (DASH / "index.html").write_text(locked or full)   # encrypted page when .dashboard_password exists
     (DASH / ".nojekyll").touch()
     print(f"exported {len(ds)} datasets, {len(fs)} files -> {OUT}, {DASH/'index.html'}")

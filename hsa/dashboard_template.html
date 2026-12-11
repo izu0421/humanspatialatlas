@@ -58,7 +58,36 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 560px; b
 .brand > div { min-width: 0; }
 .logo { width: 68px; height: 68px; flex: none; filter: drop-shadow(0 4px 10px rgba(58,63,154,.22)); }
 @media (max-width: 520px) { .logo { width: 48px; height: 48px; } }
-header { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; }
+/* One bar, the same three links on every page of the site. The page used to open on a 68px logo,
+   a 35px title and then the masthead spelling the same three words again. */
+.sitebar { position: relative; z-index: 2; display: flex; align-items: center; gap: 18px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.sitebar .home { display: flex; align-items: center; gap: 10px; font: 700 1rem var(--f-display);
+  color: var(--fg); text-decoration: none; }
+.sitebar .home .logo { width: 28px; height: 28px; filter: none; }
+.sitebar nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+.sitebar nav a { font: 600 0.9rem var(--f-body); color: var(--muted); text-decoration: none;
+  padding: 5px 11px; border-radius: var(--r-pill); }
+.sitebar nav a:hover { color: var(--fg); }
+.sitebar nav a[aria-current] { color: var(--accent); background: var(--accent-soft); }
+@media (max-width:560px){.sitebar{flex-wrap:wrap;gap:8px}.sitebar .home{white-space:nowrap}.sitebar nav{margin-left:-11px;width:100%;flex-wrap:nowrap;overflow-x:auto}.sitebar nav a{white-space:nowrap}}
+.intro { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 28px; }
+.intro .lede { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 62ch; }
+/* how the page's counts relate: one sentence under the summary row */
+.funnelNote { margin: 14px 0 0; color: var(--muted); font-size: 0.88rem; max-width: 92ch; }
+.funnelNote b { color: var(--fg); font-weight: 600; }
+#organNote { color: var(--fg); font-size: 0.95rem; margin-top: 18px; }
+#organNote + .funnelNote { margin-top: 8px; }
+.explore { margin-top: 30px; }
+.agents h2.built { margin-bottom: 0; }
+.explore { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); padding-top: 26px; }
+@media (max-width: 760px) { .explore { grid-template-columns: 1fr; gap: 18px; } }
+.explore a { display: block; text-decoration: none; color: inherit; padding: 0 22px; border-left: 1px solid var(--line); }
+.explore a:first-child { padding-left: 0; border-left: 0; }
+@media (max-width: 760px) { .explore a { padding: 0; border-left: 0; } }
+.explore b { display: block; font: 700 1rem var(--f-display); color: var(--accent); margin-bottom: 4px; }
+.explore a:hover b { text-decoration: underline; }
+.explore span { color: var(--muted); font-size: 0.88rem; }
 .hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
 .hdr-right .tl { height: 26px; width: auto; }
 .tabs { display: flex; gap: 4px; margin: 2px 0 14px; border-bottom: 1px solid var(--line); }
@@ -475,31 +504,51 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
 </style>
 
 <div class="wrap">
-  <header>
-    <div class="brand">
-      __HSA_LOGO__
-      <div>
-      <h1>Human Spatial Atlas <span>HSA</span></h1>
-      <div class="sub">Public human spatial transcriptomics, curated one sample at a time
-      by a pipeline that runs again whenever something new is deposited.<span class="hintwrap" data-hint><button
-      class="hint" type="button" aria-expanded="false" aria-describedby="hintWhat"
-      aria-label="What is in the Atlas">i</button><span class="hintbox" role="tooltip" id="hintWhat"
-      >Every sample is downloaded as a cell- or spot-by-gene matrix with coordinates and metadata
-      harmonised to UBERON, MONDO, HsapDv and HANCESTRO. The stages below do the finding and the
-      fetching, and run again whenever something new is deposited.</span></span></div>
-      </div>
-    </div>
-    <div class="hdr-right">
-      <img class="tl" src="teichlab_logo.svg" alt="Teichmann Lab" loading="lazy">
-      <div class="stamp" id="stamp"></div>
-    </div>
+  <header class="sitebar">
+    <a class="home" href="index.html">__HSA_LOGO__<span>Human Spatial Atlas</span></a>
+    <nav aria-label="Site">
+      <a href="index.html" aria-current="page">Atlas</a>
+      <a href="lr_catalogue.html">Ligand&ndash;receptor catalogue</a>
+      <a href="manuscript.html">Manuscript</a>
+    </nav>
   </header>
 
   <section class="masthead">
     <canvas id="heroCanvas" width="1080" height="212" role="img" aria-label="The words HUMAN SPATIAL ATLAS spelled out in Visium capture spots: 55 micrometre spots on a 100 micrometre hexagonal lattice, coloured by two spatial domains. The spots begin scattered and fold inward onto the lattice to form the name."></canvas>
   </section>
 
+  <div class="intro">
+    <p class="lede">Public human spatial transcriptomics, curated one sample at a time by a
+    pipeline that runs again whenever something new is deposited.<span class="hintwrap" data-hint><button
+    class="hint" type="button" aria-expanded="false" aria-describedby="hintWhat"
+    aria-label="What is in the Atlas">i</button><span class="hintbox" role="tooltip" id="hintWhat"
+    >Every sample is downloaded as a cell- or spot-by-gene matrix with coordinates and metadata
+    harmonised to UBERON, MONDO, HsapDv and HANCESTRO. The stages below do the finding and the
+    fetching, and run again whenever something new is deposited.</span></span></p>
+    <div class="hdr-right">
+      <img class="tl" src="teichlab_logo.svg" alt="Teichmann Lab" loading="lazy">
+      <div class="stamp" id="stamp"></div>
+    </div>
+  </div>
+
+  <div>
+    <section class="kpis" id="kpis" aria-label="Summary"></section>
+    <p class="funnelNote" id="organNote"></p>
+    <p class="funnelNote" id="funnelNote"></p>
+  </div>
+
+  <nav class="explore" aria-label="Explore">
+    <a href="lr_catalogue.html"><b>Ligand&ndash;receptor catalogue</b>
+      <span>Where 6,003 ligand&ndash;receptor gene pairs sit in tissue, organ by organ, each with a
+      section to look at. Public, no password.</span></a>
+    <a href="manuscript.html"><b>Manuscript</b>
+      <span>The current draft with every figure and its legend.</span></a>
+    <a href="https://www.yizhouyu.com/chaperone/"><b>Orphan receptor screen</b>
+      <span>Structure predictions for the receptor candidates the atlas nominates.</span></a>
+  </nav>
+
   <section class="panel agents">
+    <h2 class="built">How the atlas is built<span class="count">every stage runs again when something new is deposited</span></h2>
 
     <div class="cycle" id="cycle">
       <svg class="cycleRing" id="cycleRing" viewBox="0 0 600 600" aria-hidden="true"></svg>
@@ -521,7 +570,9 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
       aria-label="How this answers">i</button><span class="hintbox" role="tooltip" id="hintAsk">
     Questions are resolved against the catalogue's own vocabulary and counted in your
     browser. Nothing is sent anywhere and no model is called, so what comes back is the
-    result of counting rows. <span class="key">Every answer says how many samples
+    result of counting rows. The table holds every human sample the agents recorded,
+    including those whose matrix did not load, so it is larger than the atlas.
+    <span class="key">Every answer says how many samples
     could have answered it: a blank field is not a negative.</span></span></span></h2>
     <form class="askbar" id="askForm" autocomplete="off">
     <input id="askInput" type="text" placeholder="how many Xenium breast cancer samples?"
@@ -541,10 +592,9 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
     </p>
   </section>
 
-  <section class="kpis" id="kpis" aria-label="Summary"></section>
 
   <section class="panel" id="techPanel" hidden>
-    <h2>By technology<span class="hintwrap" data-hint><button class="hint" type="button"
+    <h2>Cells and spots by technology<span class="hintwrap" data-hint><button class="hint" type="button"
       aria-expanded="false" aria-describedby="techNote" aria-label="How to read these bars"
       >i</button><span class="hintbox" role="tooltip" id="techNote"></span></span></h2>
     <div class="tabs" role="tablist">
@@ -579,15 +629,15 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
   </section>
 
   <section class="panel">
-    <h2>Curation outcome<span class="count">all recorded datasets</span></h2>
+    <h2>Curation outcome<span class="count">every dataset the agents recorded, by verdict</span></h2>
     <div class="funnel" id="funnel" role="img" aria-label="Datasets by verdict"></div>
     <div class="legend" id="funnelLegend"></div>
   </section>
 
   <section class="grid3">
-    <div class="panel" id="byTechPanel"><h2>By technology</h2><div class="bars" id="byTech"></div></div>
-    <div class="panel" id="bySourcePanel"><h2>By source</h2><div class="bars" id="bySource"></div></div>
-    <div class="panel" id="byTissuePanel"><h2>By tissue<span class="count">top 14</span></h2><div class="bars" id="byTissue"></div></div>
+    <div class="panel" id="byTechPanel"><h2>Datasets by technology</h2><div class="bars" id="byTech"></div></div>
+    <div class="panel" id="bySourcePanel"><h2>Datasets by source</h2><div class="bars" id="bySource"></div></div>
+    <div class="panel" id="byTissuePanel"><h2>Datasets by tissue<span class="count">top 14</span></h2><div class="bars" id="byTissue"></div></div>
   </section>
 
   <section class="panel" id="metaPanel">
@@ -647,9 +697,6 @@ code { font-family: var(--f-mono); font-size: 0.85em; }
   </section>
 
   <footer>
-<a class="msbtn" href="manuscript.html">Manuscript figures &rarr;</a>
-<a class="msbtn" style="margin-left:9px" href="https://www.yizhouyu.com/chaperone/">Orphan receptor screen &rarr;</a><br><br>
-<span style="color:var(--muted);font-size:0.88rem">A fold says two molecules can sit together; whether the pair can happen is a question about tissue. The screen and this atlas are the two halves of that argument.</span><br><br>
 Code: <span class="hintwrap" data-hint><a href="https://github.com/izu0421/humanspatialatlas"
 >github.com/izu0421/humanspatialatlas</a><button class="hint" type="button" aria-expanded="false"
 aria-describedby="hintFoot" aria-label="What this page covers">i</button><span class="hintbox"
@@ -733,16 +780,39 @@ request.</span></span>
 
   $("stamp").textContent = "Snapshot " + D.generated;
   const k = D.kpi;
-  const tiles = [
+  // The summary row counts the ATLAS, the population every figure uses. The page used to lead
+  // with "samples with files" (the count before loading), which is half as large again and is
+  // not the number the manuscript quotes. The sentence underneath says how the two relate.
+  const HH = D.headline || {};
+  const mil = (n) => (n / 1e6).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " M";
+  const tiles = HH.samples_loaded !== undefined ? [
+    ["hero", fmt(HH.samples_loaded), "sections in the atlas", "human, the matrix opens, duplicates removed; the count Figure 1 uses"],
+    ["", fmt(HH.datasets), "datasets", "that contribute at least one section"],
+    ["", mil(HH.cells), "cells", "one row per segmented cell, Visium HD cells included; never summed with spots"],
+    ["", mil(HH.spots), "spots or bins", "capture spots and grid bins; the bins of a Visium HD section that was segmented into cells are not counted again here"],
+    ["", fmt(HH.tissues), "tissues", "distinct UBERON terms"],
+    ["", fmt(HH.donors) + "+", "donors", "a floor: " + HH.donor_frac + "% of sections carry a donor id"],
+  ] : [
     ["hero", fmt(k.ready), "datasets ready", "assessed: matrix + coordinates"],
     ["", fmt(k.samples), "samples with files", "in ready datasets, before loading"],
-    ["", fmt(k.files_done) + " / " + fmt(k.files_total), "files downloaded", Math.round(100 * k.files_done / Math.max(1, k.files_total)) + "%"],
-    ["", fmt(k.disk_gb) + " GB", "on disk", "data/"],
-    ["", fmt(k.cand_done) + " / " + fmt(k.cand_total), "candidates curated", Math.round(100 * k.cand_done / Math.max(1, k.cand_total)) + "% of queue"],
-    ["", "$" + Number(k.usd).toFixed(2), "agent spend", "Sonnet 5.5 API"],
   ];
   $("kpis").innerHTML = tiles.map(([c, b, lab, sm]) =>
     `<div class="kpi ${c}"><b>${b}</b>${hint(esc(sm), lab, `<span>${lab}</span>`)}</div>`).join("");
+  // The organ files hold fewer sections than the atlas, and the page says which ones and why.
+  // Both totals are on this page and in the manuscript, so the difference is stated once, here.
+  if (HH.organ_sections !== undefined && $("organNote")) {
+    const rest = HH.samples_loaded - HH.organ_sections, other = HH.other_non_organ_sections;
+    $("organNote").innerHTML =
+      `<b>${fmt(HH.organ_sections)}</b> of the ${fmt(HH.samples_loaded)} sections are human tissue measured for RNA, ` +
+      `and are stored organ by organ: <b>${mil(HH.organ_cells)}</b> cells in ${fmt(HH.organ_cell_sections)} sections and ` +
+      `<b>${mil(HH.organ_spots)}</b> spots or bins in ${fmt(HH.organ_spot_sections)}. ` +
+      (rest > 0 ? `The other ${fmt(rest)} are ${fmt(HH.xenograft_sections)} xenografts (human tumour grown in a mouse)` +
+        (other > 0 ? ` and ${fmt(other)} protein-panel sections` : ``) + `, kept out of the organ files.` : ``);
+  }
+  if (HH.samples_loaded !== undefined && $("funnelNote")) $("funnelNote").innerHTML =
+    `How it got here: <b>${fmt(k.cand_total)}</b> candidate deposits assessed, <b>${fmt(k.ready)}</b> datasets with an open ` +
+    `matrix and coordinates, <b>${fmt(k.samples)}</b> samples with files. <b>${fmt(HH.samples_loaded)}</b> of those are in ` +
+    `the atlas: the matrix opens, the tissue is human, and a section deposited twice is counted once.`;
 
   // funnel
   const vc = {}; D.datasets.forEach((d) => (vc[d.verdict] = (vc[d.verdict] || 0) + 1));
@@ -880,10 +950,11 @@ request.</span></span>
       `orient="auto"><path d="M0 0 L7 3.2 L0 6.4 z" fill="var(--accent)"/></marker></defs>`;
 
     if (H.samples_loaded !== undefined || K.samples !== undefined) {
+      const inAtlas = H.samples_loaded !== undefined;
       $("cycleHub").innerHTML =
-        `<b>${fmt(K.samples !== undefined ? K.samples : H.samples_loaded)}</b>` +
-        `<span>samples</span>` +
-        `<span class="sub">${fmt(K.ready)} datasets</span>`;
+        `<b>${fmt(inAtlas ? H.samples_loaded : K.samples)}</b>` +
+        `<span>${inAtlas ? "sections in the atlas" : "samples"}</span>` +
+        `<span class="sub">${fmt(inAtlas && H.datasets !== undefined ? H.datasets : K.ready)} datasets</span>`;
     }
   })();
 
@@ -1735,7 +1806,7 @@ request.</span></span>
       document.getElementById('askPanel').hidden = true;
       return;
     }
-    if (countEl) countEl.textContent = fmt(P.qa.n) + ' human samples, '
+    if (countEl) countEl.textContent = fmt(P.qa.n) + ' human samples with metadata, '
       + HSAQuery.fields().length + ' fields, answered in your browser';
     chips.innerHTML = EXAMPLES.map(function (e) {
       return '<button type="button">' + esc(e) + '</button>';
