@@ -42,8 +42,8 @@ FIGDIR = MANUSCRIPT / "figures"
 # into the notebooks, so edit a title here and run that script.
 FIGURES = [
     ('fig1_atlas', 'FIG1', 'Figure 1',
-     'An agent pipeline assembles >200 million cells and 145 million spots from '
-     '7,620 human spatial transcriptomics samples into the Human Spatial Atlas'),
+     'An agent pipeline assembles 315.7 million cells and 168.4 million spots from '
+     '8,333 human spatial transcriptomics sections into the Human Spatial Atlas'),
     ('fig2_ligand_receptor', 'FIG2', 'Figure 2',
      'Prediction of ligand receptor interactions across the HSA'),
     # Figures 3, 4 and 5 were merged: the main figure keeps the agent, the screen
@@ -53,12 +53,12 @@ FIGURES = [
      'Disease-rewired ligand-receptor interactions, the approved drugs that block '
      'them, and their spatial footprint'),
     ('fig5_hits', 'FIG5', 'Figure 4',
-     'An LLM agent narrows 109,678 scored ligand-receptor pairs to 19 candidate '
-     'ligands for orphan receptors, and AlphaFold3 separates peptide-GPCR pairs '
+     'An LLM agent narrows 94,422 orphan ligand–receptor pairs to 19 candidate '
+     'ligands for orphan receptors, and AlphaFold3 separates peptide–GPCR pairs '
      'where RoseTTAFold2-PPI is at chance'),
     ('edf1_platform_saturation', 'EDF1', 'Extended Data Figure 1',
-     'Visium, Xenium and Visium HD saturate at 2,579, 246 and 129 sections, '
-     'while Stereo-seq does not saturate within the 99 available'),
+     'Visium, Xenium, Visium HD and Stereo-seq saturate at 2,646, 154, 151 and 99 '
+     'sections, respectively'),
     ('edf2_statistic_components', 'EDF2', 'Extended Data Figure 2',
      'z_mean, z_max and called fraction contribute differently to adhesion, '
      'metabolite-receptor, receptor-receptor and ligand-receptor pairs'),
@@ -110,6 +110,9 @@ FIGURES = [
      'contribute the most measured units, counts per measured unit fall year on '
      'year as the platform mix shifts, and the material is concentrated in a few '
      'tissues'),
+    ('suppl9_celltype_distance', 'SUPPL9', 'Supplementary Figure 9',
+     'Average nearest-partner ligand–receptor distance per section across sender '
+     'and receiver cell types'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
