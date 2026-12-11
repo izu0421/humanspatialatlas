@@ -124,6 +124,18 @@ same gene every A+ cell is its own nearest B+ cell, so the standard statistic is
 and the row reports the distance to the nearest <i>other</i> positive cell. Those rows are marked
 <span class="chip warn">noself</span>.</div>
 
+<div class="note"><b>SpatialDM z, a second and independent reading.</b> Beside the distance, every
+pair carries its SpatialDM global z, scored on <i>every</i> atlas section &mdash; spots (Visium,
+Visium HD bins, Stereo-seq, Slide-seq) as well as cells &mdash; so it covers far more sections and
+organs than the cell-resolution distance. <b>SDM z</b> is the median over sections of z standardised
+against the same section's decoy pairs, (z &minus; decoy mean) / decoy sd, which removes the way raw z
+grows with section size; 0 is a typical decoy and, because the decoy distribution is right-skewed,
+most annotated pairs sit just below it. <b>SDM sig</b> is the fraction of sections where that
+standardised z exceeds 2.576. Raw z is in the detail panel. The two readings agree only loosely
+(Spearman &asymp; 0.4 across pairs): SpatialDM measures co-variation of A and B over a kernel, the
+distance measures where the nearest partner cell is. For a homodimer, SpatialDM z is the gene's own
+spatial autocorrelation.</div>
+
 <h2>Pairs</h2>
 <div class="controls">
   <label class="ctl"><span>Search gene or interaction</span>
@@ -220,6 +232,8 @@ const COLS = [
   { k: "ratio", t: "ratio", get: r => fmtDist(r.ratio, r, 3) },
   { k: "vsd", t: "vs decoy", get: r => fmt(r.vsd, 3) },
   { k: "prev", t: "prev B", get: r => fmt(r.prev, 3) },
+  { k: "sdm", t: "SDM z", get: r => fmt(r.sdm, 3) },
+  { k: "sdmSig", t: "SDM sig", get: r => fmt(r.sdmSig, 3) },
   { k: "status", t: "status", l: true, get: r => statusChip(r.status) },
 ];
 
@@ -260,6 +274,10 @@ async function boot() {
       hetStatus: r.hsa_het_status, hetP: num(r.hsa_het_p_perm), hetExcess: num(r.hsa_het_excess),
       hetOrgans: r.hsa_organs_in_test, tech: r.hsa_technologies,
       beadSec: num(r.hsa_bead_n_sections_measured), beadObs: num(r.hsa_bead_obs_um_median),
+      sdm: num(r.hsa_sdm_znorm_median), sdmSig: num(r.hsa_sdm_frac_sig),
+      sdmZ: num(r.hsa_sdm_z_median), sdmQ1: num(r.hsa_sdm_z_q1), sdmQ3: num(r.hsa_sdm_z_q3),
+      sdmSec: num(r.hsa_sdm_n_sections), sdmStu: num(r.hsa_sdm_n_studies),
+      sdmOrg: num(r.hsa_sdm_n_organs),
       strategy: r.annotation_strategy, source: r.source, dir: r.directionality,
       homo: !!(r.hsa_gene_a && r.hsa_gene_b &&
                r.hsa_gene_a.toUpperCase() === r.hsa_gene_b.toUpperCase())
@@ -322,6 +340,7 @@ function buildDownloads() {
     ["tables/pairs.csv", "Pair table", "what this page loads"],
     ["tables/organs.csv", "Per-organ, long", "every measured (pair, organ) cell"],
     ["tables/by_organ_index.csv", "Organ index", "row and section counts per organ"],
+    ["tables/spatialdm_organs.csv", "SpatialDM per organ", "every (pair, organ) with a z, spot-only organs included"],
     ["lr_catalogue/README.md", "README", "column by column"],
   ];
   document.getElementById("dl").innerHTML = f.map(([p, t, d]) =>
@@ -347,6 +366,8 @@ function loadOrgans() {
         nul: num(q.hsa_null_um_median), ratio: num(q.hsa_ratio_median),
         vsd: num(q.hsa_vs_decoy_median), prev: num(q.hsa_prev_b_median),
         link: q.hsa_ct_link_top, inOrgan: num(q.hsa_n_sections_in_organ),
+        sdm: num(q.hsa_sdm_znorm_median), sdmSig: num(q.hsa_sdm_frac_sig),
+        sdmZ: num(q.hsa_sdm_z_median), sdmSec: num(q.hsa_sdm_n_sections),
         noself: q.noself === "1"
       });
     }
@@ -387,6 +408,7 @@ function rows() {
       return cell ? Object.assign({}, r, {
         sections: cell.sections, studies: cell.studies, organs: 1, obs: cell.obs,
         nul: cell.nul, ratio: cell.ratio, vsd: cell.vsd, prev: cell.prev,
+        sdm: cell.sdm, sdmSig: cell.sdmSig,
         obsQ1: null, obsQ3: null, ratioQ1: null, ratioQ3: null, _organ: fo, _link: cell.link
       }) : null;
     }).filter(Boolean);
@@ -457,6 +479,13 @@ function detail(r) {
     ["unit diameter µm", fmt(r.diam)],
     ["statistic", esc(r.variant || ""), true],
   ]);
+  html += "<h4>SpatialDM, every section (spots and cells)</h4>" + kv([
+    ["scored in", `${fmtN(r.sdmSec)} sections &middot; ${fmtN(r.sdmStu)} studies &middot; ${fmtN(r.sdmOrg)} organs`],
+    ["z vs decoys, median", fmt(r.sdm, 3)],
+    ["sections with z vs decoys &gt; 2.576", fmt(r.sdmSig, 3)],
+    ["raw z, median (IQR)", `${fmt(r.sdmZ, 3)} <span class="na">(${fmt(r.sdmQ1, 3)}&ndash;${fmt(r.sdmQ3, 3)})</span>`],
+    r.homo ? ["homodimer", "SpatialDM z here is the gene's own spatial autocorrelation"] : null,
+  ]);
   html += "<h4>Bead stratum, reported apart</h4>" + kv([
     ["measured", fmtN(r.beadSec) + " sections"],
     ["obs µm", fmt(r.beadObs)],
@@ -495,17 +524,19 @@ function detail(r) {
     }
     el.classList.remove("loading");
     el.innerHTML = '<div class="tablewrap" style="max-height:320px"><table><thead><tr>' +
-      ['organ', 'sections', 'studies', 'obs µm', 'null µm', 'ratio', 'vs decoy', 'prev B', 'dominant cell-type link']
-        .map((h, i) => `<th class="${i === 0 || i === 8 ? "l" : ""}">${h}</th>`).join("") +
+      ['organ', 'sections', 'studies', 'obs µm', 'null µm', 'ratio', 'vs decoy', 'prev B', 'SDM sections', 'SDM z', 'SDM sig', 'dominant cell-type link']
+        .map((h, i) => `<th class="${i === 0 || i === 11 ? "l" : ""}">${h}</th>`).join("") +
       "</tr></thead><tbody>" + cells.map(c =>
         `<tr><td class="l">${esc(titleise(c.organ))}${c.noself ? ' <span class="chip warn" title="distance to the nearest OTHER positive cell">noself</span>' : ""}</td>` +
         `<td>${fmtN(c.sections)}</td><td>${fmtN(c.studies)}</td>` +
         `<td>${fmtDist(c.obs, r)}</td><td>${fmt(c.nul)}</td><td>${fmtDist(c.ratio, r, 3)}</td><td>${fmt(c.vsd, 3)}</td>` +
-        `<td>${fmt(c.prev, 3)}</td><td class="l">${esc(c.link || "")}</td></tr>`).join("") +
+        `<td>${fmt(c.prev, 3)}</td><td>${fmtN(c.sdmSec)}</td><td>${fmt(c.sdm, 3)}</td><td>${fmt(c.sdmSig, 3)}</td>` +
+        `<td class="l">${esc(c.link || "")}</td></tr>`).join("") +
       "</tbody></table></div>" +
       `<p class="lede" style="font-size:.84rem;margin:8px 0 0">${cells.length} organ(s) measured this ` +
       `pair, ordered by ratio. An organ measured in fewer than 3 studies is still shown &mdash; the ` +
-      `study count is the column beside it, not a reason to withhold the measurement.</p>`;
+      `study count is the column beside it, not a reason to withhold the measurement. Organs ` +
+      `scored only by SpatialDM (spot sections, no cell section) are in <code>spatialdm_organs.csv</code>.</p>`;
   })();
 }
 
