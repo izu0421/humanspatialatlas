@@ -420,6 +420,19 @@ def main() -> None:
     # per stratum, because the two strata do not share a keep rate: never one pooled status table
     print("\nSTATUS BY STRATUM (rows)\n%s"
           % df.groupby(["stratum", "status"]).size().unstack(fill_value=0).to_string())
+    # A homodimer's standard ratio is 0 by construction (every A+ unit is its own nearest B+
+    # unit), so its vs_decoy = 0 - decoy median ~ -1.0 whatever the real clustering, and it
+    # ranked the 18 homodimer rows first on every vs_decoy sort. Give self-pairs the noself
+    # analogue: ratio_noself minus the median ratio_noself of the SAME section's measured decoys
+    # (>= 20, as 04_measure.add_decoy_baseline requires), and use it as their vs_decoy everywhere.
+    _m = df.status.isin(MEASURED)
+    _dec = df[_m & df.is_decoy].groupby("path", observed=True).ratio_noself.agg(["median", "size"])
+    _base = _dec["median"].where(_dec["size"] >= 20)
+    _self = df.gene_a.astype(str).str.upper().eq(df.gene_b.astype(str).str.upper())
+    df["vs_decoy_noself"] = df.ratio_noself - df.path.map(_base).astype(float)
+    df.loc[_self, "vs_decoy"] = df.loc[_self, "vs_decoy_noself"]
+    print("self-pair rows given the noself vs_decoy: %d (finite %d)"
+          % (int((_self & _m).sum()), int(df.loc[_self & _m, "vs_decoy"].notna().sum())))
     meas = df[df.status.isin(MEASURED)]
 
     # a NaN ratio (null_um == 0, NOT measured) and a ratio of exactly 0 (>half the A+ set is B+,

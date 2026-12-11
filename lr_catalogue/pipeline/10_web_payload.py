@@ -132,13 +132,21 @@ def main() -> None:
     with open(ANN / "cpdb_annotation.csv", "rb") as fi, \
             gzip.open(TABLES / "cpdb_annotation.csv.gz", "wb", compresslevel=9) as fo:
         shutil.copyfileobj(fi, fo)
-    shutil.copy(ANN / "by_organ_index.csv", TABLES / "by_organ_index.csv")
+    # the published index names the files as published: gzipped, under by_organ/
+    pidx = pd.read_csv(ANN / "by_organ_index.csv")
+    pidx["file"] = "by_organ/" + pidx.file.astype(str) + ".gz"
+    pidx.to_csv(TABLES / "by_organ_index.csv", index=False)
     shutil.copy(ANN / "README.md", SITE / "README.md")
     n_gz = 0
     for p in sorted((ANN / "by_organ").glob("*.csv")):
-        with open(p, "rb") as fi, gzip.open(
+        # pair_id first, so a per-organ row joins pairs.csv without relying on row position
+        _t = pd.read_csv(p, low_memory=False)
+        _t.insert(0, "pair_id", pairs.pair_id.to_numpy())
+        _t.to_csv(p.with_suffix(".pid.tmp"), index=False)
+        with open(p.with_suffix(".pid.tmp"), "rb") as fi, gzip.open(
                 TABLES / "by_organ" / (p.name + ".gz"), "wb", compresslevel=9) as fo:
             shutil.copyfileobj(fi, fo)
+        p.with_suffix(".pid.tmp").unlink()
         n_gz += 1
 
     def mb(p):

@@ -49,7 +49,10 @@ FIGURES = [
     # Figures 3, 4 and 5 were merged: the main figure keeps the agent, the screen
     # it drives and the structures that say what was found; the controls moved to
     # Supplementary 3, 4 and 7.
-    ('fig3_hits', 'FIG3', 'Figure 3',
+    ('fig3_disease_drugs', 'FIG3', 'Figure 3',
+     'Disease-rewired ligand-receptor interactions, the approved drugs that block '
+     'them, and their spatial footprint'),
+    ('fig5_hits', 'FIG5', 'Figure 4',
      'An LLM agent narrows 109,678 scored ligand-receptor pairs to 19 candidate '
      'ligands for orphan receptors, and AlphaFold3 separates peptide-GPCR pairs '
      'where RoseTTAFold2-PPI is at chance'),

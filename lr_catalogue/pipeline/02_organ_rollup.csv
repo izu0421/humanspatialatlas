@@ -1,0 +1,106 @@
+uberon,tissue_raw_example,organ,note
+UBERON:0002048,lung,lung,
+UBERON:0008946,lung_parenchyma,lung,n=1 after de-duplication; the 20 identical GSE335761 deposits collapse to one
+UBERON:0000955,brain,brain,
+UBERON:0009834,dorsolateral_prefrontal_cortex,brain,
+UBERON:0000956,cerebral_cortex,brain,
+UBERON:0001954,ammon_s_horn,brain,hippocampus CA fields
+UBERON:0001885,dentate_gyrus_of_hippocampal_formation,brain,
+UBERON:0002435,striatum,brain,
+UBERON:0001873,caudate_nucleus,brain,NOT caudate_lobe_of_liver -- a `caudate` regex merges the two
+UBERON:0001874,putamen,brain,
+UBERON:0001882,nucleus_accumbens,brain,
+UBERON:0001876,amygdala,brain,
+UBERON:0001898,hypothalamus,brain,
+UBERON:0002037,cerebellum,brain,
+UBERON:0001886,choroid_plexus,brain,
+UBERON:0002771,middle_temporal_gyrus,brain,
+UBERON:0002810,right_frontal_lobe,brain,
+UBERON:0002811,left_frontal_lobe,brain,
+UBERON:0002809,right_temporal_lobe,brain,
+UBERON:0002807,right_occipital_lobe,brain,
+UBERON:0002240,spinal_cord,spinal_cord,central nervous system but not brain; kept separate
+UBERON:0015488,sural_nerve,peripheral_nerve,
+UBERON:0002113,kidney,kidney,
+UBERON:0001225,cortex_of_kidney,kidney,a `cortex` regex would put this in brain
+UBERON:0000362,renal_medulla,kidney,
+UBERON:0004538,left_kidney,kidney,
+UBERON:0004539,right_kidney,kidney,
+UBERON:0002097,skin_of_body,skin,
+UBERON:0000014,zone_of_skin,skin,
+UBERON:0002067,dermis,skin,
+UBERON:0002073,hair_follicle,skin,
+UBERON:0001068,skin_of_back,skin,
+UBERON:0001868,skin_of_chest,skin,
+UBERON:0003403,skin_of_forearm,skin,
+UBERON:0004262,upper_leg_skin,skin,
+UBERON:0003532,hindlimb_skin,skin,
+UBERON:8480030,skin_of_breast,skin,"skin of the breast is skin, not breast parenchyma"
+UBERON:0000310,breast,breast,
+UBERON:0001264,pancreas,pancreas,
+UBERON:0002018,synovial_membrane_of_synovial_joint,synovium,"celltype_counts.organ calls these 51 sections ""blood""; it is unusable as a rollup"
+UBERON:0002371,bone_marrow,bone_marrow,
+UBERON:0000981,femur,bone,
+UBERON:0002107,liver,liver,
+UBERON:0001117,caudate_lobe_of_liver,liver,
+UBERON:0001114,right_lobe_of_liver,liver,
+UBERON:0001052,rectum,large_intestine,
+UBERON:0001159,sigmoid_colon,large_intestine,
+UBERON:0001155,colon,large_intestine,
+UBERON:0000317,colonic_mucosa,large_intestine,
+UBERON:0001156,ascending_colon,large_intestine,
+UBERON:0001157,transverse_colon,large_intestine,
+UBERON:0001158,descending_colon,large_intestine,
+UBERON:0001153,caecum,large_intestine,
+UBERON:0002108,small_intestine,small_intestine,
+UBERON:0002116,ileum,small_intestine,
+UBERON:0000160,intestine,intestine_unspecified,granularity is below large/small; kept as its own organ so it is never pooled with either
+UBERON:0000945,stomach,stomach,
+UBERON:0001255,urinary_bladder,urinary_bladder,
+UBERON:0000057,urethra,urethra,
+UBERON:0001335,prostatic_urethra,urethra,
+UBERON:0002367,prostate_gland,prostate,
+UBERON:0000992,ovary,ovary,
+UBERON:0003889,fallopian_tube,fallopian_tube,
+UBERON:0000002,uterine_cervix,cervix,
+UBERON:0004983,mucosa_of_vagina,vagina,
+UBERON:0001987,placenta,placenta,
+UBERON:0000029,lymph_node,lymphoid,
+UBERON:0015876,pelvic_lymph_node,lymphoid,
+UBERON:0001097,axillary_lymph_node,lymphoid,
+UBERON:0002429,cervical_lymph_node,lymphoid,
+UBERON:0002373,palatine_tonsil,lymphoid,"celltype_counts.organ calls oropharynx ""lymph node""; the rollup is written here instead"
+UBERON:0002372,tonsil,lymphoid,
+UBERON:0002106,spleen,lymphoid,
+UBERON:0000948,heart,heart,
+UBERON:0002084,heart_left_ventricle,heart,
+UBERON:0002080,heart_right_ventricle,heart,
+UBERON:0002094,interventricular_septum,heart,
+UBERON:0000947,aorta,artery,
+UBERON:0001496,ascending_aorta,artery,
+UBERON:0005396,carotid_artery_segment,artery,
+UBERON:0001621,coronary_artery,artery,
+UBERON:0001625,right_coronary_artery,artery,
+UBERON:0000977,pleura,pleura,
+UBERON:0002358,peritoneum,peritoneum,
+UBERON:0001729,oropharynx,pharynx,
+UBERON:0001051,hypopharynx,pharynx,
+UBERON:0001737,larynx,larynx,
+UBERON:0000167,oral_cavity,oral_cavity,
+UBERON:0001134,skeletal_muscle_tissue,skeletal_muscle,
+UBERON:0002190,subcutaneous_adipose_tissue,adipose,
+UBERON:0009472,axilla,soft_tissue,"a body region, not an organ; never folded into skin or lymphoid"
+UBERON:0016435,chest_wall,soft_tissue,"a body region, not an organ"
+unknown,unknown,unresolved,"56 sections, 13 raw labels, 22 studies. Its own stratum, counted as n_sections_tissue_unresolved, never printed as a tissue called unknown"
+UBERON:0000053,macula_lutea,eye,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ)
+UBERON:0001041,foregut,embryo_or_whole_body,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ)
+UBERON:0001045,midgut,unresolved,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ); organ_of leaves it unassigned
+UBERON:0001870,frontal_cortex,brain,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ)
+UBERON:0002114,duodenum,small_intestine,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ)
+UBERON:0002421,hippocampal_formation,brain,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ); Atera v1 hippocampus
+UBERON:0007224,medial_entorhinal_cortex,brain,added 2026-12-10 from fig1_b_flow.organ_of (the rule that placed these sections in hsa_by_organ)
+UBERON:0002883,central_amygdaloid_nucleus,brain,added 2026-12-10 with Visium HD cells (GSE342738)
+UBERON:0002884,intercalated_amygdaloid_nuclei,brain,added 2026-12-10 with Visium HD cells (GSE342738)
+UBERON:0002892,medial_amygdaloid_nucleus,brain,added 2026-12-10 with Visium HD cells (GSE342738)
+UBERON:0038930,prelaryngeal_lymph_node,lymphoid,added 2026-12-10 with Visium HD cells (10x lymph node FFPE)
+UBERON:0001890,forebrain,brain,"added 2026-12-11 for 69 recovered cell sections; matches split_by_organ.organ_of, which places them in brain"

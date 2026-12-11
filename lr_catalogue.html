@@ -104,15 +104,20 @@ from the same section.</p>
    ┌───────────────────────────┐                           to the nearest B+ cell
    │   A+        B+        A+  │              <b>null_um</b>   the same statistic with B+ replaced by a
    │    ●───────▶○          ●  │                           random set of the same prevalence
-   │         ·  ·              │                <b>ratio</b>   obs_um / null_um.  <i>&lt; 1 = closer than chance</i>
-   │   ○      A+ ●─▶○      B+  │             <b>vs_decoy</b>   log2 ratio against this section's own
-   │              obs_um       │                           median over ~12,900 decoy pairs
-   └───────────────────────────┘
+   │         ·  ·              │                <b>ratio</b>   obs_um / null_um.  <i>&lt; 1 = closer than random placement</i>
+   │   ○      A+ ●─▶○      B+  │             <b>vs_decoy</b>   ratio MINUS the median ratio of this
+   │              obs_um       │                           section's decoy pairs (a difference, not a
+   └───────────────────────────┘                           log); <i>&lt; 0 = closer than the decoys</i>
 
 <i>obs_um alone is not interpretable.</i>  Within a section, Spearman(prevalence of B, obs_um) = &minus;0.94:
 a common gene is always nearer. That is why every distance here is shown beside its null and its
-ratio, and why the table opens sorted on <b>vs_decoy</b> &mdash; not on <b>obs_um</b>, and not on
-<b>ratio</b> either, whose exact zeros are co-expression rather than the strongest proximity.</div>
+ratio, and why the table opens sorted on <b>vs_decoy</b>, not on <b>obs_um</b>. The null places the
+same number of B+ cells at random among the section's cells, so it ignores tissue compartments: two
+unrelated genes that share a compartment also come out below 1 (the median decoy pair sits at 0.98).
+Judge proximity on <b>vs_decoy</b>, which compares each pair with unrelated gene pairs measured in the
+same section (decoys: random re-pairings of ligand-side and receptor-side genes within the same
+interaction class, annotated and self pairs excluded; a section needs at least 20 measured decoys,
+and the median section has about 110).</div>
 
 <div class="banner" id="banner"></div>
 
@@ -121,20 +126,39 @@ on a panel but below the 40-cell floor, on a panel with zero positive cells in e
 (measured and absent &mdash; a biological result), or measured. The <code>status</code> column names
 which, and no row is hidden. <b>Homodimers</b> carry a substituted distance: when A and B are the
 same gene every A+ cell is its own nearest B+ cell, so the standard statistic is 0 by construction
-and the row reports the distance to the nearest <i>other</i> positive cell. Those rows are marked
-<span class="chip warn">noself</span>.</div>
+and the row reports the distance to the nearest <i>other</i> positive cell, with its vs_decoy
+taken against the same statistic in the section's decoys. Those rows are marked
+<span class="chip warn">noself</span>. Sections where gene B is detected in 40% or more of cells are
+not measured at all, because the nearest-neighbour estimator saturates there. No pooled row has a
+distance of exactly 0. Within single organs, 316 (pair, organ) cells do, because over half their
+A+ cells are themselves B+; they are marked <span class="chip warn">same cell</span>.</div>
 
 <div class="note"><b>SpatialDM z, a second and independent reading.</b> Beside the distance, every
 pair carries its SpatialDM global z, scored on <i>every</i> atlas section &mdash; spots (Visium,
 Visium HD bins, Stereo-seq, Slide-seq) as well as cells &mdash; so it covers far more sections and
-organs than the cell-resolution distance. <b>SDM z</b> is the median over sections of z standardised
+organs than the cell-resolution distance (the <b>sections</b>, <b>studies</b> and <b>organs</b>
+columns count the distance only). <b>SpatialDM z</b> is the median over sections of z standardised
 against the same section's decoy pairs, (z &minus; decoy mean) / decoy sd, which removes the way raw z
-grows with section size; 0 is a typical decoy and, because the decoy distribution is right-skewed,
-most annotated pairs sit just below it. <b>SDM sig</b> is the fraction of sections where that
-standardised z exceeds 2.576. Raw z is in the detail panel. The two readings agree only loosely
-(Spearman &asymp; 0.4 across pairs): SpatialDM measures co-variation of A and B over a kernel, the
-distance measures where the nearest partner cell is. For a homodimer, SpatialDM z is the gene's own
-spatial autocorrelation.</div>
+grows with section size. Higher means A and B co-vary more. 0 is the decoy <i>mean</i>; decoys are
+right-skewed, so the median decoy pair sits at &minus;0.18 and the median annotated pair at &minus;0.15.
+<b>SpatialDM sig</b> is the fraction of sections where that standardised z exceeds 2.576; decoy pairs
+cross it in 2.1% of their sections (median decoy pair 0.003, median annotated pair 0.007), so judge a
+pair's value against that baseline. Raw z is in the detail panel. The two readings agree only loosely
+(Spearman &asymp; &minus;0.4 between SpatialDM z and vs decoy, negative because a closer pair has a
+lower vs decoy): SpatialDM measures co-variation of A and B over a kernel, the distance measures where
+the nearest partner cell is. For a homodimer, SpatialDM z is the gene's own spatial autocorrelation,
+standardised against cross-gene decoys, so it is not comparable with other rows.</div>
+
+<div class="note"><b>Moran's I, each gene on its own.</b> <b>Moran I A</b> and <b>Moran I B</b> ask
+whether gene A, and separately gene B, is spatially clustered in a section (patches, layers,
+compartments), whatever its partner does. Like SpatialDM it is scored on every atlas section, spots and
+cells, and each value is the median over the sections where that gene was detected (sections where it
+was never detected are skipped, not counted as 0). I runs from about 0 (no structure) upwards; most
+genes here sit between 0.01 and 0.15. Raw I rises with how often a gene is detected (Spearman &asymp; 0.7
+within sections), so the detail panel also gives I <i>vs genes of equal detection</i>: I minus the
+running median of I among genes detected about as often in the same section. Above 0 means more
+clustered than its detection rate predicts. Gene-level and per-organ values are in
+<code>moran_genes.csv</code> and <code>moran_gene_organs.csv</code>.</div>
 
 <h2>Pairs</h2>
 <div class="controls">
@@ -158,9 +182,10 @@ unmeasured rows the table marks but does not score.</p>
   <div id="prov"></div>
   <div>Built by <code>lr_atlas/cpdb/</code>: <code>01_sections</code> &rarr; <code>03_panel</code>
   &rarr; <code>04_measure</code> &rarr; <code>05_catalogue</code> &rarr; <code>09_annotation</code>
-  &rarr; <code>10_web_payload</code>. Every number on this page is read from
-  <code>tables/pairs.csv</code> and <code>tables/organs.csv</code> at load time, so the page cannot
-  disagree with the catalogue it was built from.</div>
+  &rarr; <code>10_web_payload</code> &rarr; <code>10b_spatialdm_payload</code> &rarr;
+  <code>10c_moran_payload</code>. The banner and table values are read from <code>tables/pairs.csv</code>,
+  <code>organs.csv</code> and <code>by_organ_index.csv</code> at load time; the explanatory text
+  quotes fixed numbers from the build of 11 December 2026.</div>
 </footer>
 </div>
 
@@ -201,8 +226,8 @@ const fmtN = v => v == null ? '<span class="na">&mdash;</span>' : v.toLocaleStri
 /* A DISTANCE OF 0 IS NEVER PRINTED BARE. Two different facts produce one. A homodimer's standard
    statistic is 0 in every unit, so its row reports the substituted noself distance instead and is
    chipped `noself`. The other case is a pair where over half the A+ cells are themselves B+, so
-   the nearest B+ cell IS the cell: 9 pairs, among them the DSG1-DSC1 desmosome and four
-   COL10A1-integrin rows. Printing "0.0" beside a 9.4 um null would read as "these two molecules
+   the nearest B+ cell IS the cell: no pooled row any more, but 316 (pair, organ) cells, e.g. DSG1-DSC1
+   in skin and glutamatergic pairs in brain. Printing "0.0" beside a 9.4 um null would read as "these two molecules
    are in contact", which is not what was measured. */
 const fmtDist = (v, r, d = 1) => (v === 0)
   ? '<span class="chip warn" title="Over half the cells expressing ' + esc(r.a) + ' also express ' +
@@ -213,27 +238,28 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const titleise = s => String(s).replace(/_/g, " ");
 
 let PAIRS = [], ORGANS = null, organLoad = null, BYORGAN = [];
-/* vs_decoy, not ratio: ascending on ratio puts the nine ratio == 0 rows first, and those are
-   co-expression (over half the A+ cells are themselves B+), not the strongest proximity. vs_decoy
-   is the decoy-controlled statistic -- log2 of this pair's ratio against the section's own median
-   over ~12,900 decoy pairs -- and it has no degenerate floor. */
+/* vs_decoy, not ratio: vs_decoy is the decoy-controlled statistic -- this pair's ratio MINUS the
+   median ratio of the section's own measured decoys (a difference, not a log). Homodimers carry the
+   noself analogue, so their degenerate 0 ratio does not put them first. */
 let sortKey = "vsd", sortAsc = true, homoOnly = false, selected = null;
 
 /* The pair columns the table shows. obs is immediately followed by null and ratio: the three are
    one reading and separating them would invite a sort on obs_um alone. */
 const COLS = [
-  { k: "interactors", t: "interaction", l: true, get: r => `<span class="gene">${esc(r.interactors)}</span>${r.homo ? ' <span class="chip warn">noself</span>' : ""}` },
+  { k: "interactors", t: "interaction", l: true, get: r => `<span class="gene">${esc(r.interactors)}</span>${r.homo ? ' <span class="chip warn">noself</span>' : ""}<div class="na" style="font-size:.78em">${esc(r.a)} &rarr; ${esc(r.b)}</div>` },
   { k: "classification", t: "class", l: true, get: r => esc(titleise(r.classification)) },
-  { k: "sections", t: "sections", get: r => fmtN(r.sections) },
+  { k: "sections", t: "sections", tip: "cell-resolution sections where the distance was measured (SpatialDM and Moran's I cover more)", get: r => fmtN(r.sections) },
   { k: "studies", t: "studies", get: r => fmtN(r.studies) },
   { k: "organs", t: "organs", get: r => fmtN(r.organs) },
   { k: "obs", t: 'obs <span class="u">µm</span>', get: r => fmtDist(r.obs, r) },
   { k: "nul", t: 'null <span class="u">µm</span>', get: r => fmt(r.nul) },
   { k: "ratio", t: "ratio", get: r => fmtDist(r.ratio, r, 3) },
-  { k: "vsd", t: "vs decoy", get: r => fmt(r.vsd, 3) },
+  { k: "vsd", t: "vs decoy", tip: "ratio minus the section's median decoy ratio; < 0 = closer than unrelated gene pairs in the same section", get: r => fmt(r.vsd, 3) },
   { k: "prev", t: "prev B", get: r => fmt(r.prev, 3) },
-  { k: "sdm", t: "SDM z", get: r => fmt(r.sdm, 3) },
-  { k: "sdmSig", t: "SDM sig", get: r => fmt(r.sdmSig, 3) },
+  { k: "sdm", t: "SpatialDM z", tip: "median over all sections (spots and cells) of (z - section decoy mean) / decoy sd; higher = A and B co-vary more", get: r => fmt(r.sdm, 3) },
+  { k: "sdmSig", t: "SpatialDM sig", tip: "fraction of sections with standardised z > 2.576; decoys: 0.021 of sections", get: r => fmt(r.sdmSig, 3) },
+  { k: "moranA", t: "Moran I A", tip: "Moran's I of gene A alone: median over the sections where A is detected; higher = more spatially clustered", get: r => fmt(r.moranA, 3) },
+  { k: "moranB", t: "Moran I B", tip: "Moran's I of gene B alone: median over the sections where B is detected; higher = more spatially clustered", get: r => fmt(r.moranB, 3) },
   { k: "status", t: "status", l: true, get: r => statusChip(r.status) },
 ];
 
@@ -278,6 +304,12 @@ async function boot() {
       sdmZ: num(r.hsa_sdm_z_median), sdmQ1: num(r.hsa_sdm_z_q1), sdmQ3: num(r.hsa_sdm_z_q3),
       sdmSec: num(r.hsa_sdm_n_sections), sdmStu: num(r.hsa_sdm_n_studies),
       sdmOrg: num(r.hsa_sdm_n_organs),
+      moranA: num(r.hsa_moran_a_I_median), moranAQ1: num(r.hsa_moran_a_I_q1),
+      moranAQ3: num(r.hsa_moran_a_I_q3), moranARes: num(r.hsa_moran_a_resid_median),
+      moranASec: num(r.hsa_moran_a_n_sections),
+      moranB: num(r.hsa_moran_b_I_median), moranBQ1: num(r.hsa_moran_b_I_q1),
+      moranBQ3: num(r.hsa_moran_b_I_q3), moranBRes: num(r.hsa_moran_b_resid_median),
+      moranBSec: num(r.hsa_moran_b_n_sections),
       strategy: r.annotation_strategy, source: r.source, dir: r.directionality,
       homo: !!(r.hsa_gene_a && r.hsa_gene_b &&
                r.hsa_gene_a.toUpperCase() === r.hsa_gene_b.toUpperCase())
@@ -299,7 +331,7 @@ function buildBanner() {
     [PAIRS.length, "gene pairs"],
     [new Set(PAIRS.map(r => r.interactors)).size, "interactions"],
     [meas.length, "measured"],
-    [BYORGAN.length, "organs"],
+    [BYORGAN.filter(o => o.organ !== "unresolved").length, "organs"],
     [sec, "sections, best-covered pair"],
     [PAIRS.filter(r => r.homo).length, "homodimers"],
   ];
@@ -325,7 +357,10 @@ function buildFilters() {
   fill(document.getElementById("fstat"),
     [...new Set(PAIRS.map(r => r.status))].sort(), "all states");
   fill(document.getElementById("forgan"),
-    BYORGAN.map(o => o.organ), "pooled over all organs");
+    BYORGAN.map(o => o.organ).filter(o => o !== "unresolved").sort().concat(
+      BYORGAN.some(o => o.organ === "unresolved") ? ["unresolved"] : []), "pooled over all organs");
+  const uo = document.querySelector('#forgan option[value="unresolved"]');
+  if (uo) uo.textContent = "unresolved (no organ assigned)";
   ["q", "fclass", "fstat", "forgan"].forEach(id =>
     document.getElementById(id).addEventListener("input", () => { organSwitch(); }));
   document.getElementById("bhomo").addEventListener("click", e => {
@@ -336,16 +371,19 @@ function buildFilters() {
 
 function buildDownloads() {
   const f = [
-    ["tables/cpdb_annotation.csv.gz", "Full annotation", "6,003 rows &times; 60 columns, CellPhoneDB's own 19 plus ours"],
+    ["tables/cpdb_annotation.csv.gz", "Full annotation", "6,003 rows, every column of pairs.csv and the rest, CellPhoneDB's own 19 included"],
     ["tables/pairs.csv", "Pair table", "what this page loads"],
     ["tables/organs.csv", "Per-organ, long", "every measured (pair, organ) cell"],
     ["tables/by_organ_index.csv", "Organ index", "row and section counts per organ"],
     ["tables/spatialdm_organs.csv", "SpatialDM per organ", "every (pair, organ) with a z, spot-only organs included"],
+    ["tables/moran_genes.csv", "Moran's I per gene", "and moran_gene_organs.csv per (gene, organ)"],
     ["lr_catalogue/README.md", "README", "column by column"],
   ];
   document.getElementById("dl").innerHTML = f.map(([p, t, d]) =>
     `<a class="stat" style="text-decoration:none;min-width:190px" href="${p.startsWith("lr_catalogue") ? p : T + p.replace("tables/", "")}">
-       <div class="n" style="font-size:.95rem">${t}</div><div class="k">${d}</div></a>`).join("");
+       <div class="n" style="font-size:.95rem">${t}</div><div class="k">${d}</div></a>`).join("") +
+    `<div style="margin-top:10px;font-size:.86rem">Per organ, every pair including the unmeasured states (gzipped CSV): ` +
+    BYORGAN.map(o => `<a href="${T}by_organ/${esc(String(o.file || o.organ + ".csv").replace(/^by_organ\//, "").replace(/\.gz$/, ""))}.gz">${esc(titleise(o.organ))}</a>`).join(" &middot; ") + `</div>`;
 }
 
 /* ---- per-organ view -------------------------------------------------------------------- */
@@ -368,6 +406,8 @@ function loadOrgans() {
         link: q.hsa_ct_link_top, inOrgan: num(q.hsa_n_sections_in_organ),
         sdm: num(q.hsa_sdm_znorm_median), sdmSig: num(q.hsa_sdm_frac_sig),
         sdmZ: num(q.hsa_sdm_z_median), sdmSec: num(q.hsa_sdm_n_sections),
+        moranA: num(q.hsa_moran_a_I_median), moranB: num(q.hsa_moran_b_I_median),
+        moranARes: num(q.hsa_moran_a_resid_median), moranBRes: num(q.hsa_moran_b_resid_median),
         noself: q.noself === "1"
       });
     }
@@ -380,7 +420,7 @@ async function organSwitch() {
   const o = document.getElementById("forgan").value;
   if (o && !ORGANS) {
     const st = document.getElementById("status");
-    st.textContent = "Loading the per-organ table (6 MB, once per visit)…";
+    st.textContent = "Loading the per-organ table (about 2 MB compressed, once per visit)…";
     try { ORGANS = await loadOrgans(); st.textContent = ""; }
     catch (e) { st.innerHTML = '<span class="err">per-organ table failed to load: ' + esc(e.message) + "</span>"; }
   }
@@ -408,7 +448,7 @@ function rows() {
       return cell ? Object.assign({}, r, {
         sections: cell.sections, studies: cell.studies, organs: 1, obs: cell.obs,
         nul: cell.nul, ratio: cell.ratio, vsd: cell.vsd, prev: cell.prev,
-        sdm: cell.sdm, sdmSig: cell.sdmSig,
+        sdm: cell.sdm, sdmSig: cell.sdmSig, moranA: cell.moranA, moranB: cell.moranB,
         obsQ1: null, obsQ3: null, ratioQ1: null, ratioQ3: null, _organ: fo, _link: cell.link
       }) : null;
     }).filter(Boolean);
@@ -428,10 +468,10 @@ function render() {
   const data = rows();
   const thead = document.querySelector("#tbl thead");
   thead.innerHTML = "<tr>" + COLS.map(c =>
-    `<th data-k="${c.k}" class="${c.l ? "l" : ""}${sortKey === c.k ? " sorted" : ""}">${c.t}${sortKey === c.k ? (sortAsc ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr>";
+    `<th data-k="${c.k}" title="${esc(c.tip || "")}" class="${c.l ? "l" : ""}${sortKey === c.k ? " sorted" : ""}">${c.t}${sortKey === c.k ? (sortAsc ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr>";
   thead.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
     const k = th.dataset.k;
-    if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = (k === "ratio" || k === "obs" || k === "interactors" || k === "classification" || k === "status"); }
+    if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = (k === "ratio" || k === "obs" || k === "vsd" || k === "interactors" || k === "classification" || k === "status"); }
     render();
   }));
   const CAP = 400;
@@ -445,7 +485,8 @@ function render() {
   document.getElementById("count").innerHTML =
     `${data.length.toLocaleString()} rows` +
     (data.length > CAP ? ` &middot; showing the first ${CAP.toLocaleString()} &mdash; narrow the search` : "") +
-    (fo ? ` &middot; numbers are <b>${esc(titleise(fo))}</b> only` : "");
+    (fo ? ` &middot; numbers are <b>${esc(titleise(fo))}</b> only; listed are pairs with a cell-resolution ` +
+      `distance there (SpatialDM-only pairs and spot-only organs are in <code>spatialdm_organs.csv</code>)` : "");
 }
 
 /* ---- detail ---------------------------------------------------------------------------- */
@@ -472,11 +513,11 @@ function detail(r) {
     ["ratio (IQR)", `${fmtDist(r.ratio, r, 3)} <span class="na">(${fmt(r.ratioQ1, 3)}&ndash;${fmt(r.ratioQ3, 3)})</span>`],
     r.obs === 0 ? ["why 0", `${fmtN(r.nRatioZero)} of ${fmtN(r.sections)} measured sections put the ` +
       `nearest ${esc(r.b)}-positive cell in the SAME cell as the ${esc(r.a)}-positive one ` +
-      `(median co-expression ${fmt(r.coex, 3)}). The pair is co-expressed, not separated by zero microns.`] : null,
-    ["vs decoy, log2", fmt(r.vsd, 3)],
+      `(co-expression, Jaccard of the A+ and B+ cell sets: ${fmt(r.coex, 3)}). The pair is co-expressed, not separated by zero microns.`] : null,
+    ["vs decoy (ratio &minus; section decoy median)", fmt(r.vsd, 3) + (r.homo ? ' <span class="na">(noself, against the decoys\' noself ratio)</span>' : "")],
     ["prevalence of B", fmt(r.prev, 3)],
-    ["co-expression", fmt(r.coex, 3)],
-    ["unit diameter µm", fmt(r.diam)],
+    ["co-expression (Jaccard of A+ and B+ cells)", fmt(r.coex, 3)],
+    ["unit spacing µm (median nearest-neighbour)", fmt(r.diam)],
     ["statistic", esc(r.variant || ""), true],
   ]);
   html += "<h4>SpatialDM, every section (spots and cells)</h4>" + kv([
@@ -486,20 +527,30 @@ function detail(r) {
     ["raw z, median (IQR)", `${fmt(r.sdmZ, 3)} <span class="na">(${fmt(r.sdmQ1, 3)}&ndash;${fmt(r.sdmQ3, 3)})</span>`],
     r.homo ? ["homodimer", "SpatialDM z here is the gene's own spatial autocorrelation"] : null,
   ]);
+  const moranRow = (g, I, q1, q3, res, sec) => [`${esc(g || "")}`,
+    I == null ? '<span class="na">not detected in any section</span>' :
+    `I ${fmt(I, 3)} <span class="na">(IQR ${fmt(q1, 3)}&ndash;${fmt(q3, 3)})</span> &middot; ` +
+    `vs genes of equal detection ${res == null ? "&mdash;" : (res > 0 ? "+" : "") + fmt(res, 3)} &middot; ` +
+    `${fmtN(sec)} sections`];
+  html += "<h4>Moran's I, each gene on its own (every section)</h4>" + kv([
+    moranRow(r.a, r.moranA, r.moranAQ1, r.moranAQ3, r.moranARes, r.moranASec),
+    r.homo ? null : moranRow(r.b, r.moranB, r.moranBQ1, r.moranBQ3, r.moranBRes, r.moranBSec),
+  ]);
   html += "<h4>Bead stratum, reported apart</h4>" + kv([
     ["measured", fmtN(r.beadSec) + " sections"],
-    ["obs µm", fmt(r.beadObs)],
+    ["obs µm", fmtDist(r.beadObs, r) + (r.homo ? ' <span class="na">(noself)</span>' : "")],
     ["why apart", "a 10 µm Slide-seq bead is not a cell; pooling averages bead pitches with cell diameters"],
   ]);
   html += "<h4>Cell types</h4>" + kv([
-    ["A side", esc(r.ctA || "") || '<span class="na">&mdash;</span>', true],
-    ["B side", esc(r.ctB || "") || '<span class="na">&mdash;</span>', true],
+    ["A side, most frequent label", esc(r.ctA || "") || '<span class="na">&mdash;</span>', true],
+    ["B side, most frequent label", esc(r.ctB || "") || '<span class="na">&mdash;</span>', true],
+    ["how to read it", "the commonest CellTypist label among the positive cells, voted once per study; not corrected for how abundant each cell type is, so common types dominate"],
     ["label status", esc(r.ctStatus || "")],
     ["studies with labels", fmtN(r.ctStudies)],
   ]);
   html += "<h4>Between organs</h4>" + kv([
     ["test", esc(r.hetStatus || "")],
-    r.hetP != null ? ["permutation p", fmt(r.hetP, 3)] : null,
+    r.hetP != null ? ["permutation p", fmt(r.hetP, 3) + ' <span class="na">(diagnostic only: decoy pairs reach p &lt; 0.05 about as often as annotated pairs)</span>'] : null,
     r.hetExcess != null ? ["observed / permuted variance", fmt(r.hetExcess, 3)] : null,
     r.hetOrgans ? ["organs in the test", esc(r.hetOrgans), true] : null,
   ]);
@@ -518,19 +569,21 @@ function detail(r) {
     const cells = (ORGANS.get(r.id) || []).slice().sort((a, b) => (a.ratio ?? 9) - (b.ratio ?? 9));
     const el = document.getElementById("dorg");
     if (!cells.length) {
-      el.innerHTML = '<span class="na">No organ measured this pair. The per-organ files still carry ' +
+      el.innerHTML = '<span class="na">No organ has a cell-resolution distance for this pair. Its per-organ ' +
+        'SpatialDM z (spot sections included) is in <code>spatialdm_organs.csv</code>, and the per-organ files still carry ' +
         'a row for it in every organ, naming why.</span>';
       return;
     }
     el.classList.remove("loading");
     el.innerHTML = '<div class="tablewrap" style="max-height:320px"><table><thead><tr>' +
-      ['organ', 'sections', 'studies', 'obs µm', 'null µm', 'ratio', 'vs decoy', 'prev B', 'SDM sections', 'SDM z', 'SDM sig', 'dominant cell-type link']
-        .map((h, i) => `<th class="${i === 0 || i === 11 ? "l" : ""}">${h}</th>`).join("") +
+      ['organ', 'sections', 'studies', 'obs µm', 'null µm', 'ratio', 'vs decoy', 'prev B', 'SpatialDM sections', 'SpatialDM z', 'SpatialDM sig', 'Moran I A', 'Moran I B', 'dominant cell-type link']
+        .map((h, i) => `<th class="${i === 0 || i === 13 ? "l" : ""}">${h}</th>`).join("") +
       "</tr></thead><tbody>" + cells.map(c =>
         `<tr><td class="l">${esc(titleise(c.organ))}${c.noself ? ' <span class="chip warn" title="distance to the nearest OTHER positive cell">noself</span>' : ""}</td>` +
         `<td>${fmtN(c.sections)}</td><td>${fmtN(c.studies)}</td>` +
         `<td>${fmtDist(c.obs, r)}</td><td>${fmt(c.nul)}</td><td>${fmtDist(c.ratio, r, 3)}</td><td>${fmt(c.vsd, 3)}</td>` +
         `<td>${fmt(c.prev, 3)}</td><td>${fmtN(c.sdmSec)}</td><td>${fmt(c.sdm, 3)}</td><td>${fmt(c.sdmSig, 3)}</td>` +
+        `<td>${fmt(c.moranA, 3)}</td><td>${fmt(c.moranB, 3)}</td>` +
         `<td class="l">${esc(c.link || "")}</td></tr>`).join("") +
       "</tbody></table></div>" +
       `<p class="lede" style="font-size:.84rem;margin:8px 0 0">${cells.length} organ(s) measured this ` +

@@ -139,6 +139,10 @@ def main() -> None:
         out["hsa_" + c] = cell[c].reindex(key).to_numpy()
     out["hsa_bead_n_sections_measured"] = bead["n_sections_measured"].reindex(key).to_numpy()
     out["hsa_bead_obs_um_median"] = bead["obs_um_median"].reindex(key).to_numpy()
+    # bead stratum: a homodimer's standard obs_um is 0 by construction there too
+    _bself = pd.Series(base.gene_a.astype(str).str.upper().eq(base.gene_b.astype(str).str.upper()).to_numpy(),
+                       index=out.index) & base.gene_a.notna().to_numpy()
+    out.loc[_bself, "hsa_bead_obs_um_median"] = bead["obs_um_noself_median"].reindex(key).to_numpy()[_bself.to_numpy()]
 
     # a row that never reached the catalogue must say why, not sit blank
     miss = out.hsa_measurability.isna()
