@@ -20,6 +20,7 @@ Browse it at **[humanspatialatlas.org/lr_catalogue.html](https://humanspatialatl
 | `by_organ/<organ>.csv.gz` | 6,003 each, 37 files | every interaction within one organ, measured or not; `pair_id` first |
 | `by_organ_index.csv` | 37 | how many interactions are measurable in each organ (36 organs plus `unresolved`) |
 | `spatialdm_organs.csv` | 239,270 | SpatialDM z per organ, spot-only organs included (see below) |
+| `spatialdm_organ_index.csv` | 42 | organs SpatialDM scored: pairs, sections, and whether the organ also has a distance |
 | `moran_genes.csv` | 1,354 | Moran's I per gene: sections, organs, median I, I against genes of equal detection |
 | `moran_gene_organs.csv` | 54,678 | the same per (gene, organ) |
 

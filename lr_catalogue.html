@@ -137,7 +137,10 @@ A+ cells are themselves B+; they are marked <span class="chip warn">same cell</s
 pair carries its SpatialDM global z, scored on <i>every</i> atlas section &mdash; spots (Visium,
 Visium HD bins, Stereo-seq, Slide-seq) as well as cells &mdash; so it covers far more sections and
 organs than the cell-resolution distance (the <b>sections</b>, <b>studies</b> and <b>organs</b>
-columns count the distance only). <b>SpatialDM z</b> is the median over sections of z standardised
+columns count the distance only). In an organ view, a pair that SpatialDM scored there on spot
+sections but no cell-resolution section measured is still listed, marked
+<span class="chip">spots only</span>, with its distance columns blank; organs with no
+cell-resolution section at all are in the Organ list as <i>spots only</i>. <b>SpatialDM z</b> is the median over sections of z standardised
 against the same section's decoy pairs, (z &minus; decoy mean) / decoy sd, which removes the way raw z
 grows with section size. Higher means A and B co-vary more. 0 is the decoy <i>mean</i>; decoys are
 right-skewed, so the median decoy pair sits at &minus;0.18 and the median annotated pair at &minus;0.15.
@@ -238,6 +241,11 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const titleise = s => String(s).replace(/_/g, " ");
 
 let PAIRS = [], ORGANS = null, organLoad = null, BYORGAN = [];
+/* SpatialDM covers spots as well as cells, so it reaches organs and pairs the distance cannot.
+   SDMIDX lists every organ it scored (loaded at boot, 1 KB); SDMORG is organ -> pair_id -> values
+   and MORANORG is "gene|organ" -> Moran's I, both loaded the first time an organ is opened. */
+let SDMIDX = [], SDMORG = null, MORANORG = null, sdmLoad = null;
+let autoSdm = false;   // true while the sort was moved to SpatialDM z for a spot-only organ
 /* vs_decoy, not ratio: vs_decoy is the decoy-controlled statistic -- this pair's ratio MINUS the
    median ratio of the section's own measured decoys (a difference, not a log). Homodimers carry the
    noself analogue, so their degenerate 0 ratio does not put them first. */
@@ -246,7 +254,7 @@ let sortKey = "vsd", sortAsc = true, homoOnly = false, selected = null;
 /* The pair columns the table shows. obs is immediately followed by null and ratio: the three are
    one reading and separating them would invite a sort on obs_um alone. */
 const COLS = [
-  { k: "interactors", t: "interaction", l: true, get: r => `<span class="gene">${esc(r.interactors)}</span>${r.homo ? ' <span class="chip warn">noself</span>' : ""}<div class="na" style="font-size:.78em">${esc(r.a)} &rarr; ${esc(r.b)}</div>` },
+  { k: "interactors", t: "interaction", l: true, get: r => `<span class="gene">${esc(r.interactors)}</span>${r.homo ? ' <span class="chip warn">noself</span>' : ""}${r._spot ? ' <span class="chip" title="SpatialDM scored this pair here on spot sections; no cell-resolution section measured its distance in this organ">spots only</span>' : ""}<div class="na" style="font-size:.78em">${esc(r.a)} &rarr; ${esc(r.b)}</div>` },
   { k: "classification", t: "class", l: true, get: r => esc(titleise(r.classification)) },
   { k: "sections", t: "sections", tip: "cell-resolution sections where the distance was measured (SpatialDM and Moran's I cover more)", get: r => fmtN(r.sections) },
   { k: "studies", t: "studies", get: r => fmtN(r.studies) },
@@ -277,10 +285,12 @@ function statusChip(s) {
 async function boot() {
   const st = document.getElementById("status");
   try {
-    const [pTxt, iTxt] = await Promise.all([
+    const [pTxt, iTxt, sTxt] = await Promise.all([
       fetch(T + "pairs.csv").then(r => { if (!r.ok) throw new Error("pairs.csv " + r.status); return r.text(); }),
-      fetch(T + "by_organ_index.csv").then(r => r.ok ? r.text() : "")
+      fetch(T + "by_organ_index.csv").then(r => r.ok ? r.text() : ""),
+      fetch(T + "spatialdm_organ_index.csv").then(r => r.ok ? r.text() : "").catch(() => "")
     ]);
+    SDMIDX = sTxt ? parseCSV(sTxt) : [];
     PAIRS = parseCSV(pTxt).map(r => ({
       id: +r.pair_id, interactors: r.interactors, classification: r.classification || "unassigned",
       a: r.hsa_gene_a, b: r.hsa_gene_b, status: r.hsa_measurability, variant: r.hsa_distance_variant,
@@ -331,7 +341,9 @@ function buildBanner() {
     [PAIRS.length, "gene pairs"],
     [new Set(PAIRS.map(r => r.interactors)).size, "interactions"],
     [meas.length, "measured"],
-    [BYORGAN.filter(o => o.organ !== "unresolved").length, "organs"],
+    [BYORGAN.filter(o => o.organ !== "unresolved").length, "organs with a distance"],
+    [Math.max(SDMIDX.filter(o => o.organ !== "unresolved").length,
+              BYORGAN.filter(o => o.organ !== "unresolved").length), "organs with SpatialDM"],
     [sec, "sections, best-covered pair"],
     [PAIRS.filter(r => r.homo).length, "homodimers"],
   ];
@@ -356,11 +368,13 @@ function buildFilters() {
   // not just filtered away
   fill(document.getElementById("fstat"),
     [...new Set(PAIRS.map(r => r.status))].sort(), "all states");
-  fill(document.getElementById("forgan"),
-    BYORGAN.map(o => o.organ).filter(o => o !== "unresolved").sort().concat(
-      BYORGAN.some(o => o.organ === "unresolved") ? ["unresolved"] : []), "pooled over all organs");
-  const uo = document.querySelector('#forgan option[value="unresolved"]');
-  if (uo) uo.textContent = "unresolved (no organ assigned)";
+  const distOrg = new Set(BYORGAN.map(o => o.organ));
+  const allOrg = [...new Set([...distOrg, ...SDMIDX.map(o => o.organ)])];
+  const el = document.getElementById("forgan");
+  el.innerHTML = '<option value="">pooled over all organs</option>' +
+    allOrg.filter(o => o !== "unresolved").sort().concat(allOrg.includes("unresolved") ? ["unresolved"] : [])
+      .map(o => `<option value="${esc(o)}">${esc(o === "unresolved" ? "unresolved (no organ assigned)"
+        : titleise(o) + (distOrg.has(o) ? "" : " (spots only)"))}</option>`).join("");
   ["q", "fclass", "fstat", "forgan"].forEach(id =>
     document.getElementById(id).addEventListener("input", () => { organSwitch(); }));
   document.getElementById("bhomo").addEventListener("click", e => {
@@ -375,7 +389,7 @@ function buildDownloads() {
     ["tables/pairs.csv", "Pair table", "what this page loads"],
     ["tables/organs.csv", "Per-organ, long", "every measured (pair, organ) cell"],
     ["tables/by_organ_index.csv", "Organ index", "row and section counts per organ"],
-    ["tables/spatialdm_organs.csv", "SpatialDM per organ", "every (pair, organ) with a z, spot-only organs included"],
+    ["tables/spatialdm_organs.csv", "SpatialDM per organ", "every (pair, organ) with a z, spot-only organs included; index in spatialdm_organ_index.csv"],
     ["tables/moran_genes.csv", "Moran's I per gene", "and moran_gene_organs.csv per (gene, organ)"],
     ["lr_catalogue/README.md", "README", "column by column"],
   ];
@@ -416,14 +430,41 @@ function loadOrgans() {
   return organLoad;
 }
 
+function loadSdm() {
+  sdmLoad = sdmLoad || Promise.all([
+    fetch(T + "spatialdm_organs.csv").then(r => { if (!r.ok) throw new Error("spatialdm_organs.csv " + r.status); return r.text(); }),
+    fetch(T + "moran_gene_organs.csv").then(r => r.ok ? r.text() : "").catch(() => "")
+  ]).then(([t, m]) => {
+    const byOrgan = new Map();
+    for (const q of parseCSV(t)) {
+      if (!byOrgan.has(q.organ)) byOrgan.set(q.organ, new Map());
+      byOrgan.get(q.organ).set(+q.pair_id, {
+        organ: q.organ, sdm: num(q.hsa_sdm_znorm_median), sdmSig: num(q.hsa_sdm_frac_sig),
+        sdmZ: num(q.hsa_sdm_z_median), sdmSec: num(q.hsa_sdm_n_sections), sdmStu: num(q.hsa_sdm_n_studies)
+      });
+    }
+    const mor = new Map();
+    for (const q of (m ? parseCSV(m) : [])) mor.set(q.gene + "|" + q.organ, num(q.I_median));
+    return [byOrgan, mor];
+  });
+  return sdmLoad;
+}
+
 async function organSwitch() {
   const o = document.getElementById("forgan").value;
-  if (o && !ORGANS) {
+  if (o && (!ORGANS || !SDMORG)) {
     const st = document.getElementById("status");
-    st.textContent = "Loading the per-organ table (about 2 MB compressed, once per visit)…";
-    try { ORGANS = await loadOrgans(); st.textContent = ""; }
-    catch (e) { st.innerHTML = '<span class="err">per-organ table failed to load: ' + esc(e.message) + "</span>"; }
+    st.textContent = "Loading the per-organ tables (about 4 MB compressed, once per visit)…";
+    try {
+      const [org, sdm] = await Promise.all([loadOrgans(), loadSdm().catch(() => [new Map(), new Map()])]);
+      ORGANS = org; SDMORG = sdm[0]; MORANORG = sdm[1]; st.textContent = "";
+    } catch (e) { st.innerHTML = '<span class="err">per-organ table failed to load: ' + esc(e.message) + "</span>"; }
   }
+  // an organ with no cell-resolution section has no distance to sort on: open it on SpatialDM z
+  const DIST_KEYS = ["vsd", "ratio", "obs", "nul", "prev", "sections", "studies", "organs"];
+  const spotOnly = o && !BYORGAN.some(x => x.organ === o);
+  if (spotOnly && DIST_KEYS.includes(sortKey)) { sortKey = "sdm"; sortAsc = false; autoSdm = true; }
+  else if (!spotOnly && autoSdm && sortKey === "sdm" && !sortAsc) { sortKey = "vsd"; sortAsc = true; autoSdm = false; }
   render();
 }
 
@@ -440,16 +481,25 @@ function rows() {
   if (fc) out = out.filter(r => r.classification === fc);
   if (fs) out = out.filter(r => r.status === fs);
   if (homoOnly) out = out.filter(r => r.homo);
-  // in an organ view the pair row shows THAT ORGAN's numbers, and a pair not measured there
-  // drops out: the organ files hold its unmeasured row, and the status filter above reaches it
+  // In an organ view the pair row shows THAT ORGAN's numbers. A pair is listed if the organ has a
+  // cell-resolution distance for it OR a SpatialDM z (spot sections): the second kind carries
+  // blank distance columns and a `spots only` chip, because a z exists where no distance can.
   if (fo && ORGANS) {
+    const sdmHere = SDMORG ? (SDMORG.get(fo) || new Map()) : new Map();
+    const mI = g => MORANORG ? (MORANORG.get(g + "|" + fo) ?? null) : null;
     out = out.map(r => {
       const cell = (ORGANS.get(r.id) || []).find(c => c.organ === fo);
-      return cell ? Object.assign({}, r, {
+      if (cell) return Object.assign({}, r, {
         sections: cell.sections, studies: cell.studies, organs: 1, obs: cell.obs,
         nul: cell.nul, ratio: cell.ratio, vsd: cell.vsd, prev: cell.prev,
         sdm: cell.sdm, sdmSig: cell.sdmSig, moranA: cell.moranA, moranB: cell.moranB,
         obsQ1: null, obsQ3: null, ratioQ1: null, ratioQ3: null, _organ: fo, _link: cell.link
+      });
+      const s = sdmHere.get(r.id);
+      return s ? Object.assign({}, r, {
+        sections: null, studies: null, organs: null, obs: null, nul: null, ratio: null, vsd: null,
+        prev: null, sdm: s.sdm, sdmSig: s.sdmSig, moranA: mI(r.a), moranB: mI(r.b),
+        obsQ1: null, obsQ3: null, ratioQ1: null, ratioQ3: null, _organ: fo, _spot: true
       }) : null;
     }).filter(Boolean);
   }
@@ -458,8 +508,14 @@ function rows() {
     const a = x[sortKey], b = y[sortKey];
     if (typeof a === "string" || typeof b === "string")
       return dir * String(a ?? "").localeCompare(String(b ?? ""));
-    if (a == null) return 1;                         // nulls last, in both directions
+    if (a == null) return (b == null) ? 0 : 1;       // nulls last, in both directions
     if (b == null) return -1;
+    // a ratio of exactly 0 is same-cell co-expression (over half the A+ cells are B+), not the
+    // strongest proximity: on the distance columns those rows follow the scored ones
+    if (sortKey === "vsd" || sortKey === "ratio" || sortKey === "obs") {
+      const za = x.ratio === 0 && !x.homo, zb = y.ratio === 0 && !y.homo;
+      if (za !== zb) return za ? 1 : -1;
+    }
     return dir * (a - b);
   });
 }
@@ -483,10 +539,11 @@ function render() {
   }));
   const fo = document.getElementById("forgan").value;
   document.getElementById("count").innerHTML =
-    `${data.length.toLocaleString()} rows` +
+    (fo ? `${data.length.toLocaleString()} pairs &middot; ${data.filter(r => !r._spot).length.toLocaleString()} with a cell-resolution distance`
+        : `${data.length.toLocaleString()} rows`) +
     (data.length > CAP ? ` &middot; showing the first ${CAP.toLocaleString()} &mdash; narrow the search` : "") +
-    (fo ? ` &middot; numbers are <b>${esc(titleise(fo))}</b> only; listed are pairs with a cell-resolution ` +
-      `distance there (SpatialDM-only pairs and spot-only organs are in <code>spatialdm_organs.csv</code>)` : "");
+    (fo ? ` &middot; numbers are <b>${esc(titleise(fo))}</b> only; <span class="chip">spots only</span> rows have a ` +
+      `SpatialDM z from spot sections and no distance` : "");
 }
 
 /* ---- detail ---------------------------------------------------------------------------- */
@@ -566,12 +623,23 @@ function detail(r) {
         return;
       }
     }
-    const cells = (ORGANS.get(r.id) || []).slice().sort((a, b) => (a.ratio ?? 9) - (b.ratio ?? 9));
+    if (!SDMORG) {
+      try { const sdm = await loadSdm(); SDMORG = sdm[0]; MORANORG = sdm[1]; } catch (e) { SDMORG = new Map(); MORANORG = new Map(); }
+    }
+    const dist = (ORGANS.get(r.id) || []).slice().sort((a, b) => (a.ratio ?? 9) - (b.ratio ?? 9));
+    const have = new Set(dist.map(c => c.organ));
+    const spot = [];
+    for (const [o, m] of SDMORG) {
+      const sv = m.get(r.id);
+      if (sv && !have.has(o)) spot.push({ organ: o, sdm: sv.sdm, sdmSig: sv.sdmSig, sdmSec: sv.sdmSec,
+        moranA: MORANORG.get(r.a + "|" + o) ?? null, moranB: MORANORG.get(r.b + "|" + o) ?? null,
+        link: "", spot: true });
+    }
+    spot.sort((a, b) => (b.sdm ?? -9) - (a.sdm ?? -9));
+    const cells = dist.concat(spot);
     const el = document.getElementById("dorg");
     if (!cells.length) {
-      el.innerHTML = '<span class="na">No organ has a cell-resolution distance for this pair. Its per-organ ' +
-        'SpatialDM z (spot sections included) is in <code>spatialdm_organs.csv</code>, and the per-organ files still carry ' +
-        'a row for it in every organ, naming why.</span>';
+      el.innerHTML = '<span class="na">No organ has a cell-resolution distance or a SpatialDM z for this pair.</span>';
       return;
     }
     el.classList.remove("loading");
@@ -579,17 +647,17 @@ function detail(r) {
       ['organ', 'sections', 'studies', 'obs µm', 'null µm', 'ratio', 'vs decoy', 'prev B', 'SpatialDM sections', 'SpatialDM z', 'SpatialDM sig', 'Moran I A', 'Moran I B', 'dominant cell-type link']
         .map((h, i) => `<th class="${i === 0 || i === 13 ? "l" : ""}">${h}</th>`).join("") +
       "</tr></thead><tbody>" + cells.map(c =>
-        `<tr><td class="l">${esc(titleise(c.organ))}${c.noself ? ' <span class="chip warn" title="distance to the nearest OTHER positive cell">noself</span>' : ""}</td>` +
+        `<tr><td class="l">${esc(titleise(c.organ))}${c.noself ? ' <span class="chip warn" title="distance to the nearest OTHER positive cell">noself</span>' : ""}${c.spot ? ' <span class="chip">spots only</span>' : ""}</td>` +
         `<td>${fmtN(c.sections)}</td><td>${fmtN(c.studies)}</td>` +
         `<td>${fmtDist(c.obs, r)}</td><td>${fmt(c.nul)}</td><td>${fmtDist(c.ratio, r, 3)}</td><td>${fmt(c.vsd, 3)}</td>` +
         `<td>${fmt(c.prev, 3)}</td><td>${fmtN(c.sdmSec)}</td><td>${fmt(c.sdm, 3)}</td><td>${fmt(c.sdmSig, 3)}</td>` +
         `<td>${fmt(c.moranA, 3)}</td><td>${fmt(c.moranB, 3)}</td>` +
         `<td class="l">${esc(c.link || "")}</td></tr>`).join("") +
       "</tbody></table></div>" +
-      `<p class="lede" style="font-size:.84rem;margin:8px 0 0">${cells.length} organ(s) measured this ` +
-      `pair, ordered by ratio. An organ measured in fewer than 3 studies is still shown &mdash; the ` +
-      `study count is the column beside it, not a reason to withhold the measurement. Organs ` +
-      `scored only by SpatialDM (spot sections, no cell section) are in <code>spatialdm_organs.csv</code>.</p>`;
+      `<p class="lede" style="font-size:.84rem;margin:8px 0 0">${dist.length} organ(s) measured this ` +
+      `pair's distance, ordered by ratio; ${spot.length} more have only a SpatialDM z from spot sections ` +
+      `(<span class="chip">spots only</span>, ordered by z). An organ measured in fewer than 3 studies is ` +
+      `still shown &mdash; the study count is the column beside it, not a reason to withhold the measurement.</p>`;
   })();
 }
 

@@ -25,6 +25,7 @@ Outputs (in place, under hsa/lr_catalogue/tables)
   by_organ/*.csv.gz      + the same four columns on every row
   spatialdm_organs.csv   every (pair, organ) with a z, including organs the distance
                          catalogue has no cell section for
+  spatialdm_organ_index.csv  organ, pairs and sections scored, whether the organ has a distance
 Re-running is safe: existing hsa_sdm_* columns are dropped before the join.
 """
 from __future__ import annotations
@@ -169,6 +170,14 @@ def main() -> None:
                "hsa_sdm_z_median", "hsa_sdm_znorm_median", "hsa_sdm_frac_sig"]].sort_values(["pair_id", "organ"])
     _write(full, T / "spatialdm_organs.csv")
     cat_organs = set(pd.read_csv(T / "by_organ_index.csv").organ)
+    # a small index so the page can list spot-only organs without loading the 12 MB table
+    sidx = pd.DataFrame({
+        "n_pairs": full.groupby("organ").pair_id.nunique(),
+        "n_sections": d.groupby("organ", observed=True)["sample"].nunique(),
+    }).dropna().astype(int).reset_index().rename(columns={"index": "organ"})
+    sidx["has_distance"] = sidx.organ.isin(cat_organs).astype(int)
+    sidx.sort_values("organ").to_csv(T / "spatialdm_organ_index.csv", index=False)
+    print(f"spatialdm_organ_index.csv: {len(sidx)} organs, {int((sidx.has_distance == 0).sum())} spot-only")
     extra = sorted(set(full.organ) - cat_organs)
     print(f"spatialdm_organs.csv: {len(full):,} rows, {full.organ.nunique()} organs "
           f"({len(extra)} with no cell section in the distance catalogue: {', '.join(extra)})")
