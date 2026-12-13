@@ -111,8 +111,8 @@ FIGURES = [
      'year as the platform mix shifts, and the material is concentrated in a few '
      'tissues'),
     ('suppl9_celltype_distance', 'SUPPL9', 'Supplementary Figure 9',
-     'Average nearest-partner ligand–receptor distance per section by sender cell '
-     'type and interaction class'),
+     'Cell-type context governs per-section nearest-partner distance for hallmark '
+     'ligand–receptor pairs'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
