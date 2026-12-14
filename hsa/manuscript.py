@@ -88,6 +88,9 @@ FIGURES = [
      "Contact-dependent classes show higher spatial autocorrelation than diffusible "
      "classes, and detection-adjusted Moran's I reveals focal ligands paired with "
      'broadly distributed receptors'),
+    ('edf11_class_distance_vs_decoy', 'EDF11', 'Extended Data Figure 11',
+     'Nearest-partner distance relative to prevalence-matched decoys across '
+     'CellPhoneDB interaction classes'),
     ('suppl1_screen_output', 'SUPPL1', 'Supplementary Figure 1',
      "The protein arm's 4,769 folds over 75 receptors, the pairs that clear the "
      'interface-PAE gate, and the two controls behind each hit'),
