@@ -2,10 +2,10 @@
 
 Two layers in every file. Columns with **no prefix** are CellPhoneDB's own, carried verbatim
 from `interaction_input.csv`. Columns prefixed **`hsa_`** are measured here, on the Human
-Spatial Atlas cell-resolution corpus: 1,732 sections that yielded measurements (plus 139
-Slide-seq bead sections, reported as a separate stratum), across 36 organs and 2.68 million
+Spatial Atlas cell-resolution corpus: 2,145 sections that yielded measurements (plus 160
+Slide-seq bead sections, reported as a separate stratum), across 37 organs and 3.16 million
 measured (gene pair, section) rows, decoys included. Columns prefixed **`hsa_sdm_`** add SpatialDM z,
-and **`hsa_moran_`** the univariate Moran's I of gene A and of gene B, both from all 6,940
+and **`hsa_moran_`** the univariate Moran's I of gene A and of gene B, both from all 7,019
 deduplicated atlas sections, spots included.
 
 Browse it at **[humanspatialatlas.org/lr_catalogue.html](https://humanspatialatlas.org/lr_catalogue.html)**.
@@ -16,10 +16,10 @@ Browse it at **[humanspatialatlas.org/lr_catalogue.html](https://humanspatialatl
 |---|---|---|
 | `cpdb_annotation.csv.gz` | 6,003 | every interaction, pooled over all organs, all 79 columns (`pair_id` first) |
 | `pairs.csv` | 6,003 | the same table trimmed to the 61 columns the web page reads (distance, SpatialDM, Moran's I) |
-| `organs.csv` | 97,274 | long form: one row per **measured** (pair, organ) cell |
-| `by_organ/<organ>.csv.gz` | 6,003 each, 37 files | every interaction within one organ, measured or not; `pair_id` first |
-| `by_organ_index.csv` | 37 | how many interactions are measurable in each organ (36 organs plus `unresolved`) |
-| `spatialdm_organs.csv` | 239,270 | SpatialDM z per organ, spot-only organs included (see below) |
+| `organs.csv` | 98,053 | long form: one row per **measured** (pair, organ) cell |
+| `by_organ/<organ>.csv.gz` | 6,003 each, 38 files | every interaction within one organ, measured or not; `pair_id` first |
+| `by_organ_index.csv` | 38 | how many interactions are measurable in each organ (37 organs plus `unresolved`) |
+| `spatialdm_organs.csv` | 239,671 | SpatialDM z per organ, spot-only organs included (see below) |
 | `spatialdm_organ_index.csv` | 42 | organs SpatialDM scored: pairs, sections, and whether the organ also has a distance |
 | `moran_genes.csv` | 1,354 | Moran's I per gene: sections, organs, median I, I against genes of equal detection |
 | `moran_gene_organs.csv` | 54,678 | the same per (gene, organ) |
@@ -117,17 +117,17 @@ Clicking a pair on the page draws it in a real tissue section: every cell (or sp
 as a grey dot, the ones expressing gene A in blue, gene B in pink, both in black. Built by
 `pipeline/10d_section_payload.py` into `sections/`.
 
-**Which section.** One cell-resolution section and one spot section per organ, 75 in all
-(36 cell: 19 Xenium, 9 Visium HD segmented cells, 4 CosMx, 3 Atera, 1 STARmap; 39 Visium spot).
+**Which section.** One cell-resolution section and one spot section per organ, 77 in all
+(37 cell: 19 Xenium, 9 Visium HD segmented cells, 5 CosMx, 3 Atera, 1 STARmap; 40 spot: 39 Visium and 1 other array).
 
 | kind | rule |
 |---|---|
 | cell | the organ's measured cell-resolution section with the most measured pairs; a healthy section is preferred when it measures at least 90% as many pairs as the best one |
-| spot | the organ's Visium section with the most catalogue genes detected, with no preference for healthy tissue (34 of the 39 are diseased) |
+| spot | the organ's Visium section with the most catalogue genes detected, with no preference for healthy tissue (35 of the 40 are diseased) |
 
-Larynx, urethra and vagina have a cell section only; oesophagus, soft tissue, testis, thymus,
-thyroid gland and uterus have a spot section only. 5,997 of the 6,003 gene pairs have both genes
-in at least one of the 75 sections (median 55 sections per pair); the page opens the section of
+Urethra and vagina have a cell section only; soft tissue, testis, thymus,
+thyroid gland and uterus have a spot section only. 6,000 of the 6,003 gene pairs have both genes
+in at least one of the 77 sections (median 57 sections per pair); the page opens the section of
 the organ filter if one is set, otherwise the organ where the most sections measured the pair.
 
 **What is drawn.** At most 15,000 units per section, a uniform random sample (seed 0) when the

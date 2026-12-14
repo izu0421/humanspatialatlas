@@ -263,7 +263,7 @@ ORGAN_MAP = {
     "lung_parenchyma": "lung", "pleura": "lung",
     "sigmoid_colon": "large intestine", "ascending_colon": "large intestine",
     "colonic_mucosa": "large intestine", "descending_colon": "large intestine",
-    "transverse_colon": "large intestine",
+    "transverse_colon": "large intestine", "caecum": "large intestine",
     "ileum": "small intestine", "terminal_ileum": "small intestine",
     "duodenum": "small intestine", "jejunum": "small intestine", "intestine": "small intestine",
     "heart_left_ventricle": "heart", "heart_right_ventricle": "heart",
