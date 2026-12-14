@@ -34,3 +34,11 @@ celltype_models/*.pkl
 
 # the review .docx is 12 MB and rebuilt by manuscript/build_docx.py on demand
 manuscript/HSA_manuscript_*.docx
+
+# Cleanup hygiene
+hsa_by_organ/
+presentations/
+celltype_models/*.json
+lr_catalogue/tables/*.parquet
+runs/*.log
+tools_token_audit.py
