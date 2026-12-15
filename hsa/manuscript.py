@@ -118,6 +118,8 @@ FIGURES = [
      'ligand–receptor pairs'),
     ('suppl10_celltype_flow', 'SUPPL10', 'Supplementary Figure 10',
      'Cell-type routes of annotated interactions across tissues'),
+    ('suppl11_confirmed_hits_dossier', 'SUPPL11', 'Supplementary Figure 11',
+     'Chaperone-confirmed orphan GPCR hits: structures, PDB precedents, spatial maps and cognate comparisons'),
 ]
 
 # The page runs main figures, then extended data, then supplementary. The heading
