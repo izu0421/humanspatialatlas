@@ -179,27 +179,34 @@ def headline():
     # so the honest answer to "how much of this atlas is single cells" subtracts those bins and
     # adds the segmented cells instead. 552M of the 598M spot total is Visium HD, and 67 of those
     # sections are segmented, so the distinction moves hundreds of millions of units.
+    # which HD sections have a segmentation: the manifest knows, this table does not
+    seg_path_of = {}
+    mf = RUNS / "sample_manifest.csv"
+    if mf.exists():
+        mm = pd.read_csv(mf, low_memory=False)
+        if "hd_cells_path" in mm.columns:
+            for a, sid, p in zip(mm.loc[mm.hd_cells_path.notna(), "accession"],
+                                 mm.loc[mm.hd_cells_path.notna(), "sample_id"],
+                                 mm.loc[mm.hd_cells_path.notna(), "hd_cells_path"]):
+                seg_path_of[(str(a), str(sid))] = str(p)
+    seg_keys = set(seg_path_of.keys())
     seg_cells, seg_n = 0, 0
-    seg_dir = RUNS.parent / "visium_hd_cells"
-    if seg_dir.exists():
+    if seg_path_of:
         import h5py
-        for f in seg_dir.glob("*.h5ad"):
+        for a, sid in zip(ok.accession, ok.sample_id):
+            p = seg_path_of.get((str(a), str(sid)))
+            if not p:
+                continue
+            fp = Path(p) if Path(p).is_absolute() else (RUNS.parent / p)
+            if not fp.exists():
+                continue
             try:
-                with h5py.File(f, "r") as h:
+                with h5py.File(fp, "r") as h:
                     g = h["obs"]; idx = g[str(g.attrs.get("_index", "_index"))]
                     v = idx["values"] if isinstance(idx, h5py.Group) else idx
                     seg_cells += int(v.shape[0]); seg_n += 1
             except Exception:
                 pass
-    # which HD sections have a segmentation: the manifest knows, this table does not
-    seg_keys = set()
-    mf = RUNS / "sample_manifest.csv"
-    if mf.exists():
-        mm = pd.read_csv(mf, low_memory=False)
-        if "hd_cells_path" in mm.columns:
-            seg_keys = {(str(a), str(sid)) for a, sid in
-                        zip(mm.loc[mm.hd_cells_path.notna(), "accession"],
-                            mm.loc[mm.hd_cells_path.notna(), "sample_id"])}
     hd_seg_mask = pd.Series(
         [(str(a), str(sid)) in seg_keys for a, sid in zip(ok.accession, ok.sample_id)],
         index=ok.index)

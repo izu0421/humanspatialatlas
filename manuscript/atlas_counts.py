@@ -62,10 +62,39 @@ def atlas_mask(man: pd.DataFrame) -> pd.Series:
     return keep
 
 
+def _apply_hd_segmentation(df: pd.DataFrame) -> pd.DataFrame:
+    """For bin2cell-segmented Visium HD sections, replace raw 2um bin counts with
+    segmented cell counts and mark unit='cell' so segmented captures are counted as
+    cells rather than double-counted or inflated by 2um bins."""
+    if "hd_cells_path" not in df.columns:
+        return df
+    mask = df["hd_cells_path"].notna() & df["hd_cells_path"].astype(str).str.len().gt(0)
+    if not mask.any():
+        return df
+    import h5py
+    out = df.copy()
+    for idx, p in out.loc[mask, "hd_cells_path"].items():
+        fp = Path(str(p))
+        if not fp.is_absolute():
+            fp = HSA / fp
+        if fp.exists():
+            try:
+                with h5py.File(fp, "r") as h:
+                    g = h["obs"]
+                    k = g[str(g.attrs.get("_index", "_index"))]
+                    v = k["values"] if isinstance(k, h5py.Group) else k
+                    out.at[idx, "n_cells"] = float(v.shape[0])
+                    out.at[idx, "unit"] = "cell"
+            except Exception:
+                pass
+    return out
+
+
 def load_manifest():
-    """The sample manifest, and the part of it that is the atlas."""
+    """The sample manifest, and the part of it that is the atlas (with segmented Visium HD counted as cells)."""
     man = pd.read_csv(HSA / "runs/sample_manifest.csv", low_memory=False)
-    return man, man[atlas_mask(man)]
+    atlas = _apply_hd_segmentation(man[atlas_mask(man)])
+    return man, atlas
 
 
 def dataset_fates(man: pd.DataFrame) -> pd.Series:

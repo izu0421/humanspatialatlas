@@ -138,7 +138,7 @@ def frames(min_share_organ: float = MIN_SHARE_ORGAN) -> tuple[pd.DataFrame, pd.D
     _, atlas = atlas_counts.load_manifest()
     at = atlas.copy()
     at["units"] = at.n_cells.astype(float)
-    at["resolution"] = np.where(at.technology_resolved.isin(CELL_RES),
+    at["resolution"] = np.where(at.unit.eq("cell"),
                                 "cell resolution", "spot / bin")
     at["organ"] = organ_of(at).str.replace("_", " ", regex=False)
     ones = pd.Series(1.0, index=at.index)
