@@ -62,14 +62,13 @@ UNIT_COLOUR = {"cell resolution": RED, "spot / bin": BLUE}
 MIN_SHARE = 0.004
 MIN_SHARE_ORGAN = 0.01
 POOL_ARCHIVE, POOL_PLATFORM, POOL_ORGAN = "other archives", "other platforms", "other organs"
-# Sections whose tissue term none of the three passes below could place in an organ. 271 of
-# the 393 are deposited as the literal string "unknown"; the rest name something that is not
-# an organ (reproductive_system, blood_vessel, external_soft_tissue_zone) or a structure the
-# tables do not list (cochlea, dental_pulp). "not rolled up" named the MECHANISM, which only
-# means anything to someone who knows there is a roll-up; this names the state a reader sees.
+# Sections that none of the four passes below could place in an organ: tissue arrays and cell
+# pellets, which hold many organs or none, and tumours whose deposit does not say where the
+# biopsy was taken. "not rolled up" named the MECHANISM, which only means anything to someone
+# who knows there is a roll-up; this names the state a reader sees.
 UNMAPPED = "organ not assigned"
 
-# Organ roll-up, in three passes, each one only filling what the one before left.
+# Organ roll-up, in four passes, each one only filling what the one before left.
 #
 # 1. The reviewed UBERON table of the interaction catalogue, keyed on the ontology id.
 # 2. `hsa.annotate.ORGAN_MAP`, keyed on the tissue name. It exists to fetch a CELLxGENE Census
@@ -84,10 +83,15 @@ UNMAPPED = "organ not assigned"
 #    heart and ovary rules run BEFORE the brain rules, because `cortex_of_right_kidney` contains
 #    "cortex".
 #
-# Whatever all three leave is printed with its section count and drawn as its own node. Nothing
+# 4. `organ_by_section.csv`, one row per section, for sections whose tissue field is "unknown" or
+#    names no organ. Reviewed 2026-12-16 from the deposit, its paper and the section's own tissue
+#    genes; `basis` says which (stated, inferred) and `evidence` says what was seen.
+#
+# Whatever all four leave is printed with its section count and drawn as its own node. Nothing
 # is assigned by guess, and a label this file does not know does not disappear.
 UBERON_ROLLUP = Path("/data/yzy21/yy/space_agent/lr_atlas/cpdb/02_organ_rollup.csv")
 EXTRA_ROLLUP = HERE / "organ_rollup_extra.csv"
+SECTION_ORGANS = HERE / "organ_by_section.csv"
 # `unresolved` is a roll-up value, not an organ: it means the table saw the term and had nowhere
 # to put it, so those sections go on to the later passes instead of stopping here.
 NOT_AN_ORGAN = {"unresolved", "unknown", "nan", ""}
@@ -112,9 +116,16 @@ def organ_of(atlas: pd.DataFrame) -> pd.Series:
         organ = organ.mask(hit, row.organ)
     n_extra = int(organ.notna().sum()) - n_uberon - n_name
 
+    key = ["source", "accession", "sample_id"]
+    reviewed = pd.read_csv(SECTION_ORGANS, dtype=str).set_index(key).organ
+    assert reviewed.index.is_unique, "organ_by_section.csv lists a section twice"
+    by_section = pd.Series(list(zip(*(atlas[k].astype(str) for k in key))), index=atlas.index)
+    organ = organ.fillna(by_section.map(reviewed.to_dict()))
+    n_section = int(organ.notna().sum()) - n_uberon - n_name - n_extra
+
     missing = atlas.tissue[organ.isna()].value_counts()
     print(f"organ roll-up: {n_uberon:,} sections by UBERON id, {n_name:,} more by tissue name, "
-          f"{n_extra:,} more by the ordered rules, {int(organ.isna().sum()):,} left as "
+          f"{n_extra:,} more by the ordered rules, {n_section:,} more one by one, {int(organ.isna().sum()):,} left as "
           f"'{UNMAPPED}' ({atlas.n_cells[organ.isna()].sum() / atlas.n_cells.sum():.1%} of "
           f"cells or spots, {len(missing)} distinct labels)")
     if len(missing):
@@ -226,6 +237,10 @@ def draw(fig, box, paths: pd.DataFrame, per_section: pd.DataFrame, flow_w=0.50, 
               ["#9AA0AC" for _ in leaves.node],
               row_height=0.85 * 7.0 / F.points_per_unit(ax_vio),
               xlabel="cells or spots per section (log10)", n_label="sections", n_empty="--")
+    # the last row sits on the axis line, which would cut its violin in half
+    for artist in (*ax_vio.collections, *ax_vio.lines):
+        artist.set_clip_on(False)
+    ax_vio.spines["bottom"].set_position(("outward", 4))
     return {"flow": ax, "labels": ax_lab, "violin": ax_vio}, nodes, leaves
 
 

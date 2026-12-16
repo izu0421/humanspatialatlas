@@ -27,3 +27,22 @@ vein|artery|aorta|vasculature|vascular,artery,
 vastus_lateralis|muscle_of|skeletal_muscle|quadriceps,skeletal_muscle,
 synovial|synovium,synovium,
 embryo|fetal_|foregut|hindlimb|craniocervical|^head$,embryo or whole body,"a whole organism or a body region, not an organ; kept as its own node rather than assigned to one"
+intestinal_fistula|perianal_fistula|^midgut$|digestive_tract_epithelium,intestine_unspecified,fistula sits with the atlas's other Crohn's fistula sections; fetal midgut and gut epithelium without a part given
+external_soft_tissue_zone|^tendon$,soft_tissue,"soft-tissue sarcomas, soft-tissue relapse of osteosarcoma, tendon"
+^blood_vessel$,artery,bioengineered vascular grafts
+dental_pulp|jaw_skeleton|head_and_neck_oral,oral_cavity,"teeth, odontogenic cysts of the jaw, oral squamous carcinoma"
+subchondral_bone|^sternum$,bone,femoral head; melanoma metastasis in the sternum
+cochlea,inner_ear,new organ in the roll-up
+prepuce|inguinal_region_skin|glabella_skin,skin,foreskin and named skin sites
+distal_lung|cartilaginous_airway,lung,
+pectoralis|gastrocnemius|tibialis_anterior|myotendinous_junction,skeletal_muscle,named muscles
+mesentery|omentum,peritoneum,folds of the peritoneum
+vaginal_wall|vaginal_stump,vagina,
+larynx_hypopharynx,larynx,array of both; the first named
+lacrimal_gland,eye,
+pericardium,heart,
+subdural,brain,"with the meninges, as above"
+fallopian_tube,fallopian_tube,left and right tube
+dome_of_urinary_bladder,urinary_bladder,
+cardia_of_stomach,stomach,
+^limb$,embryo or whole body,"embryonic limb, as hindlimb above"

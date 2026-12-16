@@ -39,7 +39,7 @@ MIDLINE = 52.7
 #: labels of the roll-up that a woman's body cannot show, or that name no single organ
 LISTED = {"intestine unspecified": "intestine, part not given", "organ not assigned": "organ not assigned",
           "embryo or whole body": "embryo or whole body", "prostate": "prostate",
-          "soft tissue": "soft tissue", "testis": "testis"}
+          "soft tissue": "soft tissue", "testis": "testis", "penis": "penis"}
 
 # organ -> the point its leader line ends on, by the block of labels it belongs to
 UPPER_LEFT = {"brain": (47.5, 6), "spinal cord": (52.6, 18), "artery": (50.0, 27.2), "skin": (26.3, 45),
@@ -50,7 +50,7 @@ UPPER_RIGHT = {"lymphoid": (68.2, 41), "heart": (55, 45), "breast": (63, 48), "e
                "peripheral nerve": (80, 58), "stomach": (56.5, 65), "kidney": (60.5, 68),
                "peritoneum": (64.5, 76)}
 LOWER_RIGHT = {"bone marrow": (64, 93), "urethra": (52.7, 94), "adipose": (70, 103)}
-HEAD = {"eye": (56, 13), "oral cavity": (54.6, 20.9), "pharynx": (53.2, 26.6), "larynx": (53.2, 28.4),
+HEAD = {"eye": (56, 13), "inner ear": (57.9, 16.2), "oral cavity": (54.6, 20.9), "pharynx": (53.2, 26.6), "larynx": (53.2, 28.4),
         "thyroid gland": (54.2, 30)}
 PELVIS = {"fallopian tube": (57.5, 87.8), "uterus": (55, 90.5), "placenta": (54.2, 89.2),
           "ovary": (58.6, 90.8), "cervix": (53.3, 94.6), "vagina": (52.9, 96.6)}
@@ -137,6 +137,7 @@ def layers(shapes):
     mouth = _blob([(49.7, 20.7), (51.3, 19.8), (52.2, 19.5), (52.7, 19.75), (53.2, 19.5), (54.1, 19.8),
                    (55.7, 20.7), (54.4, 21.7), (52.7, 22.1), (51.0, 21.7)])
     tonsils = _oval(50.9, 26.5, 0.5, 0.75) + _oval(54.3, 26.5, 0.5, 0.75)
+    ears = _oval(57.9, 16.2, 0.75, 0.75) + _oval(47.5, 16.2, 0.75, 0.75)
     # lymph nodes of the neck, armpits and groin; the other patches would hide organs
     shapes_ln = [_area([path]) for path in organ("0000029")[:6]]
     shapes_ln[2:4] = [s.convex_hull for s in shapes_ln[2:4]]
@@ -180,6 +181,7 @@ def layers(shapes):
         ("oral cavity", mouth, None),
         ("lymphoid", tonsils + nodes[:2], None),
         ("eye", organ("0000970"), None),
+        ("inner ear", ears, None),
         ("brain", organ("0000955"), None)]
     pelvis = [
         ("ovary", ovaries, None),
@@ -337,7 +339,7 @@ def draw(ax, counts, *, fontsize=6.0):
     XL, XR = 14.5, 100.5
     for anchors, drawn, move, x, toward, low, high in [
             (UPPER_LEFT, "body", None, XL, -1, 3, 66), (LOWER_LEFT, "body", None, XL, -1, 109, 122),
-            (HEAD, "head", in_head, XR, 1, 2.5, 28.5), (UPPER_RIGHT, "body", None, XR, 1, 35, 81),
+            (HEAD, "head", in_head, XR, 1, 1.5, 30.6), (UPPER_RIGHT, "body", None, XR, 1, 36.6, 81),
             (LOWER_RIGHT, "body", None, XR, 1, 108.5, 122), (PELVIS, "pelvis", in_pelvis, XR + 1.5, 1, 131, 163)]:
         points = _on_organ(anchors, art[drawn], art["skin"])
         if move is not None:
