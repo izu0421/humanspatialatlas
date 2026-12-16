@@ -93,7 +93,11 @@ def _apply_hd_segmentation(df: pd.DataFrame) -> pd.DataFrame:
 def load_manifest():
     """The sample manifest, and the part of it that is the atlas (with segmented Visium HD counted as cells)."""
     man = pd.read_csv(HSA / "runs/sample_manifest.csv", low_memory=False)
-    atlas = _apply_hd_segmentation(man[atlas_mask(man)])
+    atlas = _apply_hd_segmentation(man[atlas_mask(man)]).copy()
+    from hsa import dedupe          # importable once atlas_mask has run
+    rep = dedupe.repeated_units()   # merged files that repeat other sections only in part
+    key = atlas[["source", "accession", "sample_id"]].astype(str)
+    atlas["n_cells"] -= [rep.get(t, 0) for t in map(tuple, key.values)]
     return man, atlas
 
 
@@ -137,13 +141,15 @@ def stage_outputs(man: pd.DataFrame, atlas: pd.DataFrame) -> dict:
     review = pd.read_csv(HSA / "runs/review_samples.csv", usecols=["n_errors"])
     labelled = pd.read_csv(HSA / "runs/celltype_counts.csv", usecols=["path", "cell_type"])
     tissue = atlas.tissue.astype(str)
+    held = {Path(str(p)).name for c in ("h5ad_path", "hd_cells_path") for p in atlas[c].dropna()}
+    labelled_held = {Path(p).name for p in labelled.path.unique()} & held
     return {
         "search lanes": len(glob.glob(str(HSA / "runs/scout_*.jsonl"))),
         "files retrieved": int(_query("select count(*) n from files where dl_status = 'done'").n[0]),
         "source formats": int(atlas.loader.nunique()),
         "samples materialised": int(man.h5ad_path.notna().sum()),
         "tissue terms": int(tissue[~tissue.isin(["unknown", "nan", ""])].nunique()),
-        "samples labelled": int(labelled.path.nunique()),
+        "samples labelled": len(labelled_held),
         "cell types": int(labelled.cell_type.nunique()),
         "files reviewed": int(len(review)),
         "files with errors": int((review.n_errors > 0).sum()),

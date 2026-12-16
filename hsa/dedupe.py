@@ -157,6 +157,31 @@ def series_aggregates(manifest_csv: str | None = None, out_csv: str | None = Non
     return d
 
 
+# Rule 4: one physical section under several names. The rules above need the same matrix, the
+# same sample id or the same shape. They miss one Visium HD slide stored at 2, 8 and 16 um, a
+# merged file beside the sections it was made from, a portal's whole slide beside the tissue-only
+# copy in GEO, and one slide run with two panels or on two sequencers. These were found on
+# 2026-12-16 by comparing genes detected barcode by barcode (or cell id by cell id) between all
+# sections and confirmed on the non-zero entries of matched against shuffled spots. The list is
+# kept here, with the copy that is counted and the evidence for each row, because it took a
+# comparison of every section with every other and is not something to recompute on import.
+# `drop`: the whole row is a repeat. `part`: a merged file of which n_repeat units are repeats and
+# the rest is held nowhere else, so the row stays and only those units are not counted.
+SAME_SECTION = Path(__file__).with_name("same_section.csv")
+
+
+def same_section(action: str | None = None) -> pd.DataFrame:
+    """Rule 4 as a table; `action` is "drop", "part" or None for both."""
+    d = pd.read_csv(SAME_SECTION, dtype={"source": str, "accession": str, "sample_id": str})
+    return d if action is None else d[d.action.eq(action)]
+
+
+def repeated_units() -> dict[tuple[str, str, str], int]:
+    """Units not to count in a merged file that repeats other sections only in part."""
+    return {(r.source, r.accession, r.sample_id): int(r.n_repeat)
+            for r in same_section("part").itertuples(index=False)}
+
+
 def redundant_keys(csv: str | None = None, agg_csv: str | None = None) -> set[tuple[str, str, str]]:
     """(source, accession, sample_id) of every copy that should not be counted."""
     from pathlib import Path
@@ -171,6 +196,8 @@ def redundant_keys(csv: str | None = None, agg_csv: str | None = None) -> set[tu
             continue
         out |= {(str(r.source), str(r.accession), str(r.sample_id))
                 for r in d.itertuples(index=False)}
+    out |= {(r.source, r.accession, r.sample_id)
+            for r in same_section("drop").itertuples(index=False)}
     return out
 
 

@@ -159,6 +159,10 @@ def headline():
         k = list(zip(hum.source.astype(str), hum.accession.astype(str), hum.sample_id.astype(str)))
         hum = hum[[x in on_disk for x in k]]
     ok = hum[hum.status.eq("ok") & hum.n_cells.notna()].copy()
+    # a merged file that repeats other sections in part counts only for the rest (dedupe rule 4)
+    rep = dedupe.repeated_units()
+    ok["n_cells"] -= [rep.get(x, 0) for x in zip(ok.source.astype(str), ok.accession.astype(str),
+                                                 ok.sample_id.astype(str))]
     # Cell or spot is a property of the OBJECT, not of the platform. The manifest's unit column
     # knows that a Space Ranger "segmented_cells" object is Visium HD by platform and cells by
     # unit; the technology name does not, and going by the name filed 11 such objects (4.57M
@@ -260,11 +264,21 @@ def organ_totals(ok):
     if not f.exists():
         return {}
     om = pd.read_csv(f)
-    c, s = om[om.split.eq("cells")], om[om.split.eq("spots")]
+    tot = om.groupby("split")[["n_obs", "n_sections"]].sum()
     n_organ = int(om.n_sections.sum())
     xeno = int(ok.species.eq("human_in_mouse_xenograft").sum())
-    return {"organ_cells": int(c.n_obs.sum()), "organ_cell_sections": int(c.n_sections.sum()),
-            "organ_spots": int(s.n_obs.sum()), "organ_spot_sections": int(s.n_sections.sum()),
+    # The files of 2026-12-14 were written before the repeats of dedupe rule 4 were known and
+    # still hold them. They hold more sections than the atlas counts until they are rebuilt, and
+    # that is the test for whether the repeats are still to be taken off here.
+    if n_organ + xeno > len(ok):
+        from . import dedupe
+        for r in dedupe.same_section().dropna(subset=["organ_file"]).itertuples(index=False):
+            tot.loc[r.organ_file, "n_obs"] -= r.n_repeat
+            tot.loc[r.organ_file, "n_sections"] -= r.action == "drop"
+        n_organ = int(tot.n_sections.sum())
+    c, s = tot.loc["cells"], tot.loc["spots"]
+    return {"organ_cells": int(c.n_obs), "organ_cell_sections": int(c.n_sections),
+            "organ_spots": int(s.n_obs), "organ_spot_sections": int(s.n_sections),
             "organ_sections": n_organ, "organ_files": int(len(om)),
             "xenograft_sections": xeno,
             "other_non_organ_sections": int(len(ok)) - n_organ - xeno}
