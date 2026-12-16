@@ -42,7 +42,7 @@ FIGDIR = MANUSCRIPT / "figures"
 # into the notebooks, so edit a title here and run that script.
 FIGURES = [
     ('fig1_atlas', 'FIG1', 'Figure 1',
-     'An agent pipeline assembles 327.7 million cells and 123.1 million spots from '
+     'An agent pipeline assembles 333.3 million cells and 124.4 million spots from '
      '8,439 human spatial transcriptomics sections into the Human Spatial Atlas'),
     ('fig2_ligand_receptor', 'FIG2', 'Figure 2',
      'Prediction of ligand receptor interactions across the HSA'),
