@@ -134,6 +134,9 @@ def build() -> pd.DataFrame:
         ~m.technology_resolved.astype(str).isin(
             ["Visium", "Visium HD", "Slide-seq", "Stereo-seq", "DBiT-seq", "GeoMx", "ST (legacy)"]),
         "spot/bin")
+    # files whose own ids contradict the platform on record
+    from . import platform_fix
+    m = platform_fix.apply(m)
     cols = [c for c in CORE if c in m.columns] + [c for c in m.columns if c not in CORE]
     m = m[cols]
     MANIFEST.parent.mkdir(exist_ok=True, parents=True)

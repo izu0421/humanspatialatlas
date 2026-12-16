@@ -124,6 +124,9 @@ def headline():
         m = m.merge(res[key + ["resolved"]], on=key, how="left")
         m["technology"] = m.resolved.where(m.resolved.notna() & ~m.resolved.eq("unknown"),
                                            m.technology)
+    # files whose own ids contradict the platform on record; see hsa/platform_fix.py
+    from . import platform_fix
+    m = platform_fix.apply(m, platform="technology", unit=None)
     hum = m[m.species.isin(["homo_sapiens", "human_in_mouse_xenograft"])]
     # Drop sections that reached us twice. Zenodo mints a record id per version and authors mirror
     # GEO series elsewhere, so 92 rows are byte-identical copies of another row -- 29.2M units that
@@ -172,6 +175,8 @@ def headline():
     unit_of = {}
     if mfp.exists() and "unit" in mm.columns:
         unit_of = dict(zip(map(tuple, mm[kk].values), mm.unit))
+        unit_of.update({(r.source, r.accession, r.sample_id): r.unit
+                        for r in platform_fix.table().itertuples(index=False)})
     k_ok = list(zip(ok.source.astype(str), ok.accession.astype(str), ok.sample_id.astype(str)))
     man_unit = pd.Series([unit_of.get(x) for x in k_ok], index=ok.index, dtype=object)
     is_spot = man_unit.eq("spot/bin").where(man_unit.notna(), tech_spot).astype(bool)
@@ -275,6 +280,12 @@ def organ_totals(ok):
         for r in dedupe.same_section().dropna(subset=["organ_file"]).itertuples(index=False):
             tot.loc[r.organ_file, "n_obs"] -= r.n_repeat
             tot.loc[r.organ_file, "n_sections"] -= r.action == "drop"
+        from . import platform_fix          # cells filed under spots, until the rebuild
+        for r in platform_fix.table().dropna(subset=["organ_file"]).itertuples(index=False):
+            now = "cells" if r.unit == "cell" else "spots"
+            if now != r.organ_file:
+                tot.loc[[r.organ_file, now], "n_obs"] += [-r.n, r.n]
+                tot.loc[[r.organ_file, now], "n_sections"] += [-1, 1]
         n_organ = int(tot.n_sections.sum())
     c, s = tot.loc["cells"], tot.loc["spots"]
     return {"organ_cells": int(c.n_obs), "organ_cell_sections": int(c.n_sections),

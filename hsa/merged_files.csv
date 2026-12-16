@@ -1,0 +1,48 @@
+source,accession,sample_id,n,n_sections_at_least,evidence
+ArrayExpress,E-MTAB-12530,E-MTAB-12530,6598,4,4 sample tags in the spot names; one barcode occurs up to 4 times
+GEO,GSE171351,GSE171351_combined,4086,4,4 sample tags in the spot names; one barcode occurs up to 4 times
+GEO,GSE206391,GSE206391_series,59319,44,43 sample tags in the spot names; one barcode occurs up to 44 times
+GEO,GSE233208,GSE233208_Human_visium,115451,39,39 sample tags in the spot names; one barcode occurs up to 39 times
+GEO,GSE252265,GSE252265,11938,8,8 sample tags in the spot names; one barcode occurs up to 8 times
+GEO,GSE280570,GSE280570_all,14324,4,4 sample tags in the spot names; one barcode occurs up to 4 times
+GEO,GSE280634,GSE280634_all_8_samples,694624,8,the deposit: treatment-naive primary PDAC; combined h5ad of 8 cases
+GEO,GSE293464,GSE293464,40602,,"the deposit: human retinal organoid (stem cell-derived); RA dosage modulation; Stereo-seq, timepoints 16wk and 26wk of differentiation"
+GEO,GSE299708,GSE299708,1717,8,8 sample tags in the spot names; one barcode occurs up to 8 times
+GEO,GSE308624,GSE308624,200182,71,the deposit: series-level record covering 71 gastric cancer samples; CosMx SMI
+GEO,GSE325587,GSE325587,383104,,"the deposit: series-level combined processed data, all patients incl. controls"
+GEO,GSE334710,GSE334710_combined,2689,4,4 sample tags in the spot names; one barcode occurs up to 4 times
+GEO,GSE345643,GSE345643,625305,,"the deposit: series-level record; non-failing, pressure-loaded and failing RV groups"
+Mendeley Data,mendeley:8p7k6htgfm,depots_STx,61560,36,36 sample tags in the spot names; one barcode occurs up to 28 times
+Mendeley Data,mendeley:c2yfd5pnj6,merscope,1457779,,"the deposit: MERSCOPE Seurat object, possibly merged multiple samples across fetal, neonatal and pediatric stages; colon and ileum"
+Mendeley Data,mendeley:wp44mgf8nb,mendeley:wp44mgf8nb,59373,24,24 sample tags in the spot names; one barcode occurs up to 24 times
+SEA-AD / AWS Open Data,sea-ad-spatial-transcriptomics/middle-temporal-gyrus,SEAAD_MTG_MERFISH_combined,1887729,,the deposit: combined h5ad across all SEA-AD donors; per-donor split via obs columns; MERFISH 140 genes
+SEA-AD / Allen Institute (AWS Open Data),sea-ad-spatial-transcriptomics/caudate_nucleus,CaH_Xenium_combined,1541477,10,the deposit: combined h5ad across 10 donors; Xenium
+SEA-AD / Allen Institute (AWS Open Data),sea-ad-spatial-transcriptomics/hippocampus,1444211893_HPF_mapped,132120,,the deposit: SEA-AD combined MERFISH h5ad; hippocampal formation (HPF)
+Zenodo,zenodo:10012933,adata_vis_human_spatial_paper,57787,11,11 sample tags in the spot names; one barcode occurs up to 7 times
+Zenodo,zenodo:10126687,DG_lifespan/submission,75209,17,17 sample tags in the spot names; one barcode occurs up to 17 times
+Zenodo,zenodo:10634153,healthy_merfish,90408,,the deposit: MERFISH healthy liver merged object
+Zenodo,zenodo:11124987,zenodo:11124987,525978,,"the deposit: Deposit bundles several Xenium datasets (breast, brain, Alzheimer's, GBM, lung, lung cancer, spinal cord); not a single sample"
+Zenodo,zenodo:13625631,anndata_all,58815,20,20 sample tags in the spot names; one barcode occurs up to 20 times
+Zenodo,zenodo:13898941,Visium_Slides_Novo_Atherosclerosis,16593,12,12 sample tags in the spot names; one barcode occurs up to 10 times
+Zenodo,zenodo:14330690,CosMx_BCC_Yerly_2024,232802,2,"the deposit: 4 patients on 2 slides; patients A,B nodular-ulcerated mixed-morphology BCC; patients C,D baseline biopsy, 1 week wounded site, 1 week distant unwounded site"
+Zenodo,zenodo:15069144,spatial_transcriptomics_zenodo,4220,11,11 sample tags in the spot names; one barcode occurs up to 6 times
+Zenodo,zenodo:15304114,mapped_spatial_all_with_niche,1103398,,the deposit: combined multi-sample intermediate h5ad with niche annotation
+Zenodo,zenodo:15392698,Visium-ST,104418,22,22 sample tags in the spot names; one barcode occurs up to 19 times
+Zenodo,zenodo:15777497,x-subset-50k-all-umap-annotated,1430653,,the deposit: part of it is held as separate sections
+Zenodo,zenodo:16795568,merfish,1201886,,the deposit describes it as many samples from 15 anatomic sites
+Zenodo,zenodo:16795568,visium,51692,79,79 sample tags in the spot names; one barcode occurs up to 60 times
+Zenodo,zenodo:17520216,Panel1,120164,,the deposit: Xenium panel 1 (cell-defining); pooled multiple patient samples; consecutive FFPE sections
+Zenodo,zenodo:17520216,Panel2,99350,,the deposit: Xenium panel 2 (disease-associated); pooled multiple patient samples; consecutive FFPE sections
+Zenodo,zenodo:17611372,KS_atlas_raw,6502193,256,"the deposit: combined raw h5ad covering 256 samples: patch, plaque and nodular lesions plus normal controls; Xenium"
+Zenodo,zenodo:17638057,FDZS4_ST,17902,9,"the deposit: peritumoral niches; adjuvant therapy; h5ad pools 9 patients (FDZS4-P001..P009), Bin100 spots"
+Zenodo,zenodo:17668642,human_kidney_xenium_processed,199027,,the deposit: Single processed Xenium h5ad covering multiple samples; glomerular and tubulointerstitial disorders plus controls
+Zenodo,zenodo:17781897,UC_xenium5k,871334,2,the deposit: two slides from one patient: inflamed and less inflamed tissue; Xenium 5K
+Zenodo,zenodo:18225353,ICI_niche_merge,22690,,"the deposit: niche object, likely a derived subset of the merged 8-patient data (ICI-AIN and ICI-ATN); Xenium Prime 5K"
+Zenodo,zenodo:19490633,Seurat.spatial,19529,4,4 sample tags in the spot names; one barcode occurs up to 4 times
+Zenodo,zenodo:19599841,foregut168,159774,2,the deposit: holds foregut_1 and a second section
+Zenodo,zenodo:19868428,atlas,4337862,,the deposit: combined CosMx 1k and Xenium 5k atlas; per-sample split pending from obs and Diagnosis.xlsx
+Zenodo,zenodo:8037425,MS_xenium_all,660801,,"the deposit: aggregate of all human Xenium samples (active, inactive lesions and controls)"
+figshare,figshare:22436074,figshare_22436074,36343,13,13 sample tags in the spot names; one barcode occurs up to 13 times
+figshare,figshare:25976224,cosmx_human_nsclc,765771,8,the deposit: single h5ad containing 8 sections from 5 patients; CellCharter niche clusters
+figshare,figshare:25983526,merscope_human_lung_cancer,1144781,2,the deposit: single h5ad with 2 sections from 2 patients; CellCharter niches; MERSCOPE
+figshare,figshare:28394915,xenium_dat,2503662,,the deposit: Xenium lymph node core biopsies pooled in a single h5ad; may contain multiple cores/donors

@@ -42,8 +42,8 @@ FIGDIR = MANUSCRIPT / "figures"
 # into the notebooks, so edit a title here and run that script.
 FIGURES = [
     ('fig1_atlas', 'FIG1', 'Figure 1',
-     'An agent pipeline assembles 328.6 million cells and 95.5 million spots from '
-     '8,239 human spatial transcriptomics sections into the Human Spatial Atlas'),
+     'An agent pipeline assembles 323.1 million cells and 76.8 million spots from '
+     '8,155 human spatial transcriptomics sections into the Human Spatial Atlas'),
     ('fig2_ligand_receptor', 'FIG2', 'Figure 2',
      'Prediction of ligand receptor interactions across the HSA'),
     # Figures 3, 4 and 5 were merged: the main figure keeps the agent, the screen
@@ -109,10 +109,8 @@ FIGURES = [
     ('suppl7_hit_controls', 'SUPPL7', 'Supplementary Figure 7',
      "The controls the orphan screen's hits had to pass"),
     ('suppl8_atlas_composition', 'SUPPL8', 'Supplementary Figure 8',
-     'Four fifths of the samples come from GEO and Zenodo, Visium HD and Xenium '
-     'contribute the most measured units, counts per measured unit fall year on '
-     'year as the platform mix shifts, and the material is concentrated in a few '
-     'tissues'),
+     'GEO and Zenodo hold over four fifths of the sections, Xenium holds 58% of '
+     'the cells and spots, and the brain is the most sampled organ'),
     ('suppl9_celltype_distance', 'SUPPL9', 'Supplementary Figure 9',
      'Cell-type context governs per-section nearest-partner distance for hallmark '
      'ligand–receptor pairs'),

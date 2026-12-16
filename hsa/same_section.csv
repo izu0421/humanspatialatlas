@@ -204,3 +204,90 @@ Zenodo,zenodo:15777497,x-subset-50k-all-umap-annotated,part,46564,cells,zenodo:1
 Zenodo,zenodo:16795568,visium,part,90823,spots,E-MTAB-13084; GSE144239; GSE173651; GSE197023; GSE225475; mendeley:f97r9vhpst,"merged file, part of it is also held as separate sections"
 Zenodo,zenodo:19599841,foregut168,part,113758,cells,zenodo:19599841,"merged file, part of it is also held as separate sections"
 figshare,figshare:22436074,figshare_22436074,part,1211,spots,mendeley:xb2w7xvs2b,"merged file, part of it is also held as separate sections"
+GEO,GSE313918,GSE313918,drop,1034910,spots,GSE313918 | its 246 single-section files,"merged file: 246 sections and 1,034,910 spots, as many as the single files hold together"
+figshare,figshare:32029830,Xenium_IDC_cell,drop,573091,spots,10xgenomics.com/datasets/xenium-ffpe-human-breast-with-custom-add-on-panel-1-standard | Xenium_V1_FFPE_Human_Breast_IDC_With_Addon_1,"same cell numbers, positions within 0.15 um"
+figshare,figshare:32029830,Xenium_IDC_hex_bin,drop,30606,spots,10xgenomics.com/datasets/xenium-ffpe-human-breast-with-custom-add-on-panel-1-standard | Xenium_V1_FFPE_Human_Breast_IDC_With_Addon_1,the same section binned into hexagons
+Zenodo,zenodo:18281215,COLON-CANCER_Xenium/COLON-CANCER_Xenium,drop,3997,spots,10xgenomics.com/products/visium-hd-spatial-gene-expression/dataset-human-crc | P5,the Xenium section binned to a Visium grid; the deposit calls it a derivative of the 10x data
+Zenodo,zenodo:18377524,CRC_VisiumHD,drop,1188607,spots,GSE280315 | five patients,merged file: each part matches its own patient gene by gene (r 0.994-0.9997) and in its map
+Zenodo,zenodo:20202632,Visium_HD_Human_Pancreas,drop,8245850,spots,10xgenomics.com/datasets/visium-hd-cytassist-gene-expression-libraries-human-pancreas | Visium_HD_Human_Pancreas/square_002um,the same slide at 2 um bins; same totals gene by gene (r 0.99995)
+10x Datasets,10xgenomics.com/datasets/visium-hd-cytassist-gene-expression-libraries-human-pancreas-4,Visium_HD_Human_Pancreas/square_008um,drop,421485,spots,10xgenomics.com/datasets/visium-hd-cytassist-gene-expression-libraries-human-pancreas | Visium_HD_Human_Pancreas/square_002um,the same slide at 8 um bins
+GEO,GSE280315,GSM8594568,drop,545913,spots,10xgenomics.com/datasets/visium-hd-cytassist-gene-expression-libraries-of-human-crc | Visium_HD_Human_Colon_Cancer/square_002um,the same slide at 8 um bins; same totals gene by gene (r 0.998)
+Zenodo,zenodo:18943069,seurat_object,drop,645240,cells,brukerspatialbiology.com/products/cosmx-spatial-molecular-imager/ffpe-dataset/cosmx-human-whole-transcriptome-breast-dataset | breast_discovery,"re-export of the vendor section: 645,240 of 645,251 cells, same totals gene by gene (r 0.997)"
+Zenodo,zenodo:15365592,Xenium_data/Xenium_Skin,drop,90252,cells,10xgenomics.com/datasets/xenium-prime-ffpe-human-skin | Xenium_Prime_Human_Skin_FFPE,"same cell numbers at the same positions, after filtering"
+figshare,figshare:32529366,Human_renal_cell_carcinoma/Human_renal_cell_carcinoma,drop,465534,,10xgenomics.com/datasets/xenium-protein-ffpe-human-renal-carcinoma | Xenium_V1_Human_Kidney_FFPE_Protein_updated,"same 465,534 cells at the same positions; protein markers only"
+figshare,figshare:31313983,rcc_rna,drop,395161,cells,10xgenomics.com/datasets/xenium-protein-ffpe-human-renal-carcinoma | Xenium_V1_Human_Kidney_FFPE_Protein_updated,every cell within 1 um of a cell of the vendor section
+figshare,figshare:31313983,rcc_protein,drop,395161,cells,10xgenomics.com/datasets/xenium-protein-ffpe-human-renal-carcinoma | Xenium_V1_Human_Kidney_FFPE_Protein_updated,every cell within 1 um of a cell of the vendor section; protein markers only
+Zenodo,zenodo:15397074,GBM024D,drop,458586,cells,GSE316917 | GSM9462339,"same cells at the same positions, after filtering"
+Zenodo,zenodo:17872292,processed-data/dcs05,drop,300091,cells,GSE317379 | GSM9471154 and GSM9471155,merged file: both sections at the same positions
+Zenodo,zenodo:17088021,VisiumHD_full,drop,62555,spots,GSE308929 | GSM9256396 and GSM9256395,"merged file: every bin of parts D1 and D2 is a bin of those sections, at the same depth"
+Zenodo,zenodo:19153414,CosMx_sHLC/CosMx,drop,87589,spots,,simulated CosMx by the description of the deposit
+figshare,figshare:30418285,zstep10_0,drop,7787,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_1,drop,6931,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_2,drop,6812,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_3,drop,6719,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_4,drop,6739,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_5,drop,6650,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_6,drop,6837,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_7,drop,7205,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_8,drop,7181,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_9,drop,7555,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_10,drop,7161,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_11,drop,7301,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_12,drop,7318,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_13,drop,7122,spots,,"slice interpolated between measured sections, 25 protein markers"
+figshare,figshare:30418285,zstep10_14,drop,7388,spots,,"slice interpolated between measured sections, 25 protein markers"
+Zenodo,zenodo:17611372,KS_atlas_preprocessed,drop,5830817,cells,zenodo:17611372 | KS_atlas_raw,"the same cells after filtering, each section moved to its own origin; 98% of steps between neighbouring cells recur"
+GEO,GSE251926,GSE251926,drop,1097769,cells,GSE251926 | its 19 single-section files,"merged file of the 19 lymph node sections, after filtering; same positions"
+Zenodo,zenodo:22764702,zenodo:22764702/processed_data,drop,899865,cells,zenodo:16785315 and zenodo:22764702 | nine single-section files,merged file: every cell is in one of the nine sections
+Bruker/NanoString,brukerspatialbiology.com/products/cosmx-spatial-molecular-imager/ffpe-dataset/cosmx-human-multiomic-breast-dataset,multiomic_breast/Flatfiles_Protein,drop,153839,,brukerspatialbiology.com/products/cosmx-spatial-molecular-imager/ffpe-dataset/cosmx-human-multiomic-breast-dataset | multiomic_breast/Flatfiles_RNA,protein panel of the same cells as the RNA file
+Zenodo,zenodo:19450419,ACP/ACP,drop,79628,cells,zenodo:19450419 | ACP,the same sample in a second file (r 0.995 gene by gene) whose positions are not usable
+Zenodo,zenodo:19450419,AAN4/AAN4,drop,65029,cells,zenodo:19450419 | AAN4,the same sample in a second file (r 0.94 gene by gene) whose positions are not usable
+GEO,GSE263617,GSM8195498,drop,3484,spots,GSE263617 | GSM8195494,protein counts of the same spots as the RNA file
+GEO,GSE263617,GSM8195499,drop,4337,spots,GSE263617 | GSM8195495,protein counts of the same spots as the RNA file
+GEO,GSE263617,GSM8195500,drop,3359,spots,GSE263617 | GSM8195496,protein counts of the same spots as the RNA file
+GEO,GSE263617,GSM8195501,drop,4519,spots,GSE263617 | GSM8195497,protein counts of the same spots as the RNA file
+Zenodo,zenodo:20160186,Human_Lymph_Node,drop,3484,spots,GSE263617 | GSM8195494,same genes detected spot by spot
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446619,drop,1163,spots,dee75ca4-8348-471e-bbeb-e2143209e3d0 | dee75ca4-8348-471e-bbeb-e2143209e3d0,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10767966,drop,1826,spots,b336b422-91ca-42b2-81a2-5c5a20ceefd7 | b336b422-91ca-42b2-81a2-5c5a20ceefd7,"same spots at the same positions, same genes detected spot by spot"
+Sanger CellGenI portal,spatial-skin-atlas.cellgeni.sanger.ac.uk,bcc_face_forehead2,drop,932,spots,d465e08b-b391-425f-9f15-bd3eff4681f7 | d465e08b-b391-425f-9f15-bd3eff4681f7,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887269,drop,932,spots,d465e08b-b391-425f-9f15-bd3eff4681f7 | d465e08b-b391-425f-9f15-bd3eff4681f7,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10767965,drop,1755,spots,335c6629-0563-4b44-a7fb-d69ba00ddc41 | 335c6629-0563-4b44-a7fb-d69ba00ddc41,"same spots at the same positions, same genes detected spot by spot"
+GEO,GSE242270,GSM7757568,drop,3555,spots,GSE228169 | GSM7115963,same genes detected spot by spot
+HuBMAP,HBM537.GVTL.683,HBM537.GVTL.683,drop,4016,spots,HBM368.HNTH.732 | HBM368.HNTH.732,"filtered version of the same Slide-seq puck: same beads, same positions"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10767967,drop,1632,spots,726afd49-df7b-4b56-967a-0fb79d85ee4b | 726afd49-df7b-4b56-967a-0fb79d85ee4b,"same spots at the same positions, same genes detected spot by spot"
+Sanger CellGenI portal,spatial-skin-atlas.cellgeni.sanger.ac.uk,bcc_face_cheek1,drop,813,spots,43d268e8-1859-4ce7-ba75-e7e4f5a76e1d | 43d268e8-1859-4ce7-ba75-e7e4f5a76e1d,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140270,drop,813,spots,43d268e8-1859-4ce7-ba75-e7e4f5a76e1d | 43d268e8-1859-4ce7-ba75-e7e4f5a76e1d,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887263,drop,2097,spots,6e9e3264-02e1-455a-840b-4fbcee132ae7 | 6e9e3264-02e1-455a-840b-4fbcee132ae7,"same spots at the same positions, same genes detected spot by spot"
+Sanger CellGenI portal,spatial-skin-atlas.cellgeni.sanger.ac.uk,bcc_face_nose3,drop,952,spots,5ed0e8de-27e5-4dd6-b8a9-adb3d86eaf9d | 5ed0e8de-27e5-4dd6-b8a9-adb3d86eaf9d,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887270,drop,952,spots,5ed0e8de-27e5-4dd6-b8a9-adb3d86eaf9d | 5ed0e8de-27e5-4dd6-b8a9-adb3d86eaf9d,"same spots at the same positions, same genes detected spot by spot"
+HuBMAP,HBM242.HNLH.466,HBM242.HNLH.466,drop,8221,spots,HBM462.QLBN.535 | HBM462.QLBN.535,"filtered version of the same Slide-seq puck: same beads, same positions"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140273,drop,1200,spots,4e6e0a5d-28f7-4792-a43b-7c3aa50d0265 | 4e6e0a5d-28f7-4792-a43b-7c3aa50d0265,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140366,drop,1987,spots,8f8821bf-6033-49fd-b638-44e0a18f4bf8 | 8f8821bf-6033-49fd-b638-44e0a18f4bf8,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446623,drop,1310,spots,1f4cc77e-be05-4f1c-ab52-af60e61ef310 | 1f4cc77e-be05-4f1c-ab52-af60e61ef310,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140368,drop,1642,spots,1d7ac406-9c5f-4537-a169-b6e8fab8b6f2 | 1d7ac406-9c5f-4537-a169-b6e8fab8b6f2,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887265,drop,2247,spots,205e9eb0-1ae7-4cdf-abc1-0d7acf5d357f | 205e9eb0-1ae7-4cdf-abc1-0d7acf5d357f,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140369,drop,1383,spots,4754ff7d-dd0a-4eff-b50c-ee9c7d4bd613 | 4754ff7d-dd0a-4eff-b50c-ee9c7d4bd613,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10767968,drop,1958,spots,f0973891-a40d-4a57-841a-8c5facd3a546 | f0973891-a40d-4a57-841a-8c5facd3a546,"same spots at the same positions, same genes detected spot by spot"
+HuBMAP,HBM766.NZWP.682,HBM766.NZWP.682,drop,6484,spots,HBM634.QQWF.789 | HBM634.QQWF.789,"filtered version of the same Slide-seq puck: same beads, same positions"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887266,drop,1344,spots,9acc2ac1-6acf-4ad3-a8c1-8bffff235e16 | 9acc2ac1-6acf-4ad3-a8c1-8bffff235e16,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446620,drop,2036,spots,663747ff-d8e4-4f5f-a5ed-a63c4332cb05 | 663747ff-d8e4-4f5f-a5ed-a63c4332cb05,"same spots at the same positions, same genes detected spot by spot"
+Zenodo,zenodo:14998323,HTAPP-895-SMP-7359,drop,6210,spots,aa6f371d-dacd-47e7-a774-e2f4495604a2 | aa6f371d-dacd-47e7-a774-e2f4495604a2,same beads at the same positions
+Zenodo,zenodo:10658096,HTAPP-895-SMP-7359,drop,5220,spots,aa6f371d-dacd-47e7-a774-e2f4495604a2 | aa6f371d-dacd-47e7-a774-e2f4495604a2,same beads at the same positions
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140271,drop,1043,spots,ef9a2058-513b-44f7-9057-06c0df86f2a3 | ef9a2058-513b-44f7-9057-06c0df86f2a3,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446621,drop,2418,spots,32eb45ed-d970-4f34-8ad1-7a88e8ee6ce1 | 32eb45ed-d970-4f34-8ad1-7a88e8ee6ce1,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446615,drop,1547,spots,1d3c1bab-7b56-4373-9def-200da734a755 | 1d3c1bab-7b56-4373-9def-200da734a755,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140367,drop,963,spots,838d7116-78d2-4336-985d-e8fd1f3fa9d4 | 838d7116-78d2-4336-985d-e8fd1f3fa9d4,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887264,drop,2546,spots,a7059a06-16ff-462f-a3ec-938054a81479 | a7059a06-16ff-462f-a3ec-938054a81479,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446617,drop,1552,spots,1b11283c-1b3a-4fa6-bf87-bc12c550a019 | 1b11283c-1b3a-4fa6-bf87-bc12c550a019,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887267,drop,1334,spots,6ee287a4-5339-47c6-87d7-115101fca4e1 | 6ee287a4-5339-47c6-87d7-115101fca4e1,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12887268,drop,1148,spots,18d0fe01-3682-4b5d-aa39-2ca937424c83 | 18d0fe01-3682-4b5d-aa39-2ca937424c83,"same spots at the same positions, same genes detected spot by spot"
+HuBMAP,HBM465.RKKK.264,HBM465.RKKK.264,drop,5596,spots,HBM634.JHVB.286 | HBM634.JHVB.286,"filtered version of the same Slide-seq puck: same beads, same positions"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446616,drop,1494,spots,dce10ba0-1548-4f2f-9959-77d1090bf196 | dce10ba0-1548-4f2f-9959-77d1090bf196,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp12140272,drop,1870,spots,d7d70622-5dd8-4eae-8a6c-5036e78c48d1 | d7d70622-5dd8-4eae-8a6c-5036e78c48d1,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446614,drop,927,spots,c68e6ac8-c4d8-4869-ba08-9d157e4c06f8 | c68e6ac8-c4d8-4869-ba08-9d157e4c06f8,"same spots at the same positions, same genes detected spot by spot"
+HuBMAP,HBM525.LRPL.332,HBM525.LRPL.332,drop,5300,spots,HBM835.DNQC.492 | HBM835.DNQC.492,"filtered version of the same Slide-seq puck: same beads, same positions"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446613,drop,986,spots,0456ae85-6f27-4e36-8c62-4c97370baa68 | 0456ae85-6f27-4e36-8c62-4c97370baa68,"same spots at the same positions, same genes detected spot by spot"
+ArrayExpress,E-MTAB-13084,WSSKNKCLsp10446618,drop,1577,spots,da22c90e-3db0-449a-b926-94410031b1d1 | da22c90e-3db0-449a-b926-94410031b1d1,"same spots at the same positions, same genes detected spot by spot"
+Zenodo,zenodo:15304114,mapped_spatial_all_with_niche,part,846888,cells,zenodo:11534380; zenodo:11609972; zenodo:11612060; zenodo:15393964; zenodo:15395904; zenodo:15396669,"merged file, part of it is also held as separate sections"
+Mendeley Data,mendeley:c2yfd5pnj6,merscope,part,57575,cells,zenodo:19450419,"merged file, part of it is also held as separate sections"
+Zenodo,zenodo:8037425,MS_xenium_all,part,103790,cells,zenodo:11120922,"merged file, part of it is also held as separate sections"

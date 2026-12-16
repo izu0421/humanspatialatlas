@@ -1,22 +1,23 @@
-"""Figure 1b: what the atlas is made of, as a flow from archive to platform to organ.
+"""Flow panels of what the atlas is made of: Figure 1b and Supplementary Figure 8e.
 
-This replaces the lollipop of measured units per tissue. That panel answered one question --
-which tissues carry the most units, and how much of each is at cell resolution -- and answered
-it for the top fifteen tissues only. The flow answers the same question and two more on the same
-ink: which archive the material came from, which platform measured it, and how big one section
-of each organ actually is. The colour still carries resolution, so nothing the lollipop said is
-lost; its colour bar becomes a two-entry key.
+Both are the same instrument: ribbons from one column of the section table to the next, the last
+column labelled with its cells or spots, and beside each label the spread of section sizes.
 
-Weighting. Ribbons are SECTIONS, and the two numbers on each organ are its sections and its
-measured units. Weighting the ribbons by units instead was tried and is wrong here: a 2 um
-Visium HD bin counts as one unit, so 333 Visium HD sections are 64% of the atlas's 906.7M units,
-and at that weighting ArrayExpress -- the third largest archive, 522 sections -- fell below the
-pooling threshold and disappeared into `other archives`. The unit scale is not lost, it moves to
-where it is readable: the violin puts units per section on a log axis, where Visium HD sits three
-orders of magnitude above Visium, and the leaf labels carry each organ's unit total.
+Figure 1b runs archive -> condition -> platform. Organs are on the body map (Figure 1d), so they
+are not drawn here; the flow adds what the body map cannot show, which is where the sections were
+deposited, what disease they come from and how they were measured. The platform is the last column
+because section size is a property of the platform: a Visium section holds about 3,500 spots and a
+Xenium section about 61,000 cells, while the spread by condition looks the same in every row.
+
+Supplementary Figure 8e runs archive -> platform -> organ and gives the sections of each organ,
+which the body map leaves out.
+
+Weighting. Ribbons are SECTIONS. Weighted by cells or spots, a few hundred Visium HD and imaging
+sections would be most of the height and the archive column would collapse. The totals in cells or
+spots are on the labels of the last column, and the violins show the size of one section.
 
 Every number is read when the figure is drawn, from the same `atlas_counts.load_manifest()` the
-other panels read, so this panel cannot disagree with them about what the atlas is.
+other panels read, so a panel cannot disagree with them about what the atlas is.
 """
 from __future__ import annotations
 
@@ -62,6 +63,24 @@ UNIT_COLOUR = {"cell resolution": RED, "spot / bin": BLUE}
 MIN_SHARE = 0.004
 MIN_SHARE_ORGAN = 0.01
 POOL_ARCHIVE, POOL_PLATFORM, POOL_ORGAN = "other archives", "other platforms", "other organs"
+
+# Condition of the tissue, from the catalogue's three disease levels. The top level files many
+# tumours by organ system (melanoma under `other_disease`, lymphoma under
+# `immune_system_disorder`, meningioma under `nervous_system_disorder`), 431 sections when this
+# was written, so a tumour named at any level goes to one class. Benign tumours are included,
+# which is why the class is called tumour and not cancer.
+TUMOUR = (r"cancer|carcinom|neoplas|tumou?r|lymphoma|leuk[ae]*mia|myeloma|sarcoma|melanoma|glio|"
+          r"blastoma|metasta|adenoma|meningioma|ependym|myelodysplastic|astrocytoma|mesothelioma|"
+          r"seminoma|myoepithelioma|angiomyolipoma|rhabdomyoma|lymphangioleiomyomatosis")
+NOT_TUMOUR = {"pseudolymphoma"}
+CONDITION = {"cancer": "tumour", "benign_neoplasm": "tumour", "healthy": "healthy",
+             "unknown": "not stated", "nervous_system_disorder": "nervous system",
+             "digestive_system_disorder": "digestive", "cardiovascular_disorder": "cardiovascular",
+             "immune_system_disorder": "immune", "sjogren_syndrome_immune_system_disorder": "immune",
+             "infectious_disease": "infection", "respiratory_system_disorder": "respiratory",
+             "urinary_system_disorder": "kidney", "integumentary_system_disorder": "skin"}
+POOL_CONDITION, NOT_STATED = "other disease", "not stated"
+MIN_SHARE_CONDITION = 0.011
 # Sections that none of the four passes below could place in an organ: tissue arrays and cell
 # pellets, which hold many organs or none, and tumours whose deposit does not say where the
 # biopsy was taken. "not rolled up" named the MECHANISM, which only means anything to someone
@@ -144,45 +163,68 @@ def pool(labels: pd.Series, weight: pd.Series, name: str, what: str,
     return labels.where(~labels.isin(small), name)
 
 
-def frames(min_share_organ: float = MIN_SHARE_ORGAN) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    """(one row per path, one row per section, the numbers the legend quotes)."""
+def condition_of(atlas: pd.DataFrame) -> pd.Series:
+    names = atlas[["disease_level1", "disease_level2", "disease_level3"]].astype(str)
+    tumour = pd.Series(False, index=atlas.index)
+    for c in names:
+        tumour |= names[c].str.contains(TUMOUR)
+    tumour &= ~names.disease_level3.isin(NOT_TUMOUR)
+    out = names.disease_level1.map(CONDITION).fillna(POOL_CONDITION)
+    moved = tumour & out.ne("tumour")
+    print(f"condition: {int(tumour.sum()):,} tumour sections, {int(moved.sum())} of them filed "
+          "under another class in the catalogue")
+    return out.mask(tumour, "tumour")
+
+
+def frames(min_share_organ: float = MIN_SHARE_ORGAN) -> pd.DataFrame:
+    """One row per section, with the columns the two panels flow through."""
     _, atlas = atlas_counts.load_manifest()
     at = atlas.copy()
+    from hsa import platform_fix
+    at["merged"] = platform_fix.is_merged(at)
     at["units"] = at.n_cells.astype(float)
-    at["resolution"] = np.where(at.unit.eq("cell"),
-                                "cell resolution", "spot / bin")
-    at["organ"] = organ_of(at).str.replace("_", " ", regex=False)
+    at["resolution"] = np.where(at.unit.eq("cell"), "cell resolution", "spot / bin")
     ones = pd.Series(1.0, index=at.index)
+    at["organ"] = pool(organ_of(at).str.replace("_", " ", regex=False), ones, POOL_ORGAN,
+                       "organs", min_share_organ)
     at["archive"] = pool(at.source.astype(str), ones, POOL_ARCHIVE, "archives")
     at["platform"] = pool(at.technology_resolved.astype(str), ones, POOL_PLATFORM, "platforms")
-    at["organ"] = pool(at.organ, ones, POOL_ORGAN, "organs", min_share_organ)
-
-    # `cells` is the toolkit's name for the ribbon weight; here one section weighs one
-    paths = (at.groupby(["archive", "platform", "organ", "resolution"], observed=True)
-             .agg(cells=("units", "size"), units=("units", "sum")).reset_index())
-    per_section = at[["organ", "units", "resolution", "donor_id", "technology_resolved"]].copy()
-    facts = {
-        "sections": int(len(at)),
-        "units": float(at.units.sum()),
-        "archives_drawn": int(paths.archive.nunique()),
-        "platforms_drawn": int(paths.platform.nunique()),
-        "organs_drawn": int(paths.organ.nunique()),
-        "cell_resolution_units": float(at.units[at.resolution.eq("cell resolution")].sum()),
-        "cell_resolution_sections": int(at.resolution.eq("cell resolution").sum()),
-        "units_per_section_median": float(at.units.median()),
-        "units_per_section_min": float(at.units.min()),
-        "units_per_section_max": float(at.units.max()),
-        "donors": int(at.donor_id.nunique()),
-    }
-    return paths, per_section, facts
+    at["condition"] = pool(condition_of(at), ones, POOL_CONDITION, "conditions", MIN_SHARE_CONDITION)
+    return at
 
 
-def draw(fig, box, paths: pd.DataFrame, per_section: pd.DataFrame, flow_w=0.50, label_w=0.30):
+def facts(at: pd.DataFrame) -> dict:
+    """The numbers the legend quotes."""
+    one = at[~at.merged]
+    hd = at.platform.eq("Visium HD")
+    out = {"sections": len(at), "units": at.units.sum(),
+           "cell resolution sections": int(at.resolution.eq("cell resolution").sum()),
+           "segmented Visium HD sections": int((hd & at.resolution.eq("cell resolution")).sum()),
+           "merged files": int(at.merged.sum()),
+           "units per section: smallest": one.units.min(), "median": one.units.median(),
+           "largest": one.units.max()}
+    for p in ("Visium", "Xenium", "Visium HD"):
+        k = at.platform.eq(p)
+        out[f"{p}: sections, share"] = f"{int(k.sum()):,}, {k.mean():.1%}"
+        out[f"{p}: cells or spots, share"] = (f"{at.units[k].sum():,.0f}, "
+                                              f"{at.units[k].sum() / at.units.sum():.1%}")
+        out[f"{p}: median per section"] = one.units[one.platform.eq(p)].median()
+    for c in ("tumour", "healthy", NOT_STATED):
+        k = at.condition.eq(c)
+        out[f"{c}: sections, share"] = f"{int(k.sum()):,}, {k.mean():.1%}"
+    return out
+
+
+def draw(fig, box, at: pd.DataFrame, columns=("archive", "condition", "platform"),
+         flow_w=0.47, label_w=0.265, leaf_size=5.8, max_row=15.0):
     """Draw the panel into `box` = [left, bottom, width, height] in figure coordinates.
 
-    Three axes side by side sharing one y range: the flow, the leaf labels, the violins. The
-    widths are fractions of the box, so the panel scales with whatever cell it is given.
+    Three axes side by side sharing one y range: the flow, the labels of the last column, the
+    violins. The widths are fractions of the box, so the panel scales with whatever cell it is
+    given. `max_row` is the largest distance between two rows of labels, in points.
     """
+    columns = list(columns)
+    leaf = columns[-1]
     left, bottom, width, height = box
     axes = []
     for frac_x, frac_w in ((0.0, flow_w), (flow_w, label_w), (flow_w + label_w,
@@ -195,48 +237,53 @@ def draw(fig, box, paths: pd.DataFrame, per_section: pd.DataFrame, flow_w=0.50, 
     ax_lab.axis("off")
     ax.set_xlim(-0.02, 2.3)
 
-    # order each column by units, so a reader meets the biggest first and the pooled node last
+    paths = (at.groupby([*columns, "resolution"], observed=True)
+             # `cells` is the toolkit's name for the ribbon weight; here one section weighs one
+             .agg(cells=("units", "size"), units=("units", "sum")).reset_index())
+
+    # each column runs from most to fewest sections, with the pooled nodes last
+    last = [POOL_ARCHIVE, POOL_PLATFORM, POOL_ORGAN, UNMAPPED, POOL_CONDITION, NOT_STATED]
+
     def order(col):
         s = paths.groupby(col).cells.sum().sort_values(ascending=False)
-        tail = [n for n in s.index if n in (POOL_ARCHIVE, POOL_PLATFORM, POOL_ORGAN, UNMAPPED)]
-        return [n for n in s.index if n not in tail] + tail
+        return [n for n in s.index if n not in last] + [n for n in last if n in s.index]
 
-    leaf_units = paths.groupby("organ").units.sum()
+    leaf_units = paths.groupby(leaf).units.sum()
+    row = min(max_row, 0.965 * F.points_per_unit(ax) / max(1, paths[leaf].nunique() - 1))
     nodes, leaves = F.alluvial(
-        ax, paths, ["archive", "platform", "organ"], colour="resolution", colours=UNIT_COLOUR,
-        orders={c: order(c) for c in ("archive", "platform", "organ")},
-        # every platform is labelled, not only the ones thick enough to carry a label: the
-        # column is the panel's middle claim and Visium HD alone is most of its height.
-        label_all=("platform",), label_side={"platform": "left"}, label_size=5.2,
+        ax, paths, columns, colour="resolution", colours=UNIT_COLOUR,
+        orders={c: order(c) for c in columns},
+        # every node of the middle column is labelled, not only the ones thick enough to carry
+        # a label
+        label_all=(columns[1],), label_side={columns[1]: "left"}, label_size=5.4,
         # titles are drawn here, not by the toolkit: it centres each on its node column, and
-        # at this width the organ title then lands on top of the platform one. The organ column
-        # is named over the LABELS, which is where a reader looks for it.
-        titles=None, leaf_ax=ax_lab, leaf_size=5.6,
-        # Only the cell-or-spot total. The section count used to sit here too and again in
-        # the violin's own count column on the far right, the same number twice on every row.
-        # It stays on the right, next to the violin it is the n of, and the rows remain
-        # ordered by it.
+        # at this width the last title then lands on top of the middle one. The last column is
+        # named over the LABELS, which is where a reader looks for it.
+        titles=None, leaf_ax=ax_lab, leaf_size=leaf_size, leaf_sep_points=row,
         leaf_text=lambda r: f"{r.node}  {F.fmt_n(leaf_units.get(r.node, 0))}")
 
-    for x, text, target in ((0.0, "archive", ax), (1.0, "platform", ax)):
-        target.text(x, -0.014, text, ha="left", va="bottom", fontsize=6.2)
+    for x, text in ((0.0, columns[0]), (1.0, columns[1])):
+        ax.text(x, -0.014, text, ha="left", va="bottom", fontsize=6.2)
     # x in axes fractions, y in DATA units: these axes run y from 1.005 at the top to -0.005
     # at the bottom, so an axes-fraction y of -0.014 is below the figure, not above the column.
-    ax_lab.text(0.0, -0.014, "organ  (cells or spots)", ha="left", va="bottom",
-                fontsize=6.2,
+    ax_lab.text(0.0, -0.014, f"{leaf}  (cells or spots)", ha="left", va="bottom", fontsize=6.2,
                 transform=F.blended_transform_factory(ax_lab.transAxes, ax_lab.transData))
 
-    by_leaf = per_section.groupby("organ").units.apply(np.array)
-    # by SECTIONS, not by units. A cell-resolution section carries two to three orders of
-    # magnitude more units than a Visium one, so a units-weighted majority painted skin, heart
-    # and stomach as cell resolution off a handful of Xenium sections among hundreds of Visium.
-    leaf_colour = (per_section.groupby(["organ", "resolution"]).units.size().rename("n")
-                   .reset_index().sort_values("n").groupby("organ").resolution.last())
-    F.violins(ax_vio, leaves.slot,
-              [by_leaf.get(n, np.array([])) for n in leaves.node],
-              ["#9AA0AC" for _ in leaves.node],
-              row_height=0.85 * 7.0 / F.points_per_unit(ax_vio),
-              xlabel="cells or spots per section (log10)", n_label="sections", n_empty="--")
+    # One value per section, so files in which the deposit merged several sections are left out of
+    # the violins. They are in the ribbons, the totals and the counts on the right.
+    sizes = at[~at.merged].groupby(leaf).units.apply(np.array)
+    major = at.groupby([leaf, "resolution"]).size().unstack(fill_value=0).idxmax(axis=1)
+    colours = [UNIT_COLOUR[major[n]] if leaf == "platform" and n != POOL_PLATFORM else "#9AA0AC"
+               for n in leaves.node]
+    F.violins(ax_vio, leaves.slot, [sizes.get(n, np.array([])) for n in leaves.node], colours,
+              row_height=min(0.85 * row, 11.0) / F.points_per_unit(ax_vio),
+              xlabel="cells or spots per section (log10)", n_text=False)
+    n_sections = at.groupby(leaf).size()
+    at_right = F.blended_transform_factory(ax_vio.transAxes, ax_vio.transData)
+    for y, n in zip(leaves.slot, leaves.node):
+        ax_vio.text(1.02, y, f"{n_sections[n]:,}", transform=at_right, ha="left", va="center",
+                    fontsize=5.5, color="#555555")
+    ax_vio.text(1.02, -0.012, "sections", transform=at_right, ha="left", va="bottom", fontsize=6)
     # the last row sits on the axis line, which would cut its violin in half
     for artist in (*ax_vio.collections, *ax_vio.lines):
         artist.set_clip_on(False)
@@ -250,22 +297,22 @@ def legend_handles():
 
 
 def main() -> int:
-    """Render the panel on its own, at the width it would get in Figure 1, to look at it."""
+    """Render both panels on their own, to look at them."""
     figstyle.use_house_style("print")
-    paths, per_section, facts = frames()
-    for k, v in facts.items():
-        print(f"  {k:28s} {v:,.0f}" if isinstance(v, float) else f"  {k:28s} {v:,}")
-    fig = plt.figure(figsize=(figstyle.FULL_WIDTH, 3.3))
-    axes, nodes, leaves = draw(fig, [0.105, 0.145, 0.825, 0.79], paths, per_section)
-    axes["flow"].legend(handles=legend_handles(), loc="lower left",
-                        bbox_to_anchor=(0.0, -0.085), ncol=2, fontsize=6,
-                        handlelength=1.8, borderaxespad=0)
-    out = HERE / "figures" / "fig1b_flow_preview"
-    out.parent.mkdir(exist_ok=True)
-    fig.savefig(out.with_suffix(".png"), dpi=300, facecolor="white")
-    print(f"wrote {out}.png")
-    clipped = figstyle.clipped(fig)
-    print("clipped text:", clipped if clipped else "none")
+    at = frames()
+    for k, v in facts(at).items():
+        print(f"  {k:36s} {v if isinstance(v, str) else format(v, ',.0f')}")
+    for name, columns, size in (("fig1b", ("archive", "condition", "platform"), 2.8),
+                                ("suppl8e", ("archive", "platform", "organ"), 3.3)):
+        fig = plt.figure(figsize=(figstyle.FULL_WIDTH, size))
+        axes, nodes, leaves = draw(fig, [0.105, 0.145, 0.825, 0.79], at, columns)
+        axes["flow"].legend(handles=legend_handles(), loc="lower left",
+                            bbox_to_anchor=(0.0, -0.095), ncol=2, fontsize=6,
+                            handlelength=1.8, borderaxespad=0)
+        out = Path(sys.argv[1] if len(sys.argv) > 1 else HERE / "figures") / f"{name}_preview.png"
+        fig.savefig(out, dpi=300, facecolor="white")
+        clipped = figstyle.clipped(fig)
+        print(f"wrote {out}; clipped text:", clipped if clipped else "none")
     return 0
 
 

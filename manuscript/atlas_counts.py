@@ -93,8 +93,10 @@ def _apply_hd_segmentation(df: pd.DataFrame) -> pd.DataFrame:
 def load_manifest():
     """The sample manifest, and the part of it that is the atlas (with segmented Visium HD counted as cells)."""
     man = pd.read_csv(HSA / "runs/sample_manifest.csv", low_memory=False)
-    atlas = _apply_hd_segmentation(man[atlas_mask(man)]).copy()
-    from hsa import dedupe          # importable once atlas_mask has run
+    mask = atlas_mask(man)
+    from hsa import dedupe, platform_fix          # importable once atlas_mask has run
+    man = platform_fix.apply(man)
+    atlas = _apply_hd_segmentation(man[mask]).copy()
     rep = dedupe.repeated_units()   # merged files that repeat other sections only in part
     key = atlas[["source", "accession", "sample_id"]].astype(str)
     atlas["n_cells"] -= [rep.get(t, 0) for t in map(tuple, key.values)]

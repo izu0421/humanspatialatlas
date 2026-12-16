@@ -162,7 +162,12 @@ def series_aggregates(manifest_csv: str | None = None, out_csv: str | None = Non
 # merged file beside the sections it was made from, a portal's whole slide beside the tissue-only
 # copy in GEO, and one slide run with two panels or on two sequencers. These were found on
 # 2026-12-16 by comparing genes detected barcode by barcode (or cell id by cell id) between all
-# sections and confirmed on the non-zero entries of matched against shuffled spots. The list is
+# sections and confirmed on the non-zero entries of matched against shuffled spots. That misses a
+# copy whose spots or cells were renamed, and one stored with its zeros, where every spot seems to
+# have all genes. Those were found by the total of each gene, by cell positions on a 1 um grid, by
+# the pattern each cell makes with its nearest cells (which survives a shift, a turn or a change of
+# unit) and by the steps between cells in file order. The second modality of a section (protein
+# beside RNA), simulated data and slices interpolated between sections are listed too. The list is
 # kept here, with the copy that is counted and the evidence for each row, because it took a
 # comparison of every section with every other and is not something to recompute on import.
 # `drop`: the whole row is a repeat. `part`: a merged file of which n_repeat units are repeats and
