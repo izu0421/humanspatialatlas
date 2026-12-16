@@ -67,7 +67,7 @@ def categorical(keys, start: int = 0) -> dict:
 # the diffusible class and red the contact class throughout the manuscript; the
 # metabolite class, which acts across a cleft, takes the hue between them.
 CLASS_COLOUR = {"Ligand-Receptor": "#2166AC", "Metabolite-Receptor": "#6A51A3",
-                "Adhesion-Adhesion": "#B2182B", "Receptor-Receptor": "#D6604D"}
+                "Adhesion-Adhesion": "#B2182B", "Ligand-Ligand": "#2A8C82", "Gap-Gap": "#C47D1A", "Receptor-Receptor": "#D6604D"}
 
 
 def shade(colour, factor: float):
