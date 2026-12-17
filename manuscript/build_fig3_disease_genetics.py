@@ -175,33 +175,67 @@ tiers = [
     ("GWAS +\nAG2 organ", *_enrich(rew["is_org_chr"]), C_PURP),
 ]
 
-# Curated 18 flagship HSA-contextualised AG2 circuits for panel c
+# Curated 19 flagship HSA-contextualised AG2 circuits for panel c (with matched HSA organ for Sender->Receiver)
 CURATED = [
-    ("Alzheimers_disease", "ITGB3",    "ADGRA2",    "ITGB3"),
-    ("Alzheimers_disease", "APP",      "SORL1",     "SORL1"),
-    ("Alzheimers_disease", "APOE",     "TREM2",     "APOE"),
-    ("Alzheimers_disease", "EREG",     "EGFR",      "EGFR"),
-    ("IBD",                "TNFSF11",  "TNFRSF11A", "TNFSF11"),
-    ("IBD",                "PDGFB",    "PDGFRA",    "PDGFB"),
-    ("IBD",                "CCL21",    "ACKR4",     "CCL21"),
-    ("IBD",                "CCL14",    "CCR1",      "CCR1"),
-    ("IBD",                "F11R",     "ITGAL",     "ITGAL"),
-    ("Colorectal_cancer",  "COL10A1",  "ITGA1",     "ITGA1"),
-    ("Colorectal_cancer",  "COL15A1",  "ITGA1",     "ITGA1"),
-    ("Colorectal_cancer",  "PTGES2",   "PTGER4",    "PTGER4"),
-    ("Breast_cancer",      "PTHLH",    "PTH1R",     "PTHLH"),
-    ("Breast_cancer",      "CD34",     "SELP",      "CD34"),
-    ("Breast_cancer",      "TNFSF10",  "TNFRSF10B", "TNFSF10"),
-    ("Breast_cancer",      "NTN4",     "NTRK2",     "NTN4"),
-    ("Lung_cancer",        "NRG1",     "ERBB3",     "NRG1"),
-    ("IPF_ILD",            "NRXN3",    "ADGRL1",    "NRXN3"),
-    ("Dermatitis",         "CCL19",    "CCR7",      "CCR7"),
+    ("Alzheimers_disease", "brain",           "ITGB3",    "ADGRA2",    "ITGB3"),
+    ("Alzheimers_disease", "brain",           "APP",      "SORL1",     "SORL1"),
+    ("Alzheimers_disease", "brain",           "APOE",     "TREM2",     "APOE"),
+    ("Alzheimers_disease", "brain",           "EREG",     "EGFR",      "EGFR"),
+    ("IBD",                "large_intestine", "TNFSF11",  "TNFRSF11A", "TNFSF11"),
+    ("IBD",                "large_intestine", "PDGFB",    "PDGFRA",    "PDGFB"),
+    ("IBD",                "large_intestine", "CCL21",    "ACKR4",     "CCL21"),
+    ("IBD",                "large_intestine", "CCL14",    "CCR1",      "CCR1"),
+    ("IBD",                "large_intestine", "F11R",     "ITGAL",     "ITGAL"),
+    ("Colorectal_cancer",  "large_intestine", "COL10A1",  "ITGA1",     "ITGA1"),
+    ("Colorectal_cancer",  "large_intestine", "COL15A1",  "ITGA1",     "ITGA1"),
+    ("Colorectal_cancer",  "large_intestine", "PTGES2",   "PTGER4",    "PTGER4"),
+    ("Breast_cancer",      "breast",          "PTHLH",    "PTH1R",     "PTHLH"),
+    ("Breast_cancer",      "breast",          "CD34",     "SELP",      "CD34"),
+    ("Breast_cancer",      "breast",          "TNFSF10",  "TNFRSF10B", "TNFSF10"),
+    ("Breast_cancer",      "breast",          "NTN4",     "NTRK2",     "NTN4"),
+    ("Lung_cancer",        "lung",            "NRG1",     "ERBB3",     "NRG1"),
+    ("IPF_ILD",            "lung",            "NRXN3",    "ADGRL1",    "NRXN3"),
+    ("Dermatitis",         "skin",            "CCL19",    "CCR7",      "CCR7"),
 ]
+
+# Load organ-specific Sender -> Receiver cell types from lr_catalogue/tables/by_organ/
+BDIR = Path("/data/yzy21/yy/space_agent/hsa/lr_catalogue/tables/by_organ")
+_org_ct_cache = {}
+def _short_ct(s: str, organ: str) -> str:
+    t = str(s).strip().lower()
+    if organ == "brain" and t == "macrophage":
+        return "Microglia"
+    return {
+        "epithelial cell": "Epithelial",
+        "endothelial cell": "Endothelial",
+        "fibroblast": "Fibroblast",
+        "macrophage": "Macrophage",
+        "t cell": "T cell",
+        "b cell": "B cell",
+        "neuron": "Neuron",
+        "astrocyte": "Astrocyte",
+        "progenitor": "Progenitor",
+        "nk/ilc": "NK/ILC",
+    }.get(t, str(s).strip().capitalize())
+
 c_rows = []
-for dis, ga, gb, drv in CURATED:
+for dis, org, ga, gb, drv in CURATED:
     sub = hits[(hits["disease"] == dis) & (hits["gene_a"] == ga) & (hits["gene_b"] == gb) & (hits["drv_gene"] == drv)]
     if len(sub):
-        c_rows.append(sub.iloc[0])
+        row = sub.iloc[0].copy()
+        if org not in _org_ct_cache:
+            odf = pd.read_csv(BDIR / f"{org}.csv.gz")
+            odf["pair"] = odf["hsa_gene_a"] + "|" + odf["hsa_gene_b"]
+            _org_ct_cache[org] = odf.drop_duplicates("pair").set_index("pair")
+        odf = _org_ct_cache[org]
+        pr = f"{ga}|{gb}"
+        if pr in odf.index:
+            row["ct_sender"] = _short_ct(odf.loc[pr, "hsa_ct_a_mode"], org)
+            row["ct_receiver"] = _short_ct(odf.loc[pr, "hsa_ct_b_mode"], org)
+        else:
+            row["ct_sender"] = _short_ct(row.get("hsa_ct_a_mode", ""), org)
+            row["ct_receiver"] = _short_ct(row.get("hsa_ct_b_mode", ""), org)
+        c_rows.append(row)
 cdf = pd.DataFrame(c_rows).reset_index(drop=True)
 print(f"Matched {len(cdf)}/{len(CURATED)} HSA-contextualised AG2 flagship circuits for panel c.")
 
@@ -353,18 +387,18 @@ ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
 ax_b.grid(color=GRID, lw=0.5); ax_b.set_axisbelow(True)
 ax_b.text(-0.11, 1.07, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── Bottom row: Panel c (left, flagship circuits with D vs H dumbbell) + Panel d (ITGA1 switch) ──
-bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.26, 1.0], wspace=0.22, subplot_spec=outer[1])
+# ── Bottom row: Panel c (left, flagship circuits with Sender->Receiver + D vs H dumbbell) + Panel d (ITGA1 switch) ──
+bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.42, 0.94], wspace=0.18, subplot_spec=outer[1])
 
 # ── Panel c: Flagship HSA-Contextualised AG2 Circuits ─────────────────────
 ax_c = fig.add_subplot(bot_gs[0])
 n_c = len(cdf)
 yc = np.arange(n_c)[::-1]
-dz_clip = np.clip(cdf["delta_z"].values, -40, 28)
+dz_clip = np.clip(cdf["delta_z"].values, -40, 26)
 
 ax_c.axvline(0, color=INK, lw=0.85, zorder=2)
-# Baseline for AG2 D vs H dumbbell at x = 44..72 (mapping chrom 0..0.45 -> 44..71)
-X_AG0, X_AG_SCALE = 44.0, 58.0
+# Baseline for AG2 D vs H dumbbell at x = 42..68 (mapping chrom 0..0.45 -> 42..67)
+X_AG0, X_AG_SCALE = 42.0, 54.0
 ax_c.axvline(X_AG0, color="#D0D4DD", lw=0.75, zorder=1)
 
 for i, (_, r) in enumerate(cdf.iterrows()):
@@ -373,18 +407,20 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     dzc = float(dz_clip[i])
     col = C_UP if dz > 0 else C_DN
     ax_c.axhline(yi, color="#F3F4F7", lw=0.65, zorder=0)
-    ax_c.plot([0, dzc], [yi, yi], color=col, lw=2.4, alpha=0.88, zorder=3)
-    ax_c.scatter([dzc], [yi], s=36, color=col, edgecolor="white", linewidth=0.5, zorder=4)
+    ax_c.plot([0, dzc], [yi, yi], color=col, lw=2.3, alpha=0.88, zorder=3)
+    ax_c.scatter([dzc], [yi], s=34, color=col, edgecolor="white", linewidth=0.5, zorder=4)
 
     d_lab, d_col = DIS_META[r["disease"]]
     ga, gb, drv = r["gene_a"], r["gene_b"], r["drv_gene"]
     vstr = str(r["drv_avi_variant"])
     ref_a, alt_a = vstr.split(":")[2].split(">")
     is_ind = (len(ref_a) != 1 or len(alt_a) != 1)
+    ct_route = f"{r['ct_sender']} → {r['ct_receiver']}"
 
-    ax_c.text(-43.0, yi, f"{ga}→{gb}", ha="right", va="center", fontsize=6.6, fontweight="bold", color=INK)
-    ax_c.text(-77.5, yi, d_lab, ha="right", va="center", fontsize=6.3, fontweight="bold", color=d_col)
-    ax_c.text(30.5, yi, f"{drv}*" if is_ind else drv, ha="left", va="center", fontsize=6.4, fontweight="bold",
+    ax_c.text(-42.5, yi, ct_route, ha="right", va="center", fontsize=6.0, color=MUT)
+    ax_c.text(-84.5, yi, f"{ga}→{gb}", ha="right", va="center", fontsize=6.4, fontweight="bold", color=INK)
+    ax_c.text(-123.5, yi, d_lab, ha="right", va="center", fontsize=6.1, fontweight="bold", color=d_col)
+    ax_c.text(28.5, yi, f"{drv}*" if is_ind else drv, ha="left", va="center", fontsize=6.2, fontweight="bold",
               color=C_UP if is_ind else C_PURP)
 
     # Disease vs Healthy HSA-AG2 chromatin dumbbell
@@ -393,41 +429,41 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     xh = X_AG0 + min(ch_h, 0.45) * X_AG_SCALE
     xd = X_AG0 + min(ch_d, 0.45) * X_AG_SCALE
     seg_col = C_UP if ch_d >= ch_h else C_DN
-    ax_c.plot([xh, xd], [yi, yi], color=seg_col, lw=1.8, alpha=0.85, zorder=3)
-    ax_c.scatter([xh], [yi], s=22, color=C_DN, edgecolor="white", lw=0.4, zorder=4)
-    ax_c.scatter([xd], [yi], s=30, color=C_UP, edgecolor="white", lw=0.4, zorder=5)
+    ax_c.plot([xh, xd], [yi, yi], color=seg_col, lw=1.7, alpha=0.85, zorder=3)
+    ax_c.scatter([xh], [yi], s=20, color=C_DN, edgecolor="white", lw=0.4, zorder=4)
+    ax_c.scatter([xd], [yi], s=28, color=C_UP, edgecolor="white", lw=0.4, zorder=5)
 
     # QTL coloc H4
     h4 = r["drv_top_coloc_h4"]
     qtype = str(r["drv_top_coloc_type"]) if pd.notna(r["drv_top_coloc_type"]) else ""
     if pd.notna(h4) and str(h4) != "":
         qshort = {"eqtl": "eQTL", "pqtl": "pQTL", "sqtl": "sQTL", "sceqtl": "sc-eQTL"}.get(qtype, qtype)
-        ax_c.text(74.5, yi, f"{qshort} ({float(h4):.2f})", ha="left", va="center", fontsize=6.0, color=C_TEAL, fontweight="bold")
+        ax_c.text(70.0, yi, f"{qshort} ({float(h4):.2f})", ha="left", va="center", fontsize=5.9, color=C_TEAL, fontweight="bold")
     else:
-        ax_c.text(74.5, yi, "GWAS L2G", ha="left", va="center", fontsize=5.9, color=MUT)
+        ax_c.text(70.0, yi, "GWAS L2G", ha="left", va="center", fontsize=5.8, color=MUT)
 
-    ax_c.text(96.0, yi, f"{int(r['n_studies_D'])}/{int(r['n_studies_H'])}", ha="left", va="center", fontsize=6.0, color=MUT)
+    ax_c.text(94.5, yi, f"{int(r['n_studies_D'])}/{int(r['n_studies_H'])}", ha="left", va="center", fontsize=5.9, color=MUT)
 
 hy = n_c - 0.1
-ax_c.text(-77.5, hy, "Disease", ha="right", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
-ax_c.text(-43.0, hy, "CCC pair", ha="right", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
-ax_c.text(-6.0,  hy, "SpatialDM Δz (D − H)", ha="center", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
-ax_c.text(30.5,  hy, "Driver", ha="left", va="bottom", fontsize=6.7, fontweight="bold", color=C_PURP)
-ax_c.text(56.5,  hy, "HSA-AG2 (H → D)", ha="center", va="bottom", fontsize=6.7, fontweight="bold", color=INK)
-ax_c.text(74.5,  hy, "QTL coloc (H4)", ha="left", va="bottom", fontsize=6.7, fontweight="bold", color=C_TEAL)
-ax_c.text(96.0,  hy, "Studies", ha="left", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
+ax_c.text(-123.5, hy, "Disease", ha="right", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
+ax_c.text(-84.5,  hy, "CCC pair", ha="right", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
+ax_c.text(-42.5,  hy, "Sender → Receiver", ha="right", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
+ax_c.text(-6.0,   hy, "SpatialDM Δz", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
+ax_c.text(28.5,   hy, "Driver", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_PURP)
+ax_c.text(54.0,   hy, "HSA-AG2 (H→D)", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=INK)
+ax_c.text(70.0,   hy, "QTL coloc", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_TEAL)
+ax_c.text(94.5,   hy, "Studies", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
 
-# Legend for dumbbell
 leg_c = [
     Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.5, label="Healthy HSA cells"),
     Line2D([], [], ls="", marker="o", color=C_UP, markersize=5.0, label="Disease HSA cells"),
 ]
-ax_c.legend(handles=leg_c, loc="lower left", bbox_to_anchor=(0.64, -0.095), ncol=2, frameon=False, fontsize=6.3, handletextpad=0.3)
+ax_c.legend(handles=leg_c, loc="lower left", bbox_to_anchor=(0.66, -0.095), ncol=2, frameon=False, fontsize=6.2, handletextpad=0.3)
 
-ax_c.set_xlim(-106, 108)
+ax_c.set_xlim(-154, 107)
 ax_c.set_ylim(-0.8, n_c + 0.35)
 ax_c.set_xticks([-40, -20, 0, 20])
-ax_c.set_xticklabels(["−40", "−20", "0", "+20"], fontsize=6.9)
+ax_c.set_xticklabels(["−40", "−20", "0", "+20"], fontsize=6.8)
 ax_c.set_yticks([])
 ax_c.set_xlabel("Median SpatialDM Δz (Disease − Healthy; all FDR < 0.05; * = indel)", fontsize=7.4, color=INK)
 ax_c.set_title("Flagship HSA-contextualised AlphaGenome 2 disease-driver CCC circuits",
