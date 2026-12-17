@@ -327,8 +327,8 @@ for xi, (lab, pct, or_, p, n, _) in enumerate(tiers):
 ax_a.set_xticks(xs)
 ax_a.set_xticklabels([t[0] for t in tiers], fontsize=7.2, color=INK)
 ax_a.set_ylim(0, 48)
-ax_a.set_ylabel("Spatially rewired CCC pairs (%)\n(FDR < 0.05 in matched disease)", fontsize=8.0, color=INK)
-ax_a.set_title("Genetics + AlphaGenome 2 enrich for spatially rewired disease CCC",
+ax_a.set_ylabel("Pairs with significant SpatialDM Δz (%)\n(disease vs healthy, FDR < 0.05)", fontsize=8.0, color=INK)
+ax_a.set_title("Genetics + AlphaGenome 2 enrich for disease SpatialDM z differences",
                fontsize=9.0, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
 ax_a.grid(axis="y", color=GRID, lw=0.6); ax_a.set_axisbelow(True)
@@ -345,9 +345,9 @@ rw_c = ctx[ctx["is_rewired"]]
 rw_snv = rw_c[~rw_c["is_indel"]]
 rw_ind = rw_c[rw_c["is_indel"]]
 
-ax_b.scatter(bg_c["ag2_hlth_chrom_abs"], bg_c["ag2_dis_chrom_abs"], s=16, color="#C5CBD6", alpha=0.65, linewidths=0, label="Not spatially rewired")
-ax_b.scatter(rw_snv["ag2_hlth_chrom_abs"], rw_snv["ag2_dis_chrom_abs"], s=34, color=C_PURP, alpha=0.9, edgecolor="white", lw=0.45, label="Spatially rewired (SNV)")
-ax_b.scatter(rw_ind["ag2_hlth_chrom_abs"], rw_ind["ag2_dis_chrom_abs"], s=48, marker="D", color=C_UP, alpha=0.95, edgecolor="white", lw=0.45, label="Spatially rewired (Indel *)")
+ax_b.scatter(bg_c["ag2_hlth_chrom_abs"], bg_c["ag2_dis_chrom_abs"], s=16, color="#C5CBD6", alpha=0.65, linewidths=0, label="No SpatialDM Δz (NS)")
+ax_b.scatter(rw_snv["ag2_hlth_chrom_abs"], rw_snv["ag2_dis_chrom_abs"], s=34, color=C_PURP, alpha=0.9, edgecolor="white", lw=0.45, label="Significant SpatialDM Δz (SNV)")
+ax_b.scatter(rw_ind["ag2_hlth_chrom_abs"], rw_ind["ag2_dis_chrom_abs"], s=48, marker="D", color=C_UP, alpha=0.95, edgecolor="white", lw=0.45, label="Significant SpatialDM Δz (Indel *)")
 
 # Annotate standout disease-context-amplified (and healthy-dominant) rewired drivers
 CALLOUTS = [
@@ -374,7 +374,7 @@ for dis, gene, (dx, dy) in CALLOUTS:
             arrowprops=dict(arrowstyle="-", color="#888", lw=0.55),
         )
 
-ax_b.text(0.02, 0.43, "Amplified in Disease HSA cells\n(58.5% of rewired drivers)", fontsize=7.0, fontweight="bold", color=C_UP, va="top")
+ax_b.text(0.02, 0.43, "Amplified in Disease HSA cells\n(58.5% of SpatialDM Δz drivers)", fontsize=7.0, fontweight="bold", color=C_UP, va="top")
 ax_b.text(0.44, 0.03, "Stronger in Healthy HSA cells\n(homeostatic loss in disease)", fontsize=7.0, fontweight="bold", color=C_DN, ha="right", va="bottom")
 ax_b.set_xlim(-0.01, 0.46)
 ax_b.set_ylim(-0.01, 0.46)
@@ -466,7 +466,7 @@ ax_c.set_xticks([-40, -20, 0, 20])
 ax_c.set_xticklabels(["−40", "−20", "0", "+20"], fontsize=6.8)
 ax_c.set_yticks([])
 ax_c.set_xlabel("Median SpatialDM Δz (Disease − Healthy; all FDR < 0.05; * = indel)", fontsize=7.4, color=INK)
-ax_c.set_title("Flagship HSA-contextualised AlphaGenome 2 disease-driver CCC circuits",
+ax_c.set_title("Flagship HSA-contextualised AlphaGenome 2 circuits with significant SpatialDM Δz",
                fontsize=9.0, fontweight="bold", color=INK, loc="left", pad=10)
 ax_c.spines["top"].set_visible(False); ax_c.spines["right"].set_visible(False); ax_c.spines["left"].set_visible(False)
 ax_c.text(-0.04, 1.04, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
