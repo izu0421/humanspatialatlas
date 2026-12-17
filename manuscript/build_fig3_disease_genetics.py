@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Build Main Figure 3 (FIG3): AlphaGenome 2 + Human Genetics Driven Disease CCC.
+"""Build Main Figure 3 (FIG3) and Extended Data Figure (EDF_DISEASE_COVERAGE)
+for HSA-cell-contextualised AlphaGenome 2 + Human Genetics Disease CCC.
 
-Panels:
-  a. Well-covered HSA disease cohorts (disease vs matched healthy sections/studies)
-     and GWAS -> eQTL/pQTL coloc -> AlphaGenome 2 (v2) regulatory driver funnel.
-  b. Left: Monotonic enrichment of spatially rewired disease CCC across genetic
-     and AlphaGenome 2 organ-conditioned regulatory tiers (up to OR = 1.90, P = 2.7e-4).
-     Right: AlphaGenome 2 organ-conditioned chromatin (DNASE/scATAC) vs single-cell/bulk
-     expression LFC across all 300 fine-mapped GWAS CCC variants (SNVs + indels).
-  c. Twenty flagship AlphaGenome 2-prioritised, multi-study spatially rewired CCC
-     circuits across 7 human diseases (SpatialDM delta-z, AG2 expr/chromatin, QTL H4).
-  d. Spatial tissue resolution of the genetically implicated ITGA1 (rs830888, AG2
-     colon DNASE = 0.20, eQTL H4 = 0.97) ligand switch in matched Visium HD healthy
-     colon vs colorectal cancer (GSE280313): COL15A1->ITGA1 vs COL10A1->ITGA1.
+Main Figure 3 (FIG3):
+  a. Genetic & AlphaGenome 2 regulatory evidence enriches for spatially rewired disease CCC.
+  b. Contextualising AlphaGenome 2 on Disease vs Healthy HSA cells reveals disease-state-
+     amplified genetic drivers (chromatin & expression shift in actual HSA cells).
+  c. Flagship HSA-contextualised AlphaGenome 2 disease-driver CCC circuits across 7 diseases
+     (SpatialDM delta-z, Disease vs Healthy AG2 context dumbbell, QTL coloc H4, studies).
+  d. Spatial tissue switch on genetic driver ITGA1 (rs830888, eQTL H4 = 0.97) in matched
+     Visium HD healthy colon vs colorectal cancer (GSE280313).
+
+Extended Data Figure (EDF_DISEASE_COVERAGE):
+  a. HSA disease vs matched healthy organ coverage across the 8 GWAS-rich cohorts.
+  b. Genetic driver funnel (Open Targets GWAS -> QTL coloc -> HSA-contextualised AG2).
 """
 from __future__ import annotations
 
@@ -50,7 +51,6 @@ mpl.rcParams.update({
     "ps.fonttype": 42,
 })
 
-# House palette (consistent across FIG1-FIG5)
 C_UP = "#C0392B"
 C_DN = "#1A5E9E"
 C_PURP = "#7B52AB"
@@ -75,38 +75,88 @@ DIS_META = {
 # ── Load data ─────────────────────────────────────────────────────────────
 summary = pd.read_csv(BENCH / "gwas_disease_ccc_summary.csv")
 g_targets = pd.read_csv(GDIR / "disease_ccc_gwas_targets.csv")
-ag2 = pd.read_csv(GDIR / "disease_ccc_gwas_ag2_scored.csv")
+ctx = pd.read_csv(GDIR / "disease_ccc_gwas_ag2_hsa_contextualised.csv")
+ag2_org = pd.read_csv(GDIR / "disease_ccc_gwas_ag2_scored.csv")
 rew = pd.read_parquet(BENCH / "gwas_disease_ccc_rewiring.parquet")
-hits = pd.read_csv(GDIR / "ag2_driver_ccc_rewired_hits.csv")
+hits = pd.read_csv(GDIR / "ag2_ctx_driver_ccc_rewired_hits.csv")
 
-for col in ["ag2_rna_lfc_max", "ag2_sc_rna_lfc_max", "ag2_splice_max", "ag2_dnase_max", "ag2_scatac_max", "ag2_expr_abs_max"]:
-    ag2[col] = pd.to_numeric(ag2[col], errors="coerce")
-ag2["ag2_chrom_max"] = np.nanmax(np.vstack([ag2["ag2_dnase_max"].fillna(0), ag2["ag2_scatac_max"].fillna(0)]), axis=0)
-ag2["ag2_reg_driver"] = (ag2["ag2_expr_abs_max"] >= 0.01) | (ag2["ag2_chrom_max"] >= 0.10) | (ag2["ag2_splice_max"].fillna(0) >= 0.05)
+for c in ["ag2_dis_expr_abs", "ag2_hlth_expr_abs", "ag2_dis_chrom_abs", "ag2_hlth_chrom_abs",
+          "ag2_delta_expr_abs", "ag2_delta_chrom_abs", "ag2_dis_splice"]:
+    ctx[c] = pd.to_numeric(ctx[c], errors="coerce")
+for c in ["ag2_dnase_max", "ag2_scatac_max"]:
+    ag2_org[c] = pd.to_numeric(ag2_org[c], errors="coerce")
+ag2_org["ag2_org_chrom"] = np.nanmax(np.vstack([ag2_org["ag2_dnase_max"].fillna(0), ag2_org["ag2_scatac_max"].fillna(0)]), axis=0)
 
-# Panel a counts
+ctx["ctx_reg"] = (ctx["ag2_dis_expr_abs"] >= 0.015) | (ctx["ag2_dis_chrom_abs"] >= 0.10) | (ctx["ag2_dis_splice"].fillna(0) >= 0.05)
+ctx["is_indel"] = ctx["avi_variant"].apply(lambda s: len(str(s).split(":")[2].split(">")[0]) != 1 or len(str(s).split(":")[2].split(">")[1]) != 1)
+sig_gene_set = set(zip(hits["disease"], hits["drv_gene"]))
+ctx["is_rewired"] = [(d, g) in sig_gene_set for d, g in zip(ctx["disease"], ctx["gene"])]
+
+# ── 1. Build Extended Data Figure: EDF_DISEASE_COVERAGE (moved old Panel a) ──
 g_cnt = g_targets.groupby("disease")["gene"].nunique().rename("n_gwas_genes")
-c_cnt = ag2[ag2["n_coloc_qtl"] > 0].groupby("disease")["gene"].nunique().rename("n_coloc_genes")
-a_cnt = ag2[ag2["ag2_reg_driver"]].groupby("disease")["gene"].nunique().rename("n_ag2_genes")
-summary = summary.set_index("disease").join([g_cnt, c_cnt, a_cnt]).fillna(0).reset_index()
+c_cnt = ctx[ctx["n_coloc_qtl"] > 0].groupby("disease")["gene"].nunique().rename("n_coloc_genes")
+a_cnt = ctx[ctx["ctx_reg"]].groupby("disease")["gene"].nunique().rename("n_ag2_genes")
+sum_df = summary.set_index("disease").join([g_cnt, c_cnt, a_cnt]).fillna(0).reset_index()
 for col in ["n_gwas_genes", "n_coloc_genes", "n_ag2_genes"]:
-    summary[col] = summary[col].astype(int)
-summary["label"] = summary["disease"].map(lambda d: DIS_META[d][0])
-summary = summary.sort_values("n_gwas_genes", ascending=True).reset_index(drop=True)
+    sum_df[col] = sum_df[col].astype(int)
+sum_df["label"] = sum_df["disease"].map(lambda d: DIS_META[d][0])
+sum_df = sum_df.sort_values("n_gwas_genes", ascending=True).reset_index(drop=True)
 
-# Panel b enrichment ladder
-all_gwas_set = set(zip(g_targets["disease"], g_targets["gene"]))
-coloc_set = set(zip(ag2[ag2["n_coloc_qtl"] > 0]["disease"], ag2[ag2["n_coloc_qtl"] > 0]["gene"]))
-ag2_reg_set = set(zip(ag2[ag2["ag2_reg_driver"]]["disease"], ag2[ag2["ag2_reg_driver"]]["gene"]))
-ag2_chr_set = set(zip(ag2[ag2["ag2_chrom_max"] >= 0.10]["disease"], ag2[ag2["ag2_chrom_max"] >= 0.10]["gene"]))
+fig_edf = plt.figure(figsize=(11.8, 4.8), dpi=300)
+gs_e = gridspec.GridSpec(1, 2, width_ratios=[1.0, 1.05], wspace=0.14, left=0.14, right=0.97, top=0.86, bottom=0.14)
+ax_e1 = fig_edf.add_subplot(gs_e[0])
+ax_e2 = fig_edf.add_subplot(gs_e[1], sharey=ax_e1)
 
+y = np.arange(len(sum_df))
+h = 0.36
+ax_e1.barh(y + h / 2, sum_df["d_sec"], height=h, color=C_UP, alpha=0.88, label="Disease sections")
+ax_e1.barh(y - h / 2, sum_df["h_sec"], height=h, color=C_DN, alpha=0.82, label="Matched healthy organ")
+for i, r in sum_df.iterrows():
+    ax_e1.text(r["d_sec"] + 6, i + h / 2, f"{int(r['d_sec'])} ({int(r['d_studies'])} st)", va="center", ha="left", fontsize=6.6, color=INK)
+    ax_e1.text(r["h_sec"] + 6, i - h / 2, f"{int(r['h_sec'])} ({int(r['h_studies'])} st)", va="center", ha="left", fontsize=6.6, color=MUT)
+ax_e1.set_yticks(y)
+ax_e1.set_yticklabels(sum_df["label"], fontsize=8.0, fontweight="bold", color=INK)
+ax_e1.set_xlim(0, 540)
+ax_e1.set_xlabel("LR-scored HSA sections (independent studies)", fontsize=8.0, color=INK)
+ax_e1.set_title("HSA disease vs matched healthy organ coverage", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
+ax_e1.legend(loc="lower right", frameon=False, fontsize=7.0)
+ax_e1.spines["top"].set_visible(False); ax_e1.spines["right"].set_visible(False)
+ax_e1.grid(axis="x", color=GRID, lw=0.6); ax_e1.set_axisbelow(True)
+ax_e1.text(-0.28, 1.07, "a", transform=ax_e1.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left", color=INK)
+
+ax_e2.barh(y, sum_df["n_gwas_genes"], height=0.62, color="#D5DCE8", label="GWAS CCC genes")
+ax_e2.barh(y, sum_df["n_coloc_genes"], height=0.62, color=C_TEAL, alpha=0.88, label="QTL coloc (H4 ≥ 0.5)")
+ax_e2.barh(y, sum_df["n_ag2_genes"], height=0.62, color=C_PURP, alpha=0.95, label="HSA-contextualised AG2 driver")
+for i, r in sum_df.iterrows():
+    ax_e2.text(r["n_gwas_genes"] + 4, i, f"{int(r['n_gwas_genes'])} / {int(r['n_coloc_genes'])} / {int(r['n_ag2_genes'])}",
+               va="center", ha="left", fontsize=6.7, color=INK)
+ax_e2.tick_params(axis="y", left=False, labelleft=False)
+ax_e2.set_xlim(0, 275)
+ax_e2.set_xlabel("CellPhoneDB CCC genes (GWAS / QTL coloc / HSA-AG2)", fontsize=8.0, color=INK)
+ax_e2.set_title("Genetic driver funnel (Open Targets + HSA-contextualised AG2)", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
+ax_e2.legend(loc="lower right", frameon=False, fontsize=6.8)
+ax_e2.spines["top"].set_visible(False); ax_e2.spines["right"].set_visible(False)
+ax_e2.grid(axis="x", color=GRID, lw=0.6); ax_e2.set_axisbelow(True)
+ax_e2.text(-0.06, 1.07, "b", transform=ax_e2.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left", color=INK)
+
+for ext in ("png", "pdf", "svg"):
+    fig_edf.savefig(OUT_DIR / f"EDF_DISEASE_COVERAGE.{ext}", dpi=300 if ext == "png" else None)
+plt.close(fig_edf)
+print(f"Saved EDF_DISEASE_COVERAGE.{{png,pdf,svg}} -> {OUT_DIR}")
+
+# ── 2. Build Main Figure 3 (4 crisp, spacious, clearly labelled panels a–d) ──
 def _has(df, lut):
     return np.array([(d, a) in lut or (d, b) in lut for d, a, b in zip(df["disease"], df["gene_a"], df["gene_b"])])
 
+all_gwas_set = set(zip(g_targets["disease"], g_targets["gene"]))
+coloc_set = set(zip(ctx[ctx["n_coloc_qtl"] > 0]["disease"], ctx[ctx["n_coloc_qtl"] > 0]["gene"]))
+ctx_chr_set = set(zip(ctx[ctx["ag2_dis_chrom_abs"] >= 0.10]["disease"], ctx[ctx["ag2_dis_chrom_abs"] >= 0.10]["gene"]))
+org_chr_set = set(zip(ag2_org[ag2_org["ag2_org_chrom"] >= 0.10]["disease"], ag2_org[ag2_org["ag2_org_chrom"] >= 0.10]["gene"]))
+
 rew["is_gwas"] = _has(rew, all_gwas_set)
 rew["is_coloc"] = _has(rew, coloc_set)
-rew["is_ag2_reg"] = _has(rew, ag2_reg_set)
-rew["is_ag2_chr"] = _has(rew, ag2_chr_set)
+rew["is_ctx_chr"] = _has(rew, ctx_chr_set)
+rew["is_org_chr"] = _has(rew, org_chr_set)
 rew["sig_any"] = rew["fdr"] < 0.05
 
 def _enrich(mask):
@@ -117,40 +167,34 @@ def _enrich(mask):
     return 100.0 * a / max(1, len(g1)), or_, p, len(g1)
 
 bg_any = 100.0 * rew.loc[~rew["is_gwas"], "sig_any"].mean()
-tiers_any = [
+tiers = [
     ("Non-GWAS\nbackground", bg_any, 1.0, 1.0, int((~rew["is_gwas"]).sum()), C_BG),
     ("GWAS\nCCC genes", *_enrich(rew["is_gwas"]), "#9AA6C0"),
     ("GWAS +\nQTL coloc", *_enrich(rew["is_coloc"]), C_TEAL),
-    ("GWAS +\nAG2 reg.", *_enrich(rew["is_ag2_reg"]), "#9A74C4"),
-    ("GWAS +\nAG2 chrom.", *_enrich(rew["is_ag2_chr"]), C_PURP),
+    ("GWAS +\nHSA-AG2 cell", *_enrich(rew["is_ctx_chr"]), "#9A74C4"),
+    ("GWAS +\nAG2 organ", *_enrich(rew["is_org_chr"]), C_PURP),
 ]
 
-# Mark which AG2 variants are in a spatially rewired pair in their matched disease
-sig_gene_set = set(zip(hits["disease"], hits["drv_gene"]))
-ag2["is_rewired"] = [(d, g) in sig_gene_set for d, g in zip(ag2["disease"], ag2["gene"])]
-ag2["is_indel"] = ag2["avi_variant"].apply(lambda s: len(str(s).split(":")[2].split(">")[0]) != 1 or len(str(s).split(":")[2].split(">")[1]) != 1)
-
-# Curated 20 flagship AlphaGenome 2-prioritised circuits for panel c
+# Curated 18 flagship HSA-contextualised AG2 circuits for panel c
 CURATED = [
-    ("Alzheimers_disease", "OMD",      "ITGB3",     "ITGB3"),
+    ("Alzheimers_disease", "ITGB3",    "ADGRA2",    "ITGB3"),
     ("Alzheimers_disease", "APP",      "SORL1",     "SORL1"),
     ("Alzheimers_disease", "APOE",     "TREM2",     "APOE"),
-    ("Alzheimers_disease", "CCL8",     "ACKR2",     "ACKR2"),
-    ("Alzheimers_disease", "SLC6A1",   "GABBR1",    "SLC6A1"),
+    ("Alzheimers_disease", "EREG",     "EGFR",      "EGFR"),
     ("IBD",                "TNFSF11",  "TNFRSF11A", "TNFSF11"),
-    ("IBD",                "CCL21",    "CCR7",      "CCL21"),
-    ("IBD",                "CCL23",    "CCR1",      "CCR1"),
-    ("IBD",                "TNFSF15",  "TNFRSF25",  "TNFSF15"),
-    ("IBD",                "ICAM1",    "ITGAL",     "ITGAL"),
+    ("IBD",                "PDGFB",    "PDGFRA",    "PDGFB"),
+    ("IBD",                "CCL21",    "ACKR4",     "CCL21"),
+    ("IBD",                "CCL14",    "CCR1",      "CCR1"),
+    ("IBD",                "F11R",     "ITGAL",     "ITGAL"),
     ("Colorectal_cancer",  "COL10A1",  "ITGA1",     "ITGA1"),
     ("Colorectal_cancer",  "COL15A1",  "ITGA1",     "ITGA1"),
-    ("Colorectal_cancer",  "EDN1",     "EDNRB",     "EDN1"),
-    ("Colorectal_cancer",  "LAMC1",    "ITGA7",     "LAMC1"),
+    ("Colorectal_cancer",  "PTGES2",   "PTGER4",    "PTGER4"),
+    ("Breast_cancer",      "PTHLH",    "PTH1R",     "PTHLH"),
+    ("Breast_cancer",      "CD34",     "SELP",      "CD34"),
     ("Breast_cancer",      "TNFSF10",  "TNFRSF10B", "TNFSF10"),
     ("Breast_cancer",      "NTN4",     "NTRK2",     "NTN4"),
-    ("Breast_cancer",      "DLL1",     "NOTCH3",    "DLL1"),
     ("Lung_cancer",        "NRG1",     "ERBB3",     "NRG1"),
-    ("IPF_ILD",            "WNT5A",    "SFRP1",     "SFRP1"),
+    ("IPF_ILD",            "NRXN3",    "ADGRL1",    "NRXN3"),
     ("Dermatitis",         "CCL19",    "CCR7",      "CCR7"),
 ]
 c_rows = []
@@ -159,9 +203,9 @@ for dis, ga, gb, drv in CURATED:
     if len(sub):
         c_rows.append(sub.iloc[0])
 cdf = pd.DataFrame(c_rows).reset_index(drop=True)
-print(f"Matched {len(cdf)}/{len(CURATED)} AlphaGenome 2 flagship circuits for panel c.")
+print(f"Matched {len(cdf)}/{len(CURATED)} HSA-contextualised AG2 flagship circuits for panel c.")
 
-# ── Load Visium HD spatial sections for Panel d (GSE280313: Healthy Colon vs CRC) ──
+# Load Visium HD spatial sections for Panel d
 H_PATH = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280313_GSM8594562_2c9fa0fc.h5ad")
 D_PATH = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280313_GSM8594561_5789adfa.h5ad")
 
@@ -172,10 +216,8 @@ def _load_spatial_genes(path: Path, genes: list[str], max_pts: int = 35000):
     out = {}
     for g in genes:
         if g in vnames:
-            idx = vnames.get_loc(g)
-            vec = adata.X[:, idx]
-            vec = vec.toarray().ravel() if hasattr(vec, "toarray") else np.asarray(vec).ravel()
-            out[g] = vec
+            vec = adata.X[:, vnames.get_loc(g)]
+            out[g] = vec.toarray().ravel() if hasattr(vec, "toarray") else np.asarray(vec).ravel()
         else:
             out[g] = np.zeros(len(coords), dtype=float)
     adata.file.close()
@@ -190,7 +232,6 @@ def _load_spatial_genes(path: Path, genes: list[str], max_pts: int = 35000):
 h_xy, h_g = _load_spatial_genes(H_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 d_xy, d_g = _load_spatial_genes(D_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 
-# Per-section z for CRC ITGA1 partner switch
 sys.path.insert(0, str(LR))
 from run_scoring import tag
 
@@ -220,55 +261,16 @@ itg_tbl["pair"] = itg_tbl["gene_a"] + "–" + itg_tbl["gene_b"]
 itg_tbl = itg_tbl.merge(sub_s[["sample", "grp"]], on="sample", how="inner")
 itg_tbl = itg_tbl[np.isfinite(itg_tbl["z"])]
 
-# ── Build Figure 3 ────────────────────────────────────────────────────────
-fig = plt.figure(figsize=(15.8, 12.0), dpi=300)
-outer = gridspec.GridSpec(2, 1, height_ratios=[1.0, 1.42], hspace=0.30, figure=fig,
-                          left=0.095, right=0.985, top=0.95, bottom=0.05)
+# ── Assemble clean 2x2 Main Figure 3 ──────────────────────────────────────
+fig = plt.figure(figsize=(15.4, 12.2), dpi=300)
+outer = gridspec.GridSpec(2, 1, height_ratios=[0.96, 1.44], hspace=0.30, figure=fig,
+                          left=0.06, right=0.985, top=0.94, bottom=0.05)
 
-# Top row: Panel a (left) + Panel b (right)
-top_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.12, 1.06], wspace=0.26, subplot_spec=outer[0])
+# Top row: Panel a (left, Enrichment) + Panel b (right, HSA-Contextualised AG2 Disease vs Healthy)
+top_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.0, 1.15], wspace=0.25, subplot_spec=outer[0])
 
-# ── Panel a: Well-covered HSA cohorts + Open Targets / AlphaGenome 2 funnel ──
-a_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.0, 1.05], wspace=0.08, subplot_spec=top_gs[0])
-ax_a1 = fig.add_subplot(a_gs[0])
-ax_a2 = fig.add_subplot(a_gs[1], sharey=ax_a1)
-
-y = np.arange(len(summary))
-h = 0.36
-ax_a1.barh(y + h / 2, summary["d_sec"], height=h, color=C_UP, alpha=0.88, label="Disease sections")
-ax_a1.barh(y - h / 2, summary["h_sec"], height=h, color=C_DN, alpha=0.82, label="Matched healthy organ")
-for i, r in summary.iterrows():
-    ax_a1.text(r["d_sec"] + 6, i + h / 2, f"{int(r['d_sec'])} ({int(r['d_studies'])} st)", va="center", ha="left", fontsize=6.1, color=INK)
-    ax_a1.text(r["h_sec"] + 6, i - h / 2, f"{int(r['h_sec'])} ({int(r['h_studies'])} st)", va="center", ha="left", fontsize=6.1, color=MUT)
-ax_a1.set_yticks(y)
-ax_a1.set_yticklabels(summary["label"], fontsize=7.5, fontweight="bold", color=INK)
-ax_a1.set_xlim(0, 540)
-ax_a1.set_xlabel("LR-scored HSA sections (studies)", fontsize=7.5, color=INK)
-ax_a1.set_title("HSA disease vs healthy coverage", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=6)
-ax_a1.legend(loc="lower right", frameon=False, fontsize=6.5)
-ax_a1.spines["top"].set_visible(False); ax_a1.spines["right"].set_visible(False)
-ax_a1.grid(axis="x", color=GRID, lw=0.6); ax_a1.set_axisbelow(True)
-
-ax_a2.barh(y, summary["n_gwas_genes"], height=0.62, color="#D5DCE8", label="GWAS CCC genes")
-ax_a2.barh(y, summary["n_coloc_genes"], height=0.62, color=C_TEAL, alpha=0.88, label="QTL coloc (H4 ≥ 0.5)")
-ax_a2.barh(y, summary["n_ag2_genes"], height=0.62, color=C_PURP, alpha=0.95, label="AlphaGenome 2 reg. driver")
-for i, r in summary.iterrows():
-    ax_a2.text(r["n_gwas_genes"] + 4, i, f"{int(r['n_gwas_genes'])} / {int(r['n_coloc_genes'])} / {int(r['n_ag2_genes'])}",
-               va="center", ha="left", fontsize=6.2, color=INK)
-ax_a2.tick_params(axis="y", left=False, labelleft=False)
-ax_a2.set_xlim(0, 275)
-ax_a2.set_xlabel("CellPhoneDB CCC genes (GWAS / coloc / AG2)", fontsize=7.5, color=INK)
-ax_a2.set_title("Genetic driver funnel (Open Targets + AlphaGenome 2)", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=6)
-ax_a2.legend(loc="lower right", frameon=False, fontsize=6.4)
-ax_a2.spines["top"].set_visible(False); ax_a2.spines["right"].set_visible(False)
-ax_a2.grid(axis="x", color=GRID, lw=0.6); ax_a2.set_axisbelow(True)
-ax_a1.text(-0.42, 1.07, "a", transform=ax_a1.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left", color=INK)
-
-# ── Panel b: AG2 Enrichment Ladder (left) + AG2 Chromatin vs scRNA/RNA LFC (right) ──
-b_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.05, 1.0], wspace=0.28, subplot_spec=top_gs[1])
-ax_b1 = fig.add_subplot(b_gs[0])
-ax_b2 = fig.add_subplot(b_gs[1])
-
+# ── Panel a: Genetic & AlphaGenome 2 Enrichment Ladder ────────────────────
+ax_a = fig.add_subplot(top_gs[0])
 def _pstars(p):
     if p < 1e-4: return "****"
     if p < 1e-3: return "***"
@@ -276,83 +278,95 @@ def _pstars(p):
     if p < 0.05: return "*"
     return "NS"
 
-xs = np.arange(len(tiers_any))
-vals = [t[1] for t in tiers_any]
-cols = [t[5] for t in tiers_any]
-ax_b1.bar(xs, vals, width=0.62, color=cols, edgecolor=INK, linewidth=0.55)
-ax_b1.axhline(vals[0], color=MUT, ls="--", lw=0.8, zorder=0)
-for xi, (lab, pct, or_, p, n, _) in enumerate(tiers_any):
+xs = np.arange(len(tiers))
+vals = [t[1] for t in tiers]
+cols = [t[5] for t in tiers]
+ax_a.bar(xs, vals, width=0.58, color=cols, edgecolor=INK, linewidth=0.6)
+ax_a.axhline(vals[0], color=MUT, ls="--", lw=0.85, zorder=0)
+for xi, (lab, pct, or_, p, n, _) in enumerate(tiers):
     if xi == 0:
-        ax_b1.text(xi, pct + 1.0, f"{pct:.1f}%\n(n={n:,})", ha="center", va="bottom", fontsize=5.9, color=MUT)
+        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\n(n={n:,})", ha="center", va="bottom", fontsize=6.6, color=MUT)
     else:
         st = _pstars(p)
-        ax_b1.text(xi, pct + 1.0, f"{pct:.1f}%\nOR={or_:.2f}{st}\n(n={n:,})",
-                   ha="center", va="bottom", fontsize=5.8, fontweight="bold" if p < 0.05 else "normal", color=INK)
-ax_b1.set_xticks(xs)
-ax_b1.set_xticklabels([t[0] for t in tiers_any], fontsize=6.2, color=INK)
-ax_b1.set_ylim(0, 48)
-ax_b1.set_ylabel("Spatially rewired pairs (%)\n(FDR < 0.05, matched disease)", fontsize=7.4, color=INK)
-ax_b1.set_title("AlphaGenome 2 enrichment for rewiring", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=6)
-ax_b1.spines["top"].set_visible(False); ax_b1.spines["right"].set_visible(False)
-ax_b1.grid(axis="y", color=GRID, lw=0.6); ax_b1.set_axisbelow(True)
+        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\nOR = {or_:.2f} {st}\n(n={n:,})",
+                  ha="center", va="bottom", fontsize=6.4, fontweight="bold" if p < 0.05 else "normal", color=INK)
+ax_a.set_xticks(xs)
+ax_a.set_xticklabels([t[0] for t in tiers], fontsize=7.2, color=INK)
+ax_a.set_ylim(0, 48)
+ax_a.set_ylabel("Spatially rewired CCC pairs (%)\n(FDR < 0.05 in matched disease)", fontsize=8.0, color=INK)
+ax_a.set_title("Genetics + AlphaGenome 2 enrich for spatially rewired disease CCC",
+               fontsize=9.0, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
+ax_a.grid(axis="y", color=GRID, lw=0.6); ax_a.set_axisbelow(True)
+ax_a.text(-0.12, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Right of Panel b: AG2 chromatin vs |AG2 scRNA/RNA LFC| scatter across all 300 variants (SNVs + indels)
-bg_v = ag2[~ag2["is_rewired"]]
-rw_v = ag2[ag2["is_rewired"]]
-ax_b2.scatter(bg_v["ag2_chrom_max"], bg_v["ag2_expr_abs_max"], s=14, color="#C8CDD8", alpha=0.65, linewidths=0, label="Not rewired")
-rw_snv = rw_v[~rw_v["is_indel"]]
-rw_ind = rw_v[rw_v["is_indel"]]
-ax_b2.scatter(rw_snv["ag2_chrom_max"], rw_snv["ag2_expr_abs_max"], s=28, color=C_PURP, alpha=0.88, edgecolor="white", lw=0.4, label="Rewired (SNV)")
-ax_b2.scatter(rw_ind["ag2_chrom_max"], rw_ind["ag2_expr_abs_max"], s=42, marker="D", color=C_UP, alpha=0.92, edgecolor="white", lw=0.4, label="Rewired (Indel)")
+# ── Panel b: HSA-Cell-Contextualised AlphaGenome 2 (Disease vs Healthy HSA cells) ──
+ax_b = fig.add_subplot(top_gs[1])
+ax_b.plot([0, 0.46], [0, 0.46], color=MUT, ls="--", lw=0.9, zorder=1)
+ax_b.fill_between([0, 0.46], [0, 0.46], [0.46, 0.46], color="#FBF3F2", alpha=0.55, zorder=0)
+ax_b.fill_between([0, 0.46], [0, 0], [0, 0.46], color="#F2F6FB", alpha=0.45, zorder=0)
 
-ax_b2.axvline(0.10, color=MUT, ls="--", lw=0.75)
-ax_b2.axhline(0.015, color=MUT, ls="--", lw=0.75)
+bg_c = ctx[~ctx["is_rewired"]]
+rw_c = ctx[ctx["is_rewired"]]
+rw_snv = rw_c[~rw_c["is_indel"]]
+rw_ind = rw_c[rw_c["is_indel"]]
 
-# Clean non-overlapping callouts for top AG2 rewired drivers
-ANNOTS = [
-    ("IBD",                "TNFSF11", (0.39, 0.136), (-36, -6)),
-    ("IBD",                "CCL21",   (0.203, 0.077), (6, 4)),
-    ("Breast_cancer",      "TNFSF10", (0.072, 0.083), (6, 3)),
-    ("IBD",                "CCR1",    (0.052, 0.073), (6, -6)),
-    ("Alzheimers_disease", "ITGB3",   (0.134, 0.067), (6, -3)),
-    ("IBD",                "TNFSF15", (0.130, 0.034), (6, 3)),
-    ("Breast_cancer",      "NTN4",    (0.300, 0.013), (-16, 8)),
-    ("Breast_cancer",      "DLL1",    (0.280, 0.002), (-18, 9)),
-    ("Colorectal_cancer",  "ITGA1",   (0.200, 0.002), (-6, 10)),
-    ("Colorectal_cancer",  "EDN1",    (0.070, 0.030), (6, -2)),
+ax_b.scatter(bg_c["ag2_hlth_chrom_abs"], bg_c["ag2_dis_chrom_abs"], s=16, color="#C5CBD6", alpha=0.65, linewidths=0, label="Not spatially rewired")
+ax_b.scatter(rw_snv["ag2_hlth_chrom_abs"], rw_snv["ag2_dis_chrom_abs"], s=34, color=C_PURP, alpha=0.9, edgecolor="white", lw=0.45, label="Spatially rewired (SNV)")
+ax_b.scatter(rw_ind["ag2_hlth_chrom_abs"], rw_ind["ag2_dis_chrom_abs"], s=48, marker="D", color=C_UP, alpha=0.95, edgecolor="white", lw=0.45, label="Spatially rewired (Indel *)")
+
+# Annotate standout disease-context-amplified (and healthy-dominant) rewired drivers
+CALLOUTS = [
+    ("Breast_cancer",     "CD34",    (-38, 6)),
+    ("Breast_cancer",     "PTHLH",   (-46, 8)),
+    ("Lung_cancer",       "NRG1",    (-38, 12)),
+    ("IBD",               "PDGFB",   (-36, 12)),
+    ("IBD",               "TNFSF11", (-50, -10)),
+    ("IBD",               "CCL21",   (8, 6)),
+    ("IBD",               "CCR1",    (-36, -12)),
+    ("Colorectal_cancer", "PTGER4",  (-42, 6)),
+    ("Colorectal_cancer", "ITGA1",   (8, -10)),
+    ("Breast_cancer",     "NTN4",    (-32, -16)),
 ]
-for dis, gene, _, (dx, dy) in ANNOTS:
-    sub = rw_v[(rw_v["disease"] == dis) & (rw_v["gene"] == gene)]
+for dis, gene, (dx, dy) in CALLOUTS:
+    sub = rw_c[(rw_c["disease"] == dis) & (rw_c["gene"] == gene)]
     if len(sub):
         r0 = sub.iloc[0]
         lbl = f"{gene}*" if r0["is_indel"] else gene
-        ax_b2.annotate(
-            lbl, xy=(r0["ag2_chrom_max"], r0["ag2_expr_abs_max"]),
+        ax_b.annotate(
+            lbl, xy=(r0["ag2_hlth_chrom_abs"], r0["ag2_dis_chrom_abs"]),
             xytext=(dx, dy), textcoords="offset points",
-            fontsize=6.0, fontweight="bold", color=C_UP if r0["is_indel"] else INK,
-            arrowprops=dict(arrowstyle="-", color="#999", lw=0.45) if abs(dx) > 10 or abs(dy) > 7 else None,
+            fontsize=6.8, fontweight="bold", color=C_UP if r0["is_indel"] else INK,
+            arrowprops=dict(arrowstyle="-", color="#888", lw=0.55),
         )
 
-ax_b2.set_xlim(-0.015, 0.43)
-ax_b2.set_ylim(-0.008, 0.155)
-ax_b2.set_xlabel("AlphaGenome 2 organ chromatin (max DNASE / scATAC)", fontsize=7.2, color=INK)
-ax_b2.set_ylabel("AlphaGenome 2 target gene |LFC|\n(scRNA-seq / bulk RNA-seq)", fontsize=7.2, color=INK)
-ax_b2.set_title("AG2 organ-conditioned effects (300 variants)", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=6)
-ax_b2.legend(loc="upper right", frameon=False, fontsize=6.0, handletextpad=0.3)
-ax_b2.spines["top"].set_visible(False); ax_b2.spines["right"].set_visible(False)
-ax_b2.grid(color=GRID, lw=0.5); ax_b2.set_axisbelow(True)
-ax_b1.text(-0.28, 1.07, "b", transform=ax_b1.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_b.text(0.02, 0.43, "Amplified in Disease HSA cells\n(58.5% of rewired drivers)", fontsize=7.0, fontweight="bold", color=C_UP, va="top")
+ax_b.text(0.44, 0.03, "Stronger in Healthy HSA cells\n(homeostatic loss in disease)", fontsize=7.0, fontweight="bold", color=C_DN, ha="right", va="bottom")
+ax_b.set_xlim(-0.01, 0.46)
+ax_b.set_ylim(-0.01, 0.46)
+ax_b.set_xlabel("AlphaGenome 2 chromatin impact in Matched Healthy HSA cells", fontsize=7.9, color=INK)
+ax_b.set_ylabel("AlphaGenome 2 chromatin impact in\nDisease HSA cells (cell_conditioning)", fontsize=7.9, color=INK)
+ax_b.set_title("Contextualising AlphaGenome 2 on Disease vs Healthy HSA cells",
+               fontsize=9.0, fontweight="bold", color=INK, loc="left", pad=8)
+ax_b.legend(loc="lower right", bbox_to_anchor=(0.99, 0.14), frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.6)
+ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
+ax_b.grid(color=GRID, lw=0.5); ax_b.set_axisbelow(True)
+ax_b.text(-0.11, 1.07, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── Bottom row: Panel c (left, flagship AG2 circuits) + Panel d (right, ITGA1 spatial switch) ──
-bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.28, 1.0], wspace=0.20, subplot_spec=outer[1])
+# ── Bottom row: Panel c (left, flagship circuits with D vs H dumbbell) + Panel d (ITGA1 switch) ──
+bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.26, 1.0], wspace=0.22, subplot_spec=outer[1])
 
-# ── Panel c: Flagship AlphaGenome 2-Prioritised Spatially Rewired CCC Circuits ──
+# ── Panel c: Flagship HSA-Contextualised AG2 Circuits ─────────────────────
 ax_c = fig.add_subplot(bot_gs[0])
 n_c = len(cdf)
 yc = np.arange(n_c)[::-1]
-dz_clip = np.clip(cdf["delta_z"].values, -40, 30)
+dz_clip = np.clip(cdf["delta_z"].values, -40, 28)
 
 ax_c.axvline(0, color=INK, lw=0.85, zorder=2)
+# Baseline for AG2 D vs H dumbbell at x = 44..72 (mapping chrom 0..0.45 -> 44..71)
+X_AG0, X_AG_SCALE = 44.0, 58.0
+ax_c.axvline(X_AG0, color="#D0D4DD", lw=0.75, zorder=1)
+
 for i, (_, r) in enumerate(cdf.iterrows()):
     yi = yc[i]
     dz = float(r["delta_z"])
@@ -360,7 +374,7 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     col = C_UP if dz > 0 else C_DN
     ax_c.axhline(yi, color="#F3F4F7", lw=0.65, zorder=0)
     ax_c.plot([0, dzc], [yi, yi], color=col, lw=2.4, alpha=0.88, zorder=3)
-    ax_c.scatter([dzc], [yi], s=34, color=col, edgecolor="white", linewidth=0.5, zorder=4)
+    ax_c.scatter([dzc], [yi], s=36, color=col, edgecolor="white", linewidth=0.5, zorder=4)
 
     d_lab, d_col = DIS_META[r["disease"]]
     ga, gb, drv = r["gene_a"], r["gene_b"], r["drv_gene"]
@@ -368,61 +382,62 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     ref_a, alt_a = vstr.split(":")[2].split(">")
     is_ind = (len(ref_a) != 1 or len(alt_a) != 1)
 
-    ax_c.text(-43.0, yi, f"{ga}→{gb}", ha="right", va="center", fontsize=6.4, fontweight="bold", color=INK)
-    ax_c.text(-77.5, yi, d_lab, ha="right", va="center", fontsize=6.1, fontweight="bold", color=d_col)
-
-    drv_lbl = f"{drv}*" if is_ind else drv
-    ax_c.text(31.5, yi, drv_lbl, ha="left", va="center", fontsize=6.3, fontweight="bold",
+    ax_c.text(-43.0, yi, f"{ga}→{gb}", ha="right", va="center", fontsize=6.6, fontweight="bold", color=INK)
+    ax_c.text(-77.5, yi, d_lab, ha="right", va="center", fontsize=6.3, fontweight="bold", color=d_col)
+    ax_c.text(30.5, yi, f"{drv}*" if is_ind else drv, ha="left", va="center", fontsize=6.4, fontweight="bold",
               color=C_UP if is_ind else C_PURP)
 
-    # AG2 Organ Chromatin bar (x=45..58, scale 0..0.40 -> 0..12)
-    chrom_v = float(r["drv_ag2_chrom_max"]) if pd.notna(r["drv_ag2_chrom_max"]) else 0.0
-    expr_v = float(r["drv_ag2_expr_abs_max"]) if pd.notna(r["drv_ag2_expr_abs_max"]) else 0.0
-    ax_c.barh(yi, min(chrom_v, 0.40) * 30.0, left=45.0, height=0.48,
-              color=C_PURP if chrom_v >= 0.10 else "#C4BCD4", alpha=0.92, zorder=3)
-    ax_c.text(45.0 + min(chrom_v, 0.40) * 30.0 + 0.9, yi, f"{chrom_v:.2f}", ha="left", va="center",
-              fontsize=5.8, fontweight="bold" if chrom_v >= 0.10 else "normal", color=INK if chrom_v >= 0.10 else MUT)
+    # Disease vs Healthy HSA-AG2 chromatin dumbbell
+    ch_h = float(r["drv_ag2_hlth_chrom_abs"]) if pd.notna(r["drv_ag2_hlth_chrom_abs"]) else 0.0
+    ch_d = float(r["drv_ag2_dis_chrom_abs"]) if pd.notna(r["drv_ag2_dis_chrom_abs"]) else 0.0
+    xh = X_AG0 + min(ch_h, 0.45) * X_AG_SCALE
+    xd = X_AG0 + min(ch_d, 0.45) * X_AG_SCALE
+    seg_col = C_UP if ch_d >= ch_h else C_DN
+    ax_c.plot([xh, xd], [yi, yi], color=seg_col, lw=1.8, alpha=0.85, zorder=3)
+    ax_c.scatter([xh], [yi], s=22, color=C_DN, edgecolor="white", lw=0.4, zorder=4)
+    ax_c.scatter([xd], [yi], s=30, color=C_UP, edgecolor="white", lw=0.4, zorder=5)
 
-    # AG2 |scRNA/RNA LFC| text badge
-    e_col = C_UP if expr_v >= 0.02 else (INK if expr_v >= 0.01 else MUT)
-    ax_c.text(65.5, yi, f"{expr_v:.3f}", ha="left", va="center", fontsize=5.9,
-              fontweight="bold" if expr_v >= 0.01 else "normal", color=e_col)
-
-    # QTL coloc H4 badge
+    # QTL coloc H4
     h4 = r["drv_top_coloc_h4"]
     qtype = str(r["drv_top_coloc_type"]) if pd.notna(r["drv_top_coloc_type"]) else ""
     if pd.notna(h4) and str(h4) != "":
         qshort = {"eqtl": "eQTL", "pqtl": "pQTL", "sqtl": "sQTL", "sceqtl": "sc-eQTL"}.get(qtype, qtype)
-        ax_c.text(76.5, yi, f"{qshort} ({float(h4):.2f})", ha="left", va="center", fontsize=5.8, color=C_TEAL, fontweight="bold")
+        ax_c.text(74.5, yi, f"{qshort} ({float(h4):.2f})", ha="left", va="center", fontsize=6.0, color=C_TEAL, fontweight="bold")
     else:
-        ax_c.text(76.5, yi, "GWAS L2G", ha="left", va="center", fontsize=5.7, color=MUT)
+        ax_c.text(74.5, yi, "GWAS L2G", ha="left", va="center", fontsize=5.9, color=MUT)
 
-    ax_c.text(97.0, yi, f"{int(r['n_studies_D'])}/{int(r['n_studies_H'])}", ha="left", va="center", fontsize=5.8, color=MUT)
+    ax_c.text(96.0, yi, f"{int(r['n_studies_D'])}/{int(r['n_studies_H'])}", ha="left", va="center", fontsize=6.0, color=MUT)
 
 hy = n_c - 0.1
-ax_c.text(-77.5, hy, "Disease", ha="right", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
-ax_c.text(-43.0, hy, "CCC pair", ha="right", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
-ax_c.text(-5.0,  hy, "SpatialDM Δz (D − H)", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
-ax_c.text(31.5,  hy, "Driver", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_PURP)
-ax_c.text(45.0,  hy, "AG2 Chrom.", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_PURP)
-ax_c.text(65.5,  hy, "|LFC|", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_UP)
-ax_c.text(76.5,  hy, "QTL coloc (H4)", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_TEAL)
-ax_c.text(97.0,  hy, "Studies", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=MUT)
+ax_c.text(-77.5, hy, "Disease", ha="right", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
+ax_c.text(-43.0, hy, "CCC pair", ha="right", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
+ax_c.text(-6.0,  hy, "SpatialDM Δz (D − H)", ha="center", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
+ax_c.text(30.5,  hy, "Driver", ha="left", va="bottom", fontsize=6.7, fontweight="bold", color=C_PURP)
+ax_c.text(56.5,  hy, "HSA-AG2 (H → D)", ha="center", va="bottom", fontsize=6.7, fontweight="bold", color=INK)
+ax_c.text(74.5,  hy, "QTL coloc (H4)", ha="left", va="bottom", fontsize=6.7, fontweight="bold", color=C_TEAL)
+ax_c.text(96.0,  hy, "Studies", ha="left", va="bottom", fontsize=6.7, fontweight="bold", color=MUT)
+
+# Legend for dumbbell
+leg_c = [
+    Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.5, label="Healthy HSA cells"),
+    Line2D([], [], ls="", marker="o", color=C_UP, markersize=5.0, label="Disease HSA cells"),
+]
+ax_c.legend(handles=leg_c, loc="lower left", bbox_to_anchor=(0.64, -0.095), ncol=2, frameon=False, fontsize=6.3, handletextpad=0.3)
 
 ax_c.set_xlim(-106, 108)
 ax_c.set_ylim(-0.8, n_c + 0.35)
-ax_c.set_xticks([-40, -20, 0, 20, 30])
-ax_c.set_xticklabels(["−40", "−20", "0", "+20", "+30"], fontsize=6.8)
+ax_c.set_xticks([-40, -20, 0, 20])
+ax_c.set_xticklabels(["−40", "−20", "0", "+20"], fontsize=6.9)
 ax_c.set_yticks([])
-ax_c.set_xlabel("Median SpatialDM Δz (Disease − Matched Healthy; all FDR < 0.05; * = indel scored by AlphaGenome 2)", fontsize=7.1, color=INK)
-ax_c.set_title("Flagship AlphaGenome 2-prioritised, spatially rewired CCC circuits across 7 diseases",
-               fontsize=8.5, fontweight="bold", color=INK, loc="left", pad=10)
+ax_c.set_xlabel("Median SpatialDM Δz (Disease − Healthy; all FDR < 0.05; * = indel)", fontsize=7.4, color=INK)
+ax_c.set_title("Flagship HSA-contextualised AlphaGenome 2 disease-driver CCC circuits",
+               fontsize=9.0, fontweight="bold", color=INK, loc="left", pad=10)
 ax_c.spines["top"].set_visible(False); ax_c.spines["right"].set_visible(False); ax_c.spines["left"].set_visible(False)
-ax_c.text(-0.08, 1.04, "c", transform=ax_c.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_c.text(-0.04, 1.04, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # ── Panel d: Spatial Tissue Switch on Genetic Driver ITGA1 (GSE280313 Visium HD) ──
 d_gs = gridspec.GridSpecFromSubplotSpec(2, 2, height_ratios=[1.15, 0.85], width_ratios=[1.0, 1.0],
-                                        hspace=0.34, wspace=0.14, subplot_spec=bot_gs[1])
+                                        hspace=0.36, wspace=0.14, subplot_spec=bot_gs[1])
 ax_d1 = fig.add_subplot(d_gs[0, 0])
 ax_d2 = fig.add_subplot(d_gs[0, 1])
 ax_d3 = fig.add_subplot(d_gs[1, :])
@@ -450,13 +465,14 @@ _plot_switch_map(ax_d2, d_xy, d_g, "Colorectal cancer (Visium HD)", "GSE280313 G
 leg_d = [
     Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.5, label="COL15A1 (homeostatic)"),
     Line2D([], [], ls="", marker="o", color=C_UP, markersize=4.5, label="COL10A1 (tumour stroma)"),
-    Line2D([], [], ls="", marker="o", color=C_PURP, markersize=4.5, label="ITGA1 (AG2 colon driver)"),
+    Line2D([], [], ls="", marker="o", color=C_PURP, markersize=4.5, label="ITGA1 (GWAS driver)"),
 ]
-ax_d1.legend(handles=leg_d, loc="lower left", bbox_to_anchor=(-0.06, 1.13), ncol=3,
-             frameon=False, fontsize=6.3, handletextpad=0.3, columnspacing=0.8)
-ax_d1.text(-0.14, 1.24, "d", transform=ax_d1.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_d1.legend(handles=leg_d, loc="lower left", bbox_to_anchor=(-0.04, 1.13), ncol=3,
+             frameon=False, fontsize=6.4, handletextpad=0.3, columnspacing=0.8)
+ax_d1.text(-0.10, 1.27, "d", transform=ax_d1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_d1.text(0.02, 1.27, "Spatial ligand switch on genetic driver ITGA1 in colorectal cancer",
+           transform=ax_d1.transAxes, fontsize=9.0, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Bottom of Panel d: Multi-study SpatialDM z boxplot (ZERO STRIPES!)
 positions = [0.0, 0.72, 1.9, 2.62]
 box_data = [
     itg_tbl[(itg_tbl["pair"] == "COL15A1–ITGA1") & (itg_tbl["grp"] == "Healthy")]["z"].values,
@@ -485,10 +501,10 @@ ax_d3.set_xticks([0.36, 2.26])
 ax_d3.set_xticklabels([
     "COL15A1 → ITGA1\n" + r"($\Delta z = -35.8$, FDR = 0.037, 26/14 st)",
     "COL10A1 → ITGA1\n" + r"($\Delta z = +20.2$, FDR = $3.9\times 10^{-6}$, 25/8 st)",
-], fontsize=6.8, fontweight="bold", color=INK)
+], fontsize=6.9, fontweight="bold", color=INK)
 ax_d3.set_ylim(-25, 185)
-ax_d3.set_ylabel("Section SpatialDM z", fontsize=7.4, color=INK)
-ax_d3.set_title("ITGA1 (rs830888, AG2 colon DNASE = 0.20, eQTL H4 = 0.97) ligand switch",
+ax_d3.set_ylabel("Section SpatialDM z", fontsize=7.5, color=INK)
+ax_d3.set_title("ITGA1 (rs830888, HSA-AG2 D = 0.12 vs H = 0.09, eQTL H4 = 0.97) across colon cohorts",
                 fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=5)
 ax_d3.legend(
     handles=[
@@ -502,6 +518,5 @@ ax_d3.spines["top"].set_visible(False); ax_d3.spines["right"].set_visible(False)
 ax_d3.grid(axis="y", color=GRID, lw=0.6); ax_d3.set_axisbelow(True)
 
 for ext in ("png", "pdf", "svg"):
-    out = OUT_DIR / f"FIG3.{ext}"
-    fig.savefig(out, dpi=300 if ext == "png" else None)
-print(f"Saved AlphaGenome 2 FIG3.{{png,pdf,svg}} -> {OUT_DIR}")
+    fig.savefig(OUT_DIR / f"FIG3.{ext}", dpi=300 if ext == "png" else None)
+print(f"Saved HSA-contextualised AG2 FIG3.{{png,pdf,svg}} -> {OUT_DIR}")
