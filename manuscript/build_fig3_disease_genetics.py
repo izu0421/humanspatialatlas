@@ -299,53 +299,44 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Clean unstriped boxplots + jittered scatter of -log10(SpatialDM P) across Non-GWAS vs Coloc H4>=0.5 vs +HSA-AG2>=0.04
+# Panel a: Boxplots + jittered scatter of y = GWAS -log10(P) split by x = SpatialDM NS vs SpatialDM Sig (FDR < 0.05), H4 >= 0.5
 ax_a = fig.add_subplot(row1[0])
-rew["x_sdm"] = -np.log10(np.clip(rew["p_mwu"].astype(float), 1e-20, 1.0))
-rew["is_coloc"] = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
+adf_h4 = adf[adf["is_coloc"]].copy()
+g_ns  = adf_h4[~adf_h4["sig_sdm"]]["y_gwas"].values
+g_sig = adf_h4[adf_h4["sig_sdm"]]["y_gwas"].values
+p_mwu_a = mannwhitneyu(g_sig, g_ns, alternative="two-sided").pvalue
 
-v_bg  = rew[~rew["is_gwas"]]["x_sdm"].dropna().values
-v_col = rew[rew["is_coloc"]]["x_sdm"].dropna().values
-v_ag2 = rew[rew["is_nested_ag2"]]["x_sdm"].dropna().values
-p_col = mannwhitneyu(v_col, v_bg, alternative="greater").pvalue
-p_ag2 = mannwhitneyu(v_ag2, v_bg, alternative="greater").pvalue
+ax_a.set_yscale("log")
+ax_a.axhline(7.301, color=MUT, ls="--", lw=0.8, zorder=1)
+ax_a.text(-0.48, 7.6, "GWAS 5e−8", fontsize=5.6, color=MUT, ha="left", va="bottom")
 
 rng_a = np.random.default_rng(17)
 a_groups = [
-    (v_bg,  C_BG,   f"Non-GWAS\n(n={len(v_bg):,})",           1200, 5.5, 0.22),
-    (v_col, C_TEAL, f"GWAS + QTL\nH4≥0.5 (n={len(v_col)})",   len(v_col), 7.5, 0.35),
-    (v_ag2, C_PURP, f"+ HSA-AG2\n≥0.04 (n={len(v_ag2)})",     len(v_ag2), 9.0, 0.48),
+    (g_ns,  C_BG,   f"SpatialDM NS\n(n={len(g_ns)})"),
+    (g_sig, C_PURP, f"SpatialDM sig.\nFDR < 0.05 (n={len(g_sig)})"),
 ]
-ax_a.axhline(2.0, color=MUT, ls="--", lw=0.8, zorder=1)
-ax_a.text(-0.50, 2.18, "FDR < 0.05", fontsize=5.8, color=MUT, ha="left", va="bottom")
-
-for xi, (arr, col, lbl, n_pts, sz, alp) in enumerate(a_groups):
-    pts = rng_a.choice(arr, size=min(n_pts, len(arr)), replace=False) if len(arr) > n_pts else arr
-    pts_c = np.clip(pts, 0, 11.2)
-    jx = xi + rng_a.uniform(-0.22, 0.22, size=len(pts_c))
-    ax_a.scatter(jx, pts_c, s=sz, color=col, alpha=alp, linewidths=0, rasterized=True, zorder=2)
-    ax_a.boxplot([np.clip(arr, 0, 11.2)], positions=[xi], widths=0.46, patch_artist=True, showfliers=False,
+for xi, (arr, col, lbl) in enumerate(a_groups):
+    jx = xi + rng_a.uniform(-0.20, 0.20, size=len(arr))
+    ax_a.scatter(jx, arr, s=11, color=col, alpha=0.45 if xi == 0 else 0.65, linewidths=0, zorder=2)
+    ax_a.boxplot([arr], positions=[xi], widths=0.44, patch_artist=True, showfliers=False,
                  medianprops=dict(color=INK, lw=1.4),
-                 boxprops=dict(facecolor=col, edgecolor=INK, lw=0.8, alpha=0.88),
+                 boxprops=dict(facecolor=col, edgecolor=INK, lw=0.8, alpha=0.85),
                  whiskerprops=dict(color=INK, lw=0.8), capprops=dict(color=INK, lw=0.8), zorder=3)
-    ax_a.text(xi, np.median(arr) + 0.14, f"{np.median(arr):.2f}", ha="center", va="bottom",
-              fontsize=6.1, fontweight="bold", color=INK, zorder=5)
+    ax_a.text(xi, np.median(arr) * 1.07, f"{np.median(arr):.1f}", ha="center", va="bottom",
+              fontsize=6.4, fontweight="bold", color=INK, zorder=5)
 
-# Significance brackets vs Non-GWAS
-def _add_bracket(ax, x1, x2, y, h, txt):
-    ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], color=INK, lw=0.8, zorder=4)
-    ax.text((x1 + x2) / 2, y + h + 0.12, txt, ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=INK)
+# Two-sided Mann-Whitney bracket
+ax_a.plot([0, 0, 1, 1], [102, 112, 112, 102], color=INK, lw=0.8, zorder=4)
+ax_a.text(0.5, 115, f"MWU P = {p_mwu_a:.2g} (NS)", ha="center", va="bottom", fontsize=6.4, color=MUT)
 
-_add_bracket(ax_a, 0, 1, 11.55, 0.28, f"P = {p_col:.1e} ***")
-_add_bracket(ax_a, 0, 2, 12.65, 0.28, f"P = {p_ag2:.1e} ****")
-
-ax_a.set_xlim(-0.55, 2.55)
-ax_a.set_ylim(-0.2, 13.85)
-ax_a.set_yticks([0, 2, 4, 6, 8, 10])
-ax_a.set_xticks([0, 1, 2])
-ax_a.set_xticklabels([g[2] for g in a_groups], fontsize=6.9, color=INK)
-ax_a.set_ylabel("SpatialDM disease vs healthy (−log10 P)", fontsize=7.6, color=INK)
-ax_a.set_title("Colocalised GWAS–QTL & HSA-AG2 enrich SpatialDM −log10 P", fontsize=8.2, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.set_xlim(-0.55, 1.55)
+ax_a.set_ylim(5.0, 160)
+ax_a.set_yticks([5, 8, 15, 30, 60, 100])
+ax_a.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+ax_a.set_xticks([0, 1])
+ax_a.set_xticklabels([g[2] for g in a_groups], fontsize=7.2, color=INK)
+ax_a.set_ylabel("Human GWAS significance (−log10 P, log scale)", fontsize=7.6, color=INK)
+ax_a.set_title("GWAS −log10 P by SpatialDM significance (H4 ≥ 0.5)", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
 ax_a.grid(axis="y", color=GRID, lw=0.5); ax_a.set_axisbelow(True)
 ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
