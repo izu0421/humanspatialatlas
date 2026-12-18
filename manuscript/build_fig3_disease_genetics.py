@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.compute as pc
 import pyarrow.dataset as pads
-from scipy.stats import fisher_exact, wilcoxon
+from scipy.stats import fisher_exact, mannwhitneyu, wilcoxon
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -299,58 +299,55 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Scatter of -log10(SpatialDM P) vs -log10(GWAS P) restricted to colocalised (H4 >= 0.5) genes, colored by disease
+# Panel a: Clean unstriped boxplots + jittered scatter of -log10(SpatialDM P) across Non-GWAS vs Coloc H4>=0.5 vs +HSA-AG2>=0.04
 ax_a = fig.add_subplot(row1[0])
-ax_a.set_yscale("log")
-ax_a.axvline(2.0, color=MUT, ls="--", lw=0.85, zorder=1)
-ax_a.axhline(7.301, color=MUT, ls="--", lw=0.85, zorder=1)
-ax_a.axvspan(2.0, 15.2, ymin=0.14, ymax=1.0, color="#F8F6FB", alpha=0.55, zorder=0)
+rew["x_sdm"] = -np.log10(np.clip(rew["p_mwu"].astype(float), 1e-20, 1.0))
+rew["is_coloc"] = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 
-adf_h4 = adf[adf["is_coloc"]].copy()
-a_ns  = adf_h4[~adf_h4["sig_sdm"]]
-a_sig = adf_h4[adf_h4["sig_sdm"]]
-ax_a.scatter(a_ns["x_sdm"], a_ns["y_gwas"], s=16, color="#CFD4DE", alpha=0.6, linewidths=0, label=f"NS SpatialDM (n={len(a_ns)})", zorder=2)
+v_bg  = rew[~rew["is_gwas"]]["x_sdm"].dropna().values
+v_col = rew[rew["is_coloc"]]["x_sdm"].dropna().values
+v_ag2 = rew[rew["is_nested_ag2"]]["x_sdm"].dropna().values
+p_col = mannwhitneyu(v_col, v_bg, alternative="greater").pvalue
+p_ag2 = mannwhitneyu(v_ag2, v_bg, alternative="greater").pvalue
 
-# Color significant SpatialDM pairs by disease
-for dis_k in ["IBD", "Colorectal_cancer", "Breast_cancer", "Alzheimers_disease", "Dermatitis", "Lung_cancer", "IPF_ILD", "Rheumatoid_arthritis"]:
-    sub_d = a_sig[a_sig["disease"] == dis_k]
-    if len(sub_d) == 0: continue
-    d_lbl, d_col = DIS_META[dis_k]
-    ax_a.scatter(sub_d["x_sdm"], sub_d["y_gwas"], s=28, color=d_col, alpha=0.90, edgecolor="white", lw=0.35,
-                 label=f"{d_lbl} ({len(sub_d)})", zorder=3)
-
-CALLOUTS_A = [
-    ("IBD",                "IL23A→IL23R",       "IL23A→IL23R",       (10, -3)),
-    ("IBD",                "PDGFB→PDGFRB",      "PDGFB→PDGFRB",      (8, 3)),
-    ("IBD",                "TNFSF15→TNFRSF25",  "TNFSF15→TNFRSF25",  (8, 2)),
-    ("Breast_cancer",      "NTN4→NTRK2",        "NTN4→NTRK2",        (8, 12)),
-    ("IBD",                "PTGES2→PTGER4",     "PTGES2→PTGER4",     (12, -2)),
-    ("IBD",                "ICAM1→ITGAL",       "ICAM1→ITGAL",       (12, 10)),
-    ("Colorectal_cancer",  "COL10A1→ITGA1",     "COL10A1→ITGA1",     (6, -15)),
-    ("IBD",                "DHCR7→RORC",        "DHCR7→RORC",        (-46, 12)),
+rng_a = np.random.default_rng(17)
+a_groups = [
+    (v_bg,  C_BG,   f"Non-GWAS\n(n={len(v_bg):,})",           1200, 5.5, 0.22),
+    (v_col, C_TEAL, f"GWAS + QTL\nH4≥0.5 (n={len(v_col)})",   len(v_col), 7.5, 0.35),
+    (v_ag2, C_PURP, f"+ HSA-AG2\n≥0.04 (n={len(v_ag2)})",     len(v_ag2), 9.0, 0.48),
 ]
-for dis, pr, lbl, (dx, dy) in CALLOUTS_A:
-    sub = a_sig[(a_sig["disease"] == dis) & (a_sig["pair"] == pr)]
-    if len(sub):
-        r0 = sub.iloc[0]
-        ax_a.annotate(
-            lbl, xy=(r0["x_sdm"], r0["y_gwas"]),
-            xytext=(dx, dy), textcoords="offset points",
-            fontsize=5.9, fontweight="bold" if pr in ("COL10A1→ITGA1", "NTN4→NTRK2", "IL23A→IL23R") else "normal",
-            color=INK, arrowprops=dict(arrowstyle="-", color="#888", lw=0.5), zorder=5,
-        )
+ax_a.axhline(2.0, color=MUT, ls="--", lw=0.8, zorder=1)
+ax_a.text(-0.50, 2.18, "FDR < 0.05", fontsize=5.8, color=MUT, ha="left", va="bottom")
 
-ax_a.text(2.15, 5.4, "SpatialDM FDR < 0.05 (OR=1.30 ** vs non-GWAS)", fontsize=5.6, color=MUT, va="bottom")
-ax_a.set_xlim(-0.3, 14.8)
-ax_a.set_ylim(5.0, 130)
-ax_a.set_yticks([5, 8, 15, 30, 60, 100])
-ax_a.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-ax_a.set_xlabel("SpatialDM disease vs healthy (−log10 P)", fontsize=7.6, color=INK)
-ax_a.set_ylabel("Human GWAS significance (−log10 P, log scale)", fontsize=7.6, color=INK)
-ax_a.set_title("Colocalised GWAS–QTL CCC pairs (H4 ≥ 0.5, n = 615)", fontsize=8.4, fontweight="bold", color=INK, loc="left", pad=8)
-ax_a.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.5, ncol=1)
+for xi, (arr, col, lbl, n_pts, sz, alp) in enumerate(a_groups):
+    pts = rng_a.choice(arr, size=min(n_pts, len(arr)), replace=False) if len(arr) > n_pts else arr
+    pts_c = np.clip(pts, 0, 11.2)
+    jx = xi + rng_a.uniform(-0.22, 0.22, size=len(pts_c))
+    ax_a.scatter(jx, pts_c, s=sz, color=col, alpha=alp, linewidths=0, rasterized=True, zorder=2)
+    ax_a.boxplot([np.clip(arr, 0, 11.2)], positions=[xi], widths=0.46, patch_artist=True, showfliers=False,
+                 medianprops=dict(color=INK, lw=1.4),
+                 boxprops=dict(facecolor=col, edgecolor=INK, lw=0.8, alpha=0.88),
+                 whiskerprops=dict(color=INK, lw=0.8), capprops=dict(color=INK, lw=0.8), zorder=3)
+    ax_a.text(xi, np.median(arr) + 0.14, f"{np.median(arr):.2f}", ha="center", va="bottom",
+              fontsize=6.1, fontweight="bold", color=INK, zorder=5)
+
+# Significance brackets vs Non-GWAS
+def _add_bracket(ax, x1, x2, y, h, txt):
+    ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], color=INK, lw=0.8, zorder=4)
+    ax.text((x1 + x2) / 2, y + h + 0.12, txt, ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=INK)
+
+_add_bracket(ax_a, 0, 1, 11.55, 0.28, f"P = {p_col:.1e} ***")
+_add_bracket(ax_a, 0, 2, 12.65, 0.28, f"P = {p_ag2:.1e} ****")
+
+ax_a.set_xlim(-0.55, 2.55)
+ax_a.set_ylim(-0.2, 13.85)
+ax_a.set_yticks([0, 2, 4, 6, 8, 10])
+ax_a.set_xticks([0, 1, 2])
+ax_a.set_xticklabels([g[2] for g in a_groups], fontsize=6.9, color=INK)
+ax_a.set_ylabel("SpatialDM disease vs healthy (−log10 P)", fontsize=7.6, color=INK)
+ax_a.set_title("Colocalised GWAS–QTL & HSA-AG2 enrich SpatialDM −log10 P", fontsize=8.2, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
-ax_a.grid(color=GRID, lw=0.5); ax_a.set_axisbelow(True)
+ax_a.grid(axis="y", color=GRID, lw=0.5); ax_a.set_axisbelow(True)
 ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # Panel b: HSA-cell-contextualised AlphaGenome 2 — focused on the 61 bar-4 drivers (260 pairs)
