@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
-Build Main Figure 3 (6 panels, a-f):
+Build Main Figure 3 (7 panels, a-g):
   a. Genetics + AlphaGenome 2 (v2) enrichment ladder for disease SpatialDM z differences
   b. HSA-cell-contextualised AlphaGenome 2 (Disease vs Matched-Healthy HSA cells, 300 variants)
   c. Biological QTL direction decoding (Risk-UP vs Risk-DOWN) vs disease SpatialDM Δz (59 decoded loci)
   d. Flagship genetically anchored CCC targets table (QTL direction, SpatialDM Δz, HSA-AG2 D vs H,
-     HSA healthy-organ spatial footprint <=15 safe vs >15 broad, drug/repurposing status — no CellGemma)
-  e. Tissue-specific genetic polarity of NTN4: Risk-UP in CRC (NTN4->UNC5B) vs Risk-DOWN protective in Breast (NTN4->NTRK2)
-  f. Spatial ligand switch on genetic driver ITGA1 (rs830888) in colorectal cancer (Visium HD + cohorts)
-
-Also keeps Extended Data Figure 7 (EDF_DISEASE_COVERAGE) up to date.
+     HSA healthy-organ spatial footprint <=15 safe vs >15 broad, drug/repurposing status)
+  e. Multi-study in situ downstream target-gene activation in Ligand-proximal vs Ligand-distant
+     Receptor+ cells (expression-matched excess Cohen's d across independent studies)
+  f. Spatial distance-decay of downstream programmes (Q1 closest -> Q5 farthest from Ligand+ senders)
+     and individual canonical downstream effector genes for COL10A1->ITGA1 vs COL15A1->ITGA1 in CRC
+  g. Matched Visium HD healthy colon vs CRC (GSE280313) ITGA1 (rs830888) ligand switch + colon cohorts
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.compute as pc
 import pyarrow.dataset as pads
-from scipy.stats import fisher_exact
+from scipy.stats import fisher_exact, wilcoxon
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -67,28 +68,23 @@ DIS_META = {
     "Dermatitis":         ("Dermatitis",        "#C98A2E"),
     "Heart_failure":      ("Heart failure",     "#7A5C58"),
 }
-DIS_ORDER = ["Breast_cancer", "Colorectal_cancer", "Lung_cancer", "Alzheimers_disease",
-             "IBD", "Dermatitis", "IPF_ILD", "Heart_failure"]
 
 # ── Load core datasets ─────────────────────────────────────────────────────
-summ = pd.read_csv(LR / "bench" / "gwas_disease_ccc_summary.csv")
 rew  = pd.read_parquet(LR / "bench" / "gwas_disease_ccc_rewiring.parquet")
 targ = pd.read_csv(GDIR / "disease_ccc_gwas_targets.csv")
 ag2_org = pd.read_csv(GDIR / "disease_ccc_gwas_ag2_scored.csv")
 ag2_ctx = pd.read_csv(GDIR / "disease_ccc_gwas_ag2_hsa_contextualised.csv")
 coloc = pd.read_csv(GDIR / "coloc_biological_drug_targets.csv")
 cg_meta = pd.read_csv(GDIR / "cellgemma_flagship_unbatched.csv")  # only for healthy_footprint_organs & approved_blocker lookup
-
-# Build organ-footprint & approved-blocker lookup from healthy HSA footprint + drug2cell
-fp_lookup = dict(zip(cg_meta["gene"], cg_meta["healthy_footprint_organs"]))
-drg_lookup = dict(zip(cg_meta["gene"], cg_meta["approved_blocker"]))
+ds_act  = pd.read_csv(GDIR / "downstream_excess_activation.csv")
+ds_dec  = pd.read_csv(GDIR / "downstream_distance_decay.csv")
+ds_gen  = pd.read_csv(GDIR / "downstream_itga1_genes.csv")
 
 rew = rew[rew["disease"].isin(DIS_META)].copy()
 targ = targ[targ["disease"].isin(DIS_META)].copy()
 ag2_org = ag2_org[ag2_org["disease"].isin(DIS_META)].copy()
 ag2_ctx = ag2_ctx[ag2_ctx["disease"].isin(DIS_META)].copy()
 coloc = coloc[coloc["disease"].isin(DIS_META)].copy()
-summ = summ[summ["disease"].isin(DIS_META)].copy()
 
 # ── 1. Panel a enrichment metrics ──────────────────────────────────────────
 ag2_org["is_coloc"] = ag2_org["top_coloc_h4"].fillna(0) >= 0.5
@@ -130,19 +126,17 @@ sig_dg = set(zip(rew.loc[rew["sig_any"], "disease"], rew.loc[rew["sig_any"], "ge
          set(zip(rew.loc[rew["sig_any"], "disease"], rew.loc[rew["sig_any"], "gene_b"]))
 ctx = ag2_ctx[ag2_ctx["ag2_ctx_status"] == "ok"].copy()
 ctx["is_rewired"] = [(d, g) in sig_dg for d, g in zip(ctx["disease"], ctx["gene"])]
-ctx["dis_amp"] = ctx["ag2_dis_chrom_abs"] > ctx["ag2_hlth_chrom_abs"]
 
 # ── 3. Panel c data: Biological QTL direction vs SpatialDM Δz ──────────────
 qdf = coloc[coloc["risk_qtl_dir"].isin(["Risk-UP (Inhibit)", "Risk-DOWN (Protective)"])].copy()
 qdf["is_up"] = qdf["risk_qtl_dir"] == "Risk-UP (Inhibit)"
 qdf["signed_h4"] = np.where(qdf["is_up"], qdf["top_coloc_h4"], -qdf["top_coloc_h4"])
-qdf["is_concordant"] = (qdf["is_up"] & (qdf["delta_z"] > 0)) | ((~qdf["is_up"]) & (qdf["delta_z"] < 0))
 n_up_pos = int((qdf["is_up"] & (qdf["delta_z"] > 0)).sum())
 n_up_tot = int(qdf["is_up"].sum())
 n_dn_neg = int(((~qdf["is_up"]) & (qdf["delta_z"] < 0)).sum())
 n_dn_tot = int((~qdf["is_up"]).sum())
 
-# ── 4. Panel d data: Clean flagship table (NO CellGemma!) ──────────────────
+# ── 4. Panel d data: Clean flagship table (NO CellGemma) ───────────────────
 DIS_ORGAN = {
     "Alzheimers_disease": "brain",
     "IBD":                "large_intestine",
@@ -171,15 +165,11 @@ def _short_ct(s: str, organ: str) -> str:
         "nk/ilc": "NK/ILC",
     }.get(t, str(s).strip().capitalize())
 
-# Build curated 15-row flagship table from cg_meta + ag2_ctx (11 Risk-UP/Switch + 4 Risk-DOWN/Protect)
-# Drop CXCR1 (near-zero Δz=+1.0, low AG2) so table is crisp, balanced and covers all 5 major diseases
 KEEP_TABLE = [
-    # Narrow-footprint Risk-UP (safe <=15 org)
     ("Colorectal_cancer",  "NTN4"),
     ("IBD",                "RSPO3"),
     ("IBD",                "RNASET2"),
     ("IBD",                "TNFSF11"),
-    # Broad-footprint Risk-UP / Switch (>15 org)
     ("Colorectal_cancer",  "ITGA1"),
     ("Dermatitis",         "CCR7"),
     ("Alzheimers_disease", "TREM2"),
@@ -187,7 +177,6 @@ KEEP_TABLE = [
     ("Dermatitis",         "IL15"),
     ("Alzheimers_disease", "LILRB2"),
     ("Colorectal_cancer",  "PTGER4"),
-    # Protective Risk-DOWN (avoid blocking)
     ("Breast_cancer",      "NTN4"),
     ("Breast_cancer",      "TGFBR2"),
     ("IBD",                "PDGFB"),
@@ -214,24 +203,16 @@ for dis, gene in KEEP_TABLE:
     else:
         cs, cr = "Immune", "Immune"
     rows_d.append({
-        "disease": dis,
-        "gene": gene,
-        "pair": r0["pair"],
-        "ct_sender": cs,
-        "ct_receiver": cr,
-        "category": r0["category"],
-        "is_prot": int("Protect" in str(r0["category"])),
-        "coloc_h4": float(r0["coloc_h4"]),
-        "delta_z": float(r0["delta_z"]),
-        "ag2_dis": float(ag["ag2_dis_chrom_abs"]),
-        "ag2_hlth": float(ag["ag2_hlth_chrom_abs"]),
-        "fp": int(r0["healthy_footprint_organs"]),
-        "approved_blocker": str(r0["approved_blocker"]),
+        "disease": dis, "gene": gene, "pair": r0["pair"],
+        "ct_sender": cs, "ct_receiver": cr,
+        "category": r0["category"], "is_prot": int("Protect" in str(r0["category"])),
+        "coloc_h4": float(r0["coloc_h4"]), "delta_z": float(r0["delta_z"]),
+        "ag2_dis": float(ag["ag2_dis_chrom_abs"]), "ag2_hlth": float(ag["ag2_hlth_chrom_abs"]),
+        "fp": int(r0["healthy_footprint_organs"]), "approved_blocker": str(r0["approved_blocker"]),
     })
 cdf = pd.DataFrame(rows_d)
-print(f"Prepared {len(cdf)} genetically anchored targets for Panel d (no CellGemma).")
 
-# ── 5. Load spatial & cohort data for Panels e (NTN4 polarity) and f (ITGA1 switch) ──
+# ── 5. Load spatial & cohort data for Panel g (ITGA1 Visium HD switch) ─────
 sys.path.insert(0, str(LR))
 from run_scoring import tag
 
@@ -249,29 +230,9 @@ s_df["tl"] = s_df["tissue"].astype(str).str.lower()
 is_hlth = s_df["d1"].isin(["healthy", "normal", "control"]) | s_df["d2"].eq("healthy")
 is_crc  = s_df["d2"].eq("colorectal_cancer")
 is_hcol = is_hlth & s_df["tl"].str.contains("colon|rectum|colorect|intestin|cecum")
-is_brca = s_df["d2"].eq("breast_cancer")
-is_hbr  = is_hlth & s_df["tl"].str.contains("breast|mammary")
-
 sub_colon = pd.concat([s_df[is_crc].assign(grp="Disease"), s_df[is_hcol].assign(grp="Healthy")], ignore_index=True)
-sub_breast = pd.concat([s_df[is_brca].assign(grp="Disease"), s_df[is_hbr].assign(grp="Healthy")], ignore_index=True)
 
-all_samps = list(set(sub_colon["sample"].tolist() + sub_breast["sample"].tolist()))
 pds = pads.dataset(f"{LR}/pair_sample_long_v2.parquet")
-
-# Panel e: NTN4->UNC5B in colon & NTN4->NTRK2 in breast
-ntn_tbl = pds.to_table(
-    columns=["gene_a", "gene_b", "z", "sample"],
-    filter=(
-        (((pc.field("gene_a") == "NTN4") & (pc.field("gene_b") == "UNC5B"))
-         | ((pc.field("gene_a") == "NTN4") & (pc.field("gene_b") == "NTRK2")))
-        & pc.field("sample").isin(all_samps)
-    ),
-).to_pandas()
-ntn_tbl = ntn_tbl[np.isfinite(ntn_tbl["z"])]
-ntn_crc = ntn_tbl[(ntn_tbl["gene_a"] == "NTN4") & (ntn_tbl["gene_b"] == "UNC5B")].merge(sub_colon[["sample", "grp"]], on="sample")
-ntn_br  = ntn_tbl[(ntn_tbl["gene_a"] == "NTN4") & (ntn_tbl["gene_b"] == "NTRK2")].merge(sub_breast[["sample", "grp"]], on="sample")
-
-# Panel f: ITGA1 switch in colon
 itg_tbl = pds.to_table(
     columns=["gene_a", "gene_b", "z", "sample"],
     filter=(
@@ -284,7 +245,6 @@ itg_tbl["pair"] = itg_tbl["gene_a"] + "–" + itg_tbl["gene_b"]
 itg_tbl = itg_tbl.merge(sub_colon[["sample", "grp"]], on="sample", how="inner")
 itg_tbl = itg_tbl[np.isfinite(itg_tbl["z"])]
 
-# Visium HD sections for Panel f
 H_PATH = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280313_GSM8594562_2c9fa0fc.h5ad")
 D_PATH = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280313_GSM8594561_5789adfa.h5ad")
 
@@ -311,23 +271,24 @@ def _load_spatial_genes(path: Path, genes: list[str], max_pts: int = 35000):
 h_xy, h_g = _load_spatial_genes(H_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 d_xy, d_g = _load_spatial_genes(D_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 
-# ── Assemble 6-panel (a-f) Main Figure 3 ──────────────────────────────────
-fig = plt.figure(figsize=(16.2, 16.4), dpi=300)
-outer = gridspec.GridSpec(3, 1, height_ratios=[0.95, 1.38, 1.08], hspace=0.28, figure=fig,
+# ── Assemble 7-panel (a-g) Main Figure 3 ──────────────────────────────────
+fig = plt.figure(figsize=(16.6, 17.6), dpi=300)
+outer = gridspec.GridSpec(3, 1, height_ratios=[0.90, 1.26, 1.24], hspace=0.28, figure=fig,
                           left=0.055, right=0.985, top=0.96, bottom=0.04)
+
+def _pstars(p):
+    if pd.isna(p): return ""
+    if p < 1e-4: return "****"
+    if p < 1e-3: return "***"
+    if p < 1e-2: return "**"
+    if p < 0.05: return "*"
+    return ""
 
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
 # Panel a: Enrichment ladder
 ax_a = fig.add_subplot(row1[0])
-def _pstars(p):
-    if p < 1e-4: return "****"
-    if p < 1e-3: return "***"
-    if p < 1e-2: return "**"
-    if p < 0.05: return "*"
-    return "NS"
-
 xs = np.arange(len(tiers))
 vals = [t[1] for t in tiers]
 cols = [t[5] for t in tiers]
@@ -337,20 +298,19 @@ for xi, (lab, pct, or_, p, n, _) in enumerate(tiers):
     if xi == 0:
         ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\n(n={n:,})", ha="center", va="bottom", fontsize=6.4, color=MUT)
     else:
-        st = _pstars(p)
+        st = _pstars(p) or "NS"
         ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\nOR={or_:.2f} {st}\n(n={n:,})",
                   ha="center", va="bottom", fontsize=6.2, fontweight="bold" if p < 0.05 else "normal", color=INK)
 ax_a.set_xticks(xs)
 ax_a.set_xticklabels([t[0] for t in tiers], fontsize=6.8, color=INK)
 ax_a.set_ylim(0, 48)
 ax_a.set_ylabel("Pairs with significant SpatialDM Δz (%)\n(disease vs healthy, FDR < 0.05)", fontsize=7.8, color=INK)
-ax_a.set_title("Genetics + AlphaGenome 2 enrich SpatialDM Δz",
-               fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.set_title("Genetics + AlphaGenome 2 enrich SpatialDM Δz", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
 ax_a.grid(axis="y", color=GRID, lw=0.6); ax_a.set_axisbelow(True)
 ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel b: HSA-cell-contextualised AlphaGenome 2 (Disease vs Healthy HSA cells)
+# Panel b: HSA-cell-contextualised AlphaGenome 2
 ax_b = fig.add_subplot(row1[1])
 ax_b.plot([0, 0.46], [0, 0.46], color=MUT, ls="--", lw=0.9, zorder=1)
 ax_b.fill_between([0, 0.46], [0, 0.46], [0.46, 0.46], color="#FBF3F2", alpha=0.55, zorder=0)
@@ -394,23 +354,20 @@ ax_b.text(0.44, 0.03, "Stronger in Healthy HSA cells\n(homeostatic loss)", fonts
 ax_b.set_xlim(-0.01, 0.46); ax_b.set_ylim(-0.01, 0.46)
 ax_b.set_xlabel("AG2 chromatin impact in Matched Healthy HSA cells", fontsize=7.6, color=INK)
 ax_b.set_ylabel("AG2 chromatin impact in Disease HSA cells", fontsize=7.6, color=INK)
-ax_b.set_title("AlphaGenome 2 contextualised on HSA cells",
-               fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
+ax_b.set_title("AlphaGenome 2 contextualised on HSA cells", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
 ax_b.legend(loc="lower right", bbox_to_anchor=(0.99, 0.14), frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.2)
 ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
 ax_b.grid(color=GRID, lw=0.5); ax_b.set_axisbelow(True)
 ax_b.text(-0.13, 1.07, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel c: Biological QTL direction decoding (sign[GWAS β] x sign[QTL β]) vs Disease SpatialDM Δz
+# Panel c: Biological QTL direction vs SpatialDM Δz
 ax_c = fig.add_subplot(row1[2])
 ax_c.axhline(0, color=MUT, ls="--", lw=0.85, zorder=1)
 ax_c.axvline(0, color=MUT, ls="--", lw=0.85, zorder=1)
 ax_c.axvspan(0, 1.15, ymin=0.55, ymax=1.0, color="#FBF3F2", alpha=0.65, zorder=0)
 ax_c.axvspan(-1.15, 0, ymin=0.0, ymax=0.55, color="#F2F6FB", alpha=0.65, zorder=0)
 
-# Clip extreme LAMC1 (-65.9) slightly to keep y-axis readable while preserving exact value
 y_clip = np.clip(qdf["delta_z"].values, -52, 46)
-# Add tiny deterministic jitter in x so H4=1.0 points separate cleanly
 rng_c = np.random.default_rng(7)
 x_jit = qdf["signed_h4"].values + rng_c.uniform(-0.045, 0.045, size=len(qdf))
 x_jit = np.where(qdf["is_up"].values, np.clip(x_jit, 0.48, 1.05), np.clip(x_jit, -1.05, -0.48))
@@ -420,7 +377,6 @@ for idx, (_, r) in enumerate(qdf.iterrows()):
     sz = 42 if col != "#9AA0AC" else 22
     ax_c.scatter(x_jit[idx], y_clip[idx], s=sz, color=col, alpha=0.9, edgecolor="white", lw=0.45, zorder=3)
 
-# Annotate key concordant Risk-UP, Risk-DOWN, and NTN4 opposite polarity
 CALLOUTS_C = [
     ("Colorectal_cancer",  "CDH1",   "CDH1→ITGA2 (CRC)",      (-68, -14)),
     ("Dermatitis",         "CCR7",   "CCL19→CCR7 (Derm)",     (-76, 6)),
@@ -442,8 +398,7 @@ for dis, gene, lbl, (dx, dy) in CALLOUTS_C:
             xytext=(dx, dy), textcoords="offset points",
             fontsize=6.1, fontweight="bold" if is_ntn else "normal",
             color=(C_UP if dis == "Colorectal_cancer" else C_DN) if is_ntn else INK,
-            arrowprops=dict(arrowstyle="-", color="#888", lw=0.5),
-            zorder=5,
+            arrowprops=dict(arrowstyle="-", color="#888", lw=0.5), zorder=5,
         )
 
 ax_c.text(0.05, 44.5, f"Concordant Risk-UP\n({n_up_pos}/{n_up_tot} gained in disease)\n→ Blockable targets",
@@ -456,13 +411,12 @@ ax_c.set_xticks([-1.0, -0.5, 0.0, 0.5, 1.0])
 ax_c.set_xticklabels(["−1.0\nRisk-DOWN", "−0.5", "0", "+0.5", "+1.0\nRisk-UP"], fontsize=6.6, color=INK)
 ax_c.set_xlabel("Biological QTL direction × colocalisation H4\n(sign[GWAS β × QTL β] × H4)", fontsize=7.6, color=INK)
 ax_c.set_ylabel("Disease vs Healthy SpatialDM Δz", fontsize=7.6, color=INK)
-ax_c.set_title("Biological QTL direction vs disease SpatialDM Δz",
-               fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
+ax_c.set_title("Biological QTL direction vs disease SpatialDM Δz", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
 ax_c.spines["top"].set_visible(False); ax_c.spines["right"].set_visible(False)
 ax_c.grid(color=GRID, lw=0.5); ax_c.set_axisbelow(True)
 ax_c.text(-0.13, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── ROW 2: Panel d — Full-width clean table (NO CellGemma!) ────────────────
+# ── ROW 2: Panel d — Full-width clean table ───────────────────────────────
 ax_d = fig.add_subplot(outer[1])
 n_c = len(cdf)
 n_blk = int((cdf["is_prot"] == 0).sum())
@@ -499,7 +453,6 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     g_col = C_DN if is_p else C_UP
     ax_d.text(-42, yi, f"{g_lbl} ({r['coloc_h4']:.2f})", ha="left", va="center", fontsize=6.5, fontweight="bold", color=g_col)
 
-    # SpatialDM Δz diverging bar
     dz = float(r["delta_z"])
     dz_c = C_UP if dz >= 0 else C_DN
     ax_d.barh(yi, dz * X_DZ_SC, left=X_DZ0, height=0.52, color=dz_c, alpha=0.9, zorder=3)
@@ -508,7 +461,6 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     else:
         ax_d.text(X_DZ0 + dz * X_DZ_SC - 1.0, yi, f"{dz:+.1f}", ha="right", va="center", fontsize=6.2, fontweight="bold", color=C_DN)
 
-    # HSA-AG2 Disease vs Healthy dumbbell
     xh = X_AG0 + float(r["ag2_hlth"]) * X_AG_SC
     xd = X_AG0 + float(r["ag2_dis"])  * X_AG_SC
     ax_d.plot([xh, xd], [yi, yi], color="#7B8290", lw=1.2, zorder=2)
@@ -516,7 +468,6 @@ for i, (_, r) in enumerate(cdf.iterrows()):
     ax_d.scatter([xd], [yi], s=30, color=C_UP, edgecolor="white", lw=0.4, zorder=5)
     ax_d.text(max(xh, xd) + 1.3, yi, f"{r['ag2_dis']:.2f}", ha="left", va="center", fontsize=6.0, color=INK)
 
-    # Healthy-organ Spatial Safety Footprint bar
     fp = int(r["fp"])
     fp_col = C_TEAL if fp <= 15 else C_CORAL
     ax_d.barh(yi, fp * X_FP_SC, left=X_FP0, height=0.52, color=fp_col, alpha=0.9, zorder=3)
@@ -524,7 +475,6 @@ for i, (_, r) in enumerate(cdf.iterrows()):
               fontweight="bold" if fp <= 15 else "normal", color=C_TEAL if fp <= 15 else INK,
               bbox=dict(facecolor="white", edgecolor="none", pad=0.35, alpha=0.85), zorder=4)
 
-    # Status
     drg = str(r["approved_blocker"])
     if "DENOSUMAB" in drg:
         d_txt, dc = "Denosumab (Repurp.)", C_TEAL
@@ -554,69 +504,135 @@ for sp in ax_d.spines.values():
     sp.set_visible(False)
 ax_d.text(-0.025, 1.03, "d", transform=ax_d.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── ROW 3: Panels e (NTN4 tissue polarity) + f (ITGA1 Visium HD ligand switch) ──
-row3 = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[0.95, 1.35], wspace=0.22, subplot_spec=outer[2])
+# ── ROW 3: Panels e (Downstream pathway activation) + f (Spatial decay & ITGA1 genes) + g (Visium HD ITGA1 switch) ──
+# Use a 0.25 left spacer column so Panel e's long y-labels never clip the left margin!
+row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.25, 0.92, 1.04, 1.22], wspace=0.25, subplot_spec=outer[2])
 
-# Panel e: NTN4 tissue-specific genetic polarity (CRC Risk-UP vs Breast Risk-DOWN)
-e_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.55, 0.85], wspace=0.30, subplot_spec=row3[0])
-ax_e1 = fig.add_subplot(e_gs[0])
-ax_e2 = fig.add_subplot(e_gs[1])
-
-rng_e = np.random.default_rng(11)
-e_groups = [
-    (ntn_crc[ntn_crc["grp"] == "Healthy"]["z"].values, C_DN,  "Healthy\ncolon"),
-    (ntn_crc[ntn_crc["grp"] == "Disease"]["z"].values, C_UP,  "CRC\n(Risk-UP)"),
-    (ntn_br[ntn_br["grp"] == "Healthy"]["z"].values,   C_DN,  "Healthy\nbreast"),
-    (ntn_br[ntn_br["grp"] == "Disease"]["z"].values,   "#88B2D8", "Breast ca.\n(Risk-DOWN)"),
+# Panel e: Multi-study expression-matched downstream pathway activation in Receptor+ cells
+ax_e = fig.add_subplot(row3[1])
+E_ORDER = [
+    ("Colorectal_cancer", "COL10A1->ITGA1",     "CRC: COL10A1→ITGA1\n(FAK / EMT / Invasion)"),
+    ("Dermatitis",        "CCL19->CCR7",        "Derm: CCL19→CCR7\n(T homing / Lymphoid)"),
+    ("Healthy_breast",    "NTN4->NTRK2",        "Hlth breast: NTN4→NTRK2\n(Luminal homeostasis)"),
+    ("Breast_cancer",     "NTN4->NTRK2",        "Breast ca.: NTN4→NTRK2\n(Luminal — reduced)"),
+    ("Dermatitis",        "IL15->IL2RB",        "Derm: IL15→IL2RB\n(JAK-STAT5 / Cytotoxic)"),
+    ("Breast_cancer",     "TGFB1->TGFBR2",      "Breast ca.: TGFB1→TGFBR2\n(TGFβ / SMAD / ECM)"),
+    ("IBD",               "RSPO3->LGR4",        "IBD: RSPO3→LGR4\n(Wnt / Crypt stemness)"),
+    ("IBD",               "TNFSF11->TNFRSF11A", "IBD: TNFSF11→TNFRSF11A\n(NF-κB / Inflammation)"),
+    ("Colorectal_cancer", "BMP2->ACVR2A",       "CRC: BMP2→ACVR2A\n(BMP-SMAD / Diff.)"),
+    ("Colorectal_cancer", "COL15A1->ITGA1",     "CRC: COL15A1→ITGA1\n(Homeostatic epi. — lost)"),
 ]
-e_pos = [0.0, 0.72, 1.85, 2.57]
-for pos, (arr, col, _) in zip(e_pos, e_groups):
-    arr = np.clip(arr, -20, 140)
-    bp = ax_e1.boxplot([arr], positions=[pos], widths=0.48, patch_artist=True, showfliers=False,
-                       medianprops=dict(color=INK, lw=1.2),
-                       boxprops=dict(facecolor=col, edgecolor=INK, lw=0.75, alpha=0.88),
-                       whiskerprops=dict(color=INK, lw=0.75), capprops=dict(color=INK, lw=0.75))
-    jx = pos + rng_e.uniform(-0.14, 0.14, size=len(arr))
-    ax_e1.scatter(jx, arr, s=6.5, color="#555", alpha=0.35, linewidths=0, zorder=3)
+e_rows = []
+for coh, pr, lbl in E_ORDER:
+    sub = ds_act[(ds_act["cohort"] == coh) & (ds_act["pair"] == pr)]
+    if len(sub):
+        r0 = sub.iloc[0]
+        e_rows.append((lbl, float(r0["excess_d"]), float(r0["pct_pos"]), float(r0["wilcoxon_p"]), int(r0["n_st"]), coh, pr))
 
-ax_e1.axhline(0, color=MUT, ls="--", lw=0.75)
-ax_e1.axvline(1.28, color="#D8DCE4", ls=":", lw=0.9)
-ax_e1.text(0.36, 134, "NTN4 → UNC5B\nΔz = +5.4 (Risk-UP)\nH4 = 0.98", ha="center", va="top", fontsize=6.4, fontweight="bold", color=C_UP)
-ax_e1.text(2.21, 134, "NTN4 → NTRK2\nΔz = −44.4 (Risk-DOWN)\nH4 = 1.00", ha="center", va="top", fontsize=6.4, fontweight="bold", color=C_DN)
-ax_e1.set_xticks(e_pos)
-ax_e1.set_xticklabels([g[2] for g in e_groups], fontsize=6.7, color=INK)
-ax_e1.set_ylim(-22, 142)
-ax_e1.set_ylabel("Section SpatialDM z", fontsize=7.6, color=INK)
-ax_e1.set_title("Tissue-specific genetic polarity of NTN4", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
-ax_e1.spines["top"].set_visible(False); ax_e1.spines["right"].set_visible(False)
-ax_e1.grid(axis="y", color=GRID, lw=0.5); ax_e1.set_axisbelow(True)
-ax_e1.text(-0.18, 1.07, "e", transform=ax_e1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ye = np.arange(len(e_rows))[::-1]
+ax_e.axvline(0, color=INK, lw=0.75, zorder=2)
+for yi, (lbl, ed, pct, pv, nst, coh, pr) in zip(ye, e_rows):
+    if pr == "COL10A1->ITGA1":
+        col = C_UP
+    elif pr == "COL15A1->ITGA1":
+        col = C_DN
+    elif "breast" in coh.lower() or pr == "BMP2->ACVR2A":
+        col = "#4E79A7"
+    else:
+        col = C_PURP
+    ax_e.barh(yi, ed, height=0.62, color=col, edgecolor=INK, lw=0.45, alpha=0.9, zorder=3)
+    st = _pstars(pv)
+    if ed >= 0:
+        ax_e.text(ed + 0.025, yi, f"{ed:+.2f} {st} ({pct:.0f}%, {nst}st)", ha="left", va="center", fontsize=5.8,
+                  fontweight="bold" if st else "normal", color=INK)
+    else:
+        ax_e.text(ed - 0.025, yi, f"{ed:+.2f} {st}", ha="right", va="center", fontsize=5.8, fontweight="bold", color=C_DN)
 
-# Subpanel e2: HSA-AG2 Disease vs Healthy chromatin for NTN4 in CRC vs Breast
-ntn_crc_ag = ag2_lookup.get(("Colorectal_cancer", "NTN4"), {"ag2_dis_chrom_abs": 0.04, "ag2_hlth_chrom_abs": 0.04})
-ntn_br_ag  = ag2_lookup.get(("Breast_cancer", "NTN4"),     {"ag2_dis_chrom_abs": 0.23, "ag2_hlth_chrom_abs": 0.36})
-bx = np.array([0.0, 1.1])
-w = 0.34
-ax_e2.bar(bx - w/2, [ntn_crc_ag["ag2_hlth_chrom_abs"], ntn_br_ag["ag2_hlth_chrom_abs"]], width=w, color=C_DN, edgecolor=INK, lw=0.6, label="Healthy HSA")
-ax_e2.bar(bx + w/2, [ntn_crc_ag["ag2_dis_chrom_abs"],  ntn_br_ag["ag2_dis_chrom_abs"]],  width=w, color=C_UP, edgecolor=INK, lw=0.6, label="Disease HSA")
-for xi, (hv, dv) in enumerate([(ntn_crc_ag["ag2_hlth_chrom_abs"], ntn_crc_ag["ag2_dis_chrom_abs"]),
-                               (ntn_br_ag["ag2_hlth_chrom_abs"],  ntn_br_ag["ag2_dis_chrom_abs"])]):
-    ax_e2.text(bx[xi] - w/2, hv + 0.01, f"{hv:.2f}", ha="center", va="bottom", fontsize=6.2, color=C_DN, fontweight="bold")
-    ax_e2.text(bx[xi] + w/2, dv + 0.01, f"{dv:.2f}", ha="center", va="bottom", fontsize=6.2, color=C_UP, fontweight="bold")
-ax_e2.set_xticks(bx)
-ax_e2.set_xticklabels(["CRC\n(Risk-UP)", "Breast ca.\n(Risk-DOWN)"], fontsize=6.8, color=INK)
-ax_e2.set_ylim(0, 0.44)
-ax_e2.set_ylabel("HSA-AG2 chromatin impact", fontsize=7.4, color=INK)
-ax_e2.set_title("NTN4 HSA-AG2 context", fontsize=8.0, fontweight="bold", color=INK, loc="left", pad=8)
-ax_e2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.0)
-ax_e2.spines["top"].set_visible(False); ax_e2.spines["right"].set_visible(False)
-ax_e2.grid(axis="y", color=GRID, lw=0.5); ax_e2.set_axisbelow(True)
+ax_e.set_yticks(ye)
+ax_e.set_yticklabels([r[0] for r in e_rows], fontsize=6.0, color=INK)
+ax_e.set_xlim(-0.52, 1.32)
+ax_e.set_xlabel("Excess downstream activation (Cohen's d)\nLigand-proximal vs distant Receptor+ cells (vs expr.-matched null)", fontsize=7.0, color=INK)
+ax_e.set_title("In situ receiver downstream pathway activation", fontsize=8.6, fontweight="bold", color=INK, loc="left", pad=8)
+ax_e.spines["top"].set_visible(False); ax_e.spines["right"].set_visible(False)
+ax_e.grid(axis="x", color=GRID, lw=0.5); ax_e.set_axisbelow(True)
+ax_e.text(-0.54, 1.06, "e", transform=ax_e.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel f: Spatial ligand switch on genetic driver ITGA1 (Visium HD + multi-study cohorts)
-f_gs = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.0, 1.15], wspace=0.18, subplot_spec=row3[1])
+# Panel f: Top = Spatial distance-decay (Q1 closest -> Q5 farthest); Bottom = Individual ITGA1 downstream genes in CRC
+f_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[0.95, 1.15], hspace=0.42, subplot_spec=row3[2])
 ax_f1 = fig.add_subplot(f_gs[0])
 ax_f2 = fig.add_subplot(f_gs[1])
-ax_f3 = fig.add_subplot(f_gs[2])
+
+DEC_PLOT = [
+    ("Colorectal_cancer", "COL10A1->ITGA1",     "CRC: COL10A1→ITGA1 (FAK/EMT)",  C_UP,   "o", 2.0),
+    ("IBD",               "RSPO3->LGR4",        "IBD: RSPO3→LGR4 (Wnt/Stem)",    C_TEAL, "s", 1.5),
+    ("IBD",               "TNFSF11->TNFRSF11A", "IBD: TNFSF11→TNFRSF11A (NF-κB)",C_PURP, "^", 1.5),
+    ("Colorectal_cancer", "COL15A1->ITGA1",     "CRC: COL15A1→ITGA1 (Homeo. Epi)",C_DN,  "D", 1.8),
+]
+ax_f1.axhline(0, color=MUT, ls="--", lw=0.75)
+for coh, pr, lbl, col, mk, lw_ in DEC_PLOT:
+    sub = ds_dec[(ds_dec["cohort"] == coh) & (ds_dec["pair"] == pr)]
+    if len(sub) == 0: continue
+    # Per-section centered relative to Q5 (farthest) so SEMs are clean!
+    piv = sub.pivot_table(index="accession", columns="dist_bin", values="excess_score", aggfunc="mean")
+    if 5 not in piv.columns: continue
+    rel = piv.sub(piv[5], axis=0)
+    bins = sorted(rel.columns)
+    means = [rel[b].mean() for b in bins]
+    sems  = [rel[b].sem() if rel[b].notna().sum() > 1 else 0.0 for b in bins]
+    ax_f1.errorbar(bins, means, yerr=sems, color=col, marker=mk, ms=4.5, lw=lw_, capsize=2.0, label=lbl, zorder=4)
+
+ax_f1.set_xticks([1, 2, 3, 4, 5])
+ax_f1.set_xticklabels(["Q1\n(closest)", "Q2", "Q3", "Q4", "Q5\n(farthest)"], fontsize=6.5, color=INK)
+ax_f1.set_ylabel("Excess downstream Δ\n(rel. to Q5 farthest)", fontsize=7.0, color=INK)
+ax_f1.set_title("Spatial decay of downstream targets from Ligand+ senders", fontsize=8.4, fontweight="bold", color=INK, loc="left", pad=6)
+ax_f1.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.6)
+ax_f1.spines["top"].set_visible(False); ax_f1.spines["right"].set_visible(False)
+ax_f1.grid(axis="y", color=GRID, lw=0.5); ax_f1.set_axisbelow(True)
+ax_f1.text(-0.18, 1.12, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+
+# Bottom of f: Individual canonical downstream genes in ITGA1+ receivers (24 CRC sections, 10 studies)
+g_rows = []
+for pr, genes_keep in [
+    ("COL10A1->ITGA1", ["FN1", "THBS2", "MMP11", "POSTN", "INHBA", "TIMP1", "MMP14", "CCN2"]),
+    ("COL15A1->ITGA1", ["GUCA2A", "CA1", "AQP8", "MUC2"]),
+]:
+    sub = ds_gen[ds_gen["pair"] == pr]
+    for g in genes_keep:
+        v = sub[sub["gene"] == g]["excess_delta"].values
+        if len(v) >= 5:
+            pv = wilcoxon(v).pvalue
+            g_rows.append((g, pr, float(np.median(v)), float((v > 0).mean()*100), pv))
+g_rows.sort(key=lambda x: x[2], reverse=True)
+xg = np.arange(len(g_rows))
+for xi, (g, pr, med, pct, pv) in enumerate(g_rows):
+    col = C_UP if med >= 0 else C_DN
+    ax_f2.bar(xi, med, width=0.62, color=col, edgecolor=INK, lw=0.45, alpha=0.9, zorder=3)
+    st = _pstars(pv)
+    if med >= 0:
+        ax_f2.text(xi, med + 0.015, st, ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=C_UP)
+    else:
+        ax_f2.text(xi, med - 0.015, st, ha="center", va="top", fontsize=5.8, fontweight="bold", color=C_DN)
+
+ax_f2.axhline(0, color=INK, lw=0.75)
+ax_f2.set_xticks(xg)
+ax_f2.set_xticklabels([r[0] for r in g_rows], fontsize=6.4, fontweight="bold", rotation=35, ha="right", color=INK)
+ax_f2.set_ylim(-0.16, 0.65)
+ax_f2.set_ylabel("Excess Δ log1p CP10K\n(prox vs dist ITGA1+)", fontsize=6.8, color=INK)
+ax_f2.set_title("Downstream effectors in ITGA1+ CRC cells (24 sec, 10 studies)", fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=5)
+leg_f2 = [
+    plt.Rectangle((0, 0), 1, 1, facecolor=C_UP, edgecolor=INK, lw=0.5, label="COL10A1-proximal (FAK/EMT/Invasion)"),
+    plt.Rectangle((0, 0), 1, 1, facecolor=C_DN, edgecolor=INK, lw=0.5, label="COL15A1-proximal (Homeostatic epi. lost)"),
+]
+ax_f2.legend(handles=leg_f2, loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.4)
+ax_f2.spines["top"].set_visible(False); ax_f2.spines["right"].set_visible(False)
+ax_f2.grid(axis="y", color=GRID, lw=0.5); ax_f2.set_axisbelow(True)
+
+# Panel g: Visium HD ITGA1 (rs830888) ligand switch (maps on top, cohort boxplots on bottom)
+g_gs = gridspec.GridSpecFromSubplotSpec(2, 2, height_ratios=[1.12, 0.92], width_ratios=[1.0, 1.0],
+                                        hspace=0.38, wspace=0.14, subplot_spec=row3[3])
+ax_g1 = fig.add_subplot(g_gs[0, 0])
+ax_g2 = fig.add_subplot(g_gs[0, 1])
+ax_g3 = fig.add_subplot(g_gs[1, :])
 
 def _plot_switch_map(ax, xy, gdict, title_str, subtitle_str):
     ax.scatter(xy[:, 0], xy[:, 1], s=0.35, color="#E4E7EE", alpha=0.55, rasterized=True, linewidths=0)
@@ -626,63 +642,61 @@ def _plot_switch_map(ax, xy, gdict, title_str, subtitle_str):
     ax.scatter(xy[m_15, 0], xy[m_15, 1], s=2.2, color=C_DN, alpha=0.72, rasterized=True, linewidths=0)
     m_10 = gdict["COL10A1"] > 0
     ax.scatter(xy[m_10, 0], xy[m_10, 1], s=2.6, color=C_UP, alpha=0.82, rasterized=True, linewidths=0)
-    ax.set_aspect("equal")
-    ax.invert_yaxis()
+    ax.set_aspect("equal"); ax.invert_yaxis()
     ax.set_xticks([]); ax.set_yticks([])
     for sp in ax.spines.values():
         sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
-    ax.set_title(title_str, fontsize=7.8, fontweight="bold", color=INK, loc="left", pad=4)
-    ax.text(0.03, 0.03, subtitle_str, transform=ax.transAxes, fontsize=5.9, color=INK,
-            bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="#D0D4DD", alpha=0.9))
+    ax.set_title(title_str, fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=3)
+    ax.text(0.03, 0.03, subtitle_str, transform=ax.transAxes, fontsize=5.7, color=INK,
+            bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#D0D4DD", alpha=0.9))
 
-_plot_switch_map(ax_f1, h_xy, h_g, "Healthy colon (Visium HD)", "GSE280313 GSM8594562\nCOL15A1→ITGA1 dominant")
-_plot_switch_map(ax_f2, d_xy, d_g, "Colorectal cancer (Visium HD)", "GSE280313 GSM8594561\nCOL10A1→ITGA1 z = +150.3")
+_plot_switch_map(ax_g1, h_xy, h_g, "Healthy colon (Visium HD)", "GSE280313 GSM8594562\nCOL15A1→ITGA1 dominant")
+_plot_switch_map(ax_g2, d_xy, d_g, "Colorectal cancer (Visium HD)", "GSE280313 GSM8594561\nCOL10A1→ITGA1 z = +150.3")
 
-leg_f = [
-    Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.5, label="COL15A1 (homeostatic)"),
-    Line2D([], [], ls="", marker="o", color=C_UP, markersize=4.5, label="COL10A1 (tumour stroma)"),
-    Line2D([], [], ls="", marker="o", color=C_PURP, markersize=4.5, label="ITGA1 (GWAS driver)"),
+leg_g = [
+    Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.2, label="COL15A1 (homeo.)"),
+    Line2D([], [], ls="", marker="o", color=C_UP, markersize=4.2, label="COL10A1 (stroma)"),
+    Line2D([], [], ls="", marker="o", color=C_PURP, markersize=4.2, label="ITGA1 (GWAS)"),
 ]
-ax_f1.legend(handles=leg_f, loc="upper left", bbox_to_anchor=(-0.02, 1.24), ncol=3,
-             frameon=False, fontsize=6.4, handletextpad=0.25, columnspacing=0.8)
-ax_f1.text(-0.08, 1.26, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
-ax_f1.text(0.03, 1.27, "Spatial ligand switch on genetic driver ITGA1 (rs830888, eQTL H4 = 0.97)",
-           transform=ax_f1.transAxes, fontsize=8.8, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_g1.legend(handles=leg_g, loc="upper left", bbox_to_anchor=(-0.03, 1.24), ncol=3,
+             frameon=False, fontsize=6.0, handletextpad=0.2, columnspacing=0.6)
+ax_g1.text(-0.10, 1.28, "g", transform=ax_g1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_g1.text(0.02, 1.29, "Spatial ligand switch on genetic driver ITGA1 (rs830888)",
+           transform=ax_g1.transAxes, fontsize=8.4, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Subpanel f3: Multi-study colon SpatialDM z boxplots
-f_groups = [
+g_groups = [
     (itg_tbl[(itg_tbl["pair"] == "COL15A1–ITGA1") & (itg_tbl["grp"] == "Healthy")]["z"].values, C_DN),
     (itg_tbl[(itg_tbl["pair"] == "COL15A1–ITGA1") & (itg_tbl["grp"] == "Disease")]["z"].values, "#88B2D8"),
     (itg_tbl[(itg_tbl["pair"] == "COL10A1–ITGA1") & (itg_tbl["grp"] == "Healthy")]["z"].values, C_DN),
     (itg_tbl[(itg_tbl["pair"] == "COL10A1–ITGA1") & (itg_tbl["grp"] == "Disease")]["z"].values, C_UP),
 ]
-f_pos = [0.0, 0.72, 1.85, 2.57]
-rng_f = np.random.default_rng(19)
-for pos, (arr, col) in zip(f_pos, f_groups):
+g_pos = [0.0, 0.72, 1.85, 2.57]
+rng_g = np.random.default_rng(19)
+for pos, (arr, col) in zip(g_pos, g_groups):
     arr = np.clip(arr, -20, 175)
-    ax_f3.boxplot([arr], positions=[pos], widths=0.48, patch_artist=True, showfliers=False,
+    ax_g3.boxplot([arr], positions=[pos], widths=0.48, patch_artist=True, showfliers=False,
                   medianprops=dict(color=INK, lw=1.2),
                   boxprops=dict(facecolor=col, edgecolor=INK, lw=0.75, alpha=0.88),
                   whiskerprops=dict(color=INK, lw=0.75), capprops=dict(color=INK, lw=0.75))
-    jx = pos + rng_f.uniform(-0.14, 0.14, size=len(arr))
-    ax_f3.scatter(jx, arr, s=6.5, color="#555", alpha=0.35, linewidths=0, zorder=3)
+    jx = pos + rng_g.uniform(-0.14, 0.14, size=len(arr))
+    ax_g3.scatter(jx, arr, s=6.0, color="#555", alpha=0.35, linewidths=0, zorder=3)
 
-ax_f3.axhline(0, color=MUT, ls="--", lw=0.75)
-ax_f3.set_xticks([0.36, 2.21])
-ax_f3.set_xticklabels(["COL15A1→ITGA1\nΔz=−35.8, FDR=0.037", "COL10A1→ITGA1\nΔz=+20.2, FDR=3.9e−6"], fontsize=6.4, color=INK)
-ax_f3.set_ylim(-24, 182)
-ax_f3.set_ylabel("Section SpatialDM z", fontsize=7.4, color=INK)
-ax_f3.set_title("ITGA1 switch across colon cohorts", fontsize=7.8, fontweight="bold", color=INK, loc="left", pad=4)
-leg_f3 = [
-    plt.Rectangle((0, 0), 1, 1, facecolor=C_DN, edgecolor=INK, lw=0.6, label="Healthy"),
-    plt.Rectangle((0, 0), 1, 1, facecolor="#88B2D8", edgecolor=INK, lw=0.6, label="CRC (DOWN)"),
-    plt.Rectangle((0, 0), 1, 1, facecolor=C_UP, edgecolor=INK, lw=0.6, label="CRC (UP)"),
+ax_g3.axhline(0, color=MUT, ls="--", lw=0.75)
+ax_g3.set_xticks([0.36, 2.21])
+ax_g3.set_xticklabels(["COL15A1→ITGA1\n(Δz=−35.8, FDR=0.037, 26/14 st)", "COL10A1→ITGA1\n(Δz=+20.2, FDR=3.9e−6, 25/8 st)"], fontsize=6.4, color=INK)
+ax_g3.set_ylim(-24, 182)
+ax_g3.set_ylabel("Section SpatialDM z", fontsize=7.0, color=INK)
+ax_g3.set_title("ITGA1 ligand switch across HSA colon cohorts", fontsize=7.8, fontweight="bold", color=INK, loc="left", pad=4)
+leg_g3 = [
+    plt.Rectangle((0, 0), 1, 1, facecolor=C_DN, edgecolor=INK, lw=0.5, label="Healthy"),
+    plt.Rectangle((0, 0), 1, 1, facecolor="#88B2D8", edgecolor=INK, lw=0.5, label="CRC (DOWN)"),
+    plt.Rectangle((0, 0), 1, 1, facecolor=C_UP, edgecolor=INK, lw=0.5, label="CRC (UP)"),
 ]
-ax_f3.legend(handles=leg_f3, loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.8)
-ax_f3.spines["top"].set_visible(False); ax_f3.spines["right"].set_visible(False)
-ax_f3.grid(axis="y", color=GRID, lw=0.5); ax_f3.set_axisbelow(True)
+ax_g3.legend(handles=leg_g3, loc="upper right", ncol=3, frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.6)
+ax_g3.spines["top"].set_visible(False); ax_g3.spines["right"].set_visible(False)
+ax_g3.grid(axis="y", color=GRID, lw=0.5); ax_g3.set_axisbelow(True)
 
 for ext in ("png", "pdf", "svg"):
     fig.savefig(OUT / f"FIG3.{ext}", dpi=300 if ext == "png" else None)
 plt.close(fig)
-print(f"Saved 6-panel (a-f) FIG3.{{png,pdf,svg}} -> {OUT}")
+print(f"Saved 7-panel (a-g) FIG3.{{png,pdf,svg}} -> {OUT}")
