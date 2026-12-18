@@ -65,8 +65,8 @@ DIS_META = {
     "Breast_cancer":      ("Breast cancer",     "#D45D79"),
     "Lung_cancer":        ("Lung cancer",       "#2A8C82"),
     "IPF_ILD":            ("IPF / ILD",         "#4C8C64"),
-    "Dermatitis":         ("Dermatitis",        "#C98A2E"),
-    "Heart_failure":      ("Heart failure",     "#7A5C58"),
+    "Dermatitis":           ("Dermatitis",           "#C98A2E"),
+    "Rheumatoid_arthritis": ("Rheumatoid arthritis", "#8C564B"),
 }
 
 # ── Load core datasets ─────────────────────────────────────────────────────
