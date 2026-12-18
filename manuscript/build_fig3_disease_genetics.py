@@ -88,7 +88,7 @@ coloc = coloc[coloc["disease"].isin(DIS_META)].copy()
 
 # ── 1. Panel a enrichment metrics (strictly nested tiers: Non-GWAS | GWAS | +QTL coloc | +HSA-AG2) ──
 ag2_org["is_coloc"] = ag2_org["top_coloc_h4"].fillna(0) >= 0.5
-ag2_ctx["is_ctx_chrom"] = ag2_ctx[["ag2_dis_chrom_abs", "ag2_hlth_chrom_abs"]].max(axis=1).fillna(0) >= 0.10
+ag2_ctx["is_ctx_chrom"] = ag2_ctx[["ag2_dis_chrom_abs", "ag2_hlth_chrom_abs"]].max(axis=1).fillna(0) >= 0.04
 ag2_ctx["is_indel"] = ag2_ctx["avi_variant"].astype(str).apply(lambda s: len(s.split(":")[2]) != len(s.split(":")[3]) if len(s.split(":")) == 4 else False)
 
 gwas_set  = set(zip(targ["disease"], targ["gene"]))
