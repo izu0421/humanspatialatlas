@@ -299,23 +299,24 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Scatter of -log10(SpatialDM P) vs -log10(GWAS P) colored by disease (no tier coloring)
+# Panel a: Scatter of -log10(SpatialDM P) vs -log10(GWAS P) restricted to colocalised (H4 >= 0.5) genes, colored by disease
 ax_a = fig.add_subplot(row1[0])
 ax_a.set_yscale("log")
 ax_a.axvline(2.0, color=MUT, ls="--", lw=0.85, zorder=1)
 ax_a.axhline(7.301, color=MUT, ls="--", lw=0.85, zorder=1)
 ax_a.axvspan(2.0, 15.2, ymin=0.14, ymax=1.0, color="#F8F6FB", alpha=0.55, zorder=0)
 
-a_ns  = adf[~adf["sig_sdm"]]
-a_sig = adf[adf["sig_sdm"]]
-ax_a.scatter(a_ns["x_sdm"], a_ns["y_gwas"], s=14, color="#CFD4DE", alpha=0.55, linewidths=0, label=f"NS SpatialDM (n={len(a_ns)})", zorder=2)
+adf_h4 = adf[adf["is_coloc"]].copy()
+a_ns  = adf_h4[~adf_h4["sig_sdm"]]
+a_sig = adf_h4[adf_h4["sig_sdm"]]
+ax_a.scatter(a_ns["x_sdm"], a_ns["y_gwas"], s=16, color="#CFD4DE", alpha=0.6, linewidths=0, label=f"NS SpatialDM (n={len(a_ns)})", zorder=2)
 
 # Color significant SpatialDM pairs by disease
 for dis_k in ["IBD", "Colorectal_cancer", "Breast_cancer", "Alzheimers_disease", "Dermatitis", "Lung_cancer", "IPF_ILD", "Rheumatoid_arthritis"]:
     sub_d = a_sig[a_sig["disease"] == dis_k]
     if len(sub_d) == 0: continue
     d_lbl, d_col = DIS_META[dis_k]
-    ax_a.scatter(sub_d["x_sdm"], sub_d["y_gwas"], s=26, color=d_col, alpha=0.88, edgecolor="white", lw=0.35,
+    ax_a.scatter(sub_d["x_sdm"], sub_d["y_gwas"], s=28, color=d_col, alpha=0.90, edgecolor="white", lw=0.35,
                  label=f"{d_lbl} ({len(sub_d)})", zorder=3)
 
 CALLOUTS_A = [
@@ -339,14 +340,14 @@ for dis, pr, lbl, (dx, dy) in CALLOUTS_A:
             color=INK, arrowprops=dict(arrowstyle="-", color="#888", lw=0.5), zorder=5,
         )
 
-ax_a.text(2.15, 5.4, "SpatialDM FDR < 0.05", fontsize=5.8, color=MUT, va="bottom")
+ax_a.text(2.15, 5.4, "SpatialDM FDR < 0.05 (OR=1.30 ** vs non-GWAS)", fontsize=5.6, color=MUT, va="bottom")
 ax_a.set_xlim(-0.3, 14.8)
 ax_a.set_ylim(5.0, 130)
 ax_a.set_yticks([5, 8, 15, 30, 60, 100])
 ax_a.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
 ax_a.set_xlabel("SpatialDM disease vs healthy (−log10 P)", fontsize=7.6, color=INK)
 ax_a.set_ylabel("Human GWAS significance (−log10 P, log scale)", fontsize=7.6, color=INK)
-ax_a.set_title("GWAS significance vs disease SpatialDM significance", fontsize=8.6, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.set_title("Colocalised GWAS–QTL CCC pairs (H4 ≥ 0.5, n = 615)", fontsize=8.4, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.5, ncol=1)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
 ax_a.grid(color=GRID, lw=0.5); ax_a.set_axisbelow(True)
