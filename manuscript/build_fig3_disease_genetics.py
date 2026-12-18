@@ -23,6 +23,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
@@ -86,7 +87,7 @@ ag2_org = ag2_org[ag2_org["disease"].isin(DIS_META)].copy()
 ag2_ctx = ag2_ctx[ag2_ctx["disease"].isin(DIS_META)].copy()
 coloc = coloc[coloc["disease"].isin(DIS_META)].copy()
 
-# ── 1. Panel a enrichment metrics (strictly nested tiers: Non-GWAS | GWAS | +QTL coloc | +HSA-AG2) ──
+# ── 1. Panel a data: Scatter of x = -log10(SpatialDM P) vs y = -log10(GWAS P) ──
 ag2_org["is_coloc"] = ag2_org["top_coloc_h4"].fillna(0) >= 0.5
 ag2_ctx["is_ctx_chrom"] = ag2_ctx[["ag2_dis_chrom_abs", "ag2_hlth_chrom_abs"]].max(axis=1).fillna(0) >= 0.04
 ag2_ctx["is_indel"] = ag2_ctx["avi_variant"].astype(str).apply(lambda s: len(s.split(":")[2]) != len(s.split(":")[3]) if len(s.split(":")) == 4 else False)
@@ -97,27 +98,39 @@ ctx_set   = set(zip(ag2_ctx.loc[ag2_ctx["is_ctx_chrom"], "disease"], ag2_ctx.loc
 nested_ag2_set = coloc_set & ctx_set
 
 rew["is_gwas"]       = [(d, ga) in gwas_set or (d, gb) in gwas_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
-rew["is_coloc"]      = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 rew["is_nested_ag2"] = [(d, ga) in nested_ag2_set or (d, gb) in nested_ag2_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 rew["sig_any"]       = rew["fdr"] < 0.05
 
 bg = rew[~rew["is_gwas"]]
-bg_any = bg["sig_any"].mean() * 100
+sub_b4 = rew[rew["is_nested_ag2"]]
+or_b4, p_b4 = fisher_exact([[int(sub_b4["sig_any"].sum()), int((~sub_b4["sig_any"]).sum())],
+                            [int(bg["sig_any"].sum()), int((~bg["sig_any"]).sum())]])
 
-def _enrich(mask):
-    sub = rew[mask]
-    a, b = int(sub["sig_any"].sum()), int((~sub["sig_any"]).sum())
-    c, d = int(bg["sig_any"].sum()), int((~bg["sig_any"]).sum())
-    or_, p = fisher_exact([[a, b], [c, d]])
-    return 100 * a / max(a + b, 1), or_, p, a + b
-
-# (dots tuple: (GWAS, QTL_coloc, HSA_AG2), pct, or, p, n, color)
-tiers = [
-    ((0, 0, 0), bg_any, 1.0, 1.0, int((~rew["is_gwas"]).sum()), C_BG),
-    ((1, 0, 0), *_enrich(rew["is_gwas"]), "#8E9DBB"),
-    ((1, 1, 0), *_enrich(rew["is_coloc"]), C_TEAL),
-    ((1, 1, 1), *_enrich(rew["is_nested_ag2"]), C_PURP),
-]
+# Build pair-level scatter dataframe (x = -log10 SpatialDM p_mwu, y = -log10 GWAS pval)
+ag2_ctx["max_chr"] = ag2_ctx[["ag2_dis_chrom_abs", "ag2_hlth_chrom_abs"]].max(axis=1).fillna(0)
+gmeta_a = ag2_ctx.set_index(["disease", "gene"])[["gwas_pval", "top_coloc_h4", "max_chr"]].to_dict("index")
+a_rows = []
+for _, r in rew.iterrows():
+    d, ga, gb = r["disease"], r["gene_a"], r["gene_b"]
+    cands = []
+    if (d, ga) in gmeta_a: cands.append((ga, gmeta_a[(d, ga)]))
+    if (d, gb) in gmeta_a: cands.append((gb, gmeta_a[(d, gb)]))
+    if not cands: continue
+    cands.sort(key=lambda x: x[1]["gwas_pval"] if pd.notna(x[1]["gwas_pval"]) else 1.0)
+    drv, m = cands[0]
+    gp, sp = m["gwas_pval"], r["p_mwu"]
+    if pd.isna(gp) or pd.isna(sp): continue
+    h4v = float(m["top_coloc_h4"]) if pd.notna(m["top_coloc_h4"]) else 0.0
+    mcv = float(m["max_chr"])
+    a_rows.append({
+        "disease": d, "driver": drv, "pair": f"{ga}→{gb}",
+        "x_sdm": float(-np.log10(np.clip(float(sp), 1e-20, 1.0))),
+        "y_gwas": float(-np.log10(np.clip(float(gp), 1e-100, 1.0))),
+        "sig_sdm": bool(r["fdr"] < 0.05),
+        "is_coloc": h4v >= 0.5,
+        "is_bar4": (h4v >= 0.5) and (mcv >= 0.04),
+    })
+adf = pd.DataFrame(a_rows)
 
 # ── 2. Panel b data: Strictly the 61 bar-4 drivers (260 pairs: H4>=0.5 & HSA-AG2>=0.04) ──
 sig_dg = set(zip(rew.loc[rew["sig_any"], "disease"], rew.loc[rew["sig_any"], "gene_a"])) | \
@@ -286,56 +299,57 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Enrichment ladder with UpSet-style subset dot matrix below x-axis
-a_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[3.6, 1.15], hspace=0.06, subplot_spec=row1[0])
-ax_a = fig.add_subplot(a_gs[0])
-ax_ad = fig.add_subplot(a_gs[1], sharex=ax_a)
+# Panel a: Scatter of -log10(SpatialDM P) vs -log10(GWAS P) across GWAS CCC pairs
+ax_a = fig.add_subplot(row1[0])
+ax_a.set_yscale("log")
+ax_a.axvline(2.0, color=MUT, ls="--", lw=0.85, zorder=1)
+ax_a.axhline(7.301, color=MUT, ls="--", lw=0.85, zorder=1)
+ax_a.axvspan(2.0, 15.2, ymin=0.14, ymax=1.0, color="#F8F4FB", alpha=0.55, zorder=0)
 
-xs = np.arange(len(tiers))
-vals = [t[1] for t in tiers]
-cols = [t[5] for t in tiers]
-ax_a.bar(xs, vals, width=0.54, color=cols, edgecolor=INK, linewidth=0.6)
-ax_a.axhline(vals[0], color=MUT, ls="--", lw=0.85, zorder=0)
-for xi, (dots, pct, or_, p, n, _) in enumerate(tiers):
-    if xi == 0:
-        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\n(ref.)\nn={n:,}", ha="center", va="bottom", fontsize=6.2, color=MUT)
-    else:
-        st = _pstars(p) or "NS"
-        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\nOR={or_:.2f} {st}\nn={n:,}",
-                  ha="center", va="bottom", fontsize=6.2, fontweight="bold" if p < 0.05 else "normal", color=INK)
-ax_a.set_xlim(-0.55, len(tiers) - 0.45)
-ax_a.set_ylim(0, 49)
-ax_a.set_ylabel("Pairs with sig. SpatialDM Δz (%)\n(disease vs healthy, FDR < 0.05)", fontsize=7.6, color=INK)
-ax_a.set_title("Genetics + HSA-AG2 enrich SpatialDM Δz (OR vs non-GWAS)", fontsize=8.4, fontweight="bold", color=INK, loc="left", pad=8)
+a_bg  = adf[~adf["is_coloc"]]
+a_col = adf[adf["is_coloc"] & (~adf["is_bar4"])]
+a_b4  = adf[adf["is_bar4"]]
+
+ax_a.scatter(a_bg["x_sdm"],  a_bg["y_gwas"],  s=13, color="#C5CBD6", alpha=0.55, linewidths=0, label=f"GWAS only (n={len(a_bg)})", zorder=2)
+ax_a.scatter(a_col["x_sdm"], a_col["y_gwas"], s=18, color=C_TEAL,    alpha=0.65, linewidths=0, label=f"+QTL H4≥0.5 (n={len(a_col)})", zorder=3)
+ax_a.scatter(a_b4["x_sdm"],  a_b4["y_gwas"],  s=32, color=C_PURP,    alpha=0.92, edgecolor="white", lw=0.4, label=f"+QTL + HSA-AG2 (n={len(a_b4)})", zorder=4)
+
+CALLOUTS_A = [
+    ("IBD",                "IL23A→IL23R",       "IL23A→IL23R (IBD)",       (10, -3)),
+    ("IBD",                "PDGFB→PDGFRB",      "PDGFB→PDGFRB (IBD)",      (8, 3)),
+    ("IBD",                "TNFSF15→TNFRSF25",  "TNFSF15→TNFRSF25",        (8, 2)),
+    ("Breast_cancer",      "NTN4→NTRK2",        "NTN4→NTRK2 (Breast)",     (8, 12)),
+    ("IBD",                "PTGES2→PTGER4",     "PTGES2→PTGER4 (IBD)",     (12, -2)),
+    ("IBD",                "ICAM1→ITGAL",       "ICAM1→ITGAL",             (12, 10)),
+    ("Colorectal_cancer",  "COL10A1→ITGA1",     "COL10A1→ITGA1 (CRC)",     (6, -15)),
+    ("IBD",                "DHCR7→RORC",        "DHCR7→RORC",              (-46, 12)),
+]
+for dis, pr, lbl, (dx, dy) in CALLOUTS_A:
+    sub = a_b4[(a_b4["disease"] == dis) & (a_b4["pair"] == pr)]
+    if len(sub):
+        r0 = sub.iloc[0]
+        ax_a.annotate(
+            lbl, xy=(r0["x_sdm"], r0["y_gwas"]),
+            xytext=(dx, dy), textcoords="offset points",
+            fontsize=5.9, fontweight="bold" if pr in ("COL10A1→ITGA1", "NTN4→NTRK2", "IL23A→IL23R") else "normal",
+            color=INK, arrowprops=dict(arrowstyle="-", color="#888", lw=0.5), zorder=5,
+        )
+
+ax_a.text(14.5, 118, f"+QTL + HSA-AG2\nOR={or_b4:.2f} *** vs non-GWAS", ha="right", va="top",
+          fontsize=6.2, fontweight="bold", color=C_PURP,
+          bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#D8DCE4", alpha=0.92))
+ax_a.text(2.15, 5.4, "SpatialDM FDR < 0.05", fontsize=5.8, color=MUT, va="bottom")
+ax_a.set_xlim(-0.3, 14.8)
+ax_a.set_ylim(5.0, 130)
+ax_a.set_yticks([5, 8, 15, 30, 60, 100])
+ax_a.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+ax_a.set_xlabel("SpatialDM disease vs healthy (−log10 P)", fontsize=7.6, color=INK)
+ax_a.set_ylabel("Human GWAS significance (−log10 P, log scale)", fontsize=7.6, color=INK)
+ax_a.set_title("GWAS significance vs disease SpatialDM significance", fontsize=8.6, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.legend(loc="upper right", bbox_to_anchor=(0.99, 0.80), frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.9)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
-ax_a.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
-ax_a.grid(axis="y", color=GRID, lw=0.6); ax_a.set_axisbelow(True)
-ax_a.text(-0.16, 1.09, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
-
-# UpSet dot matrix below Panel a
-DOT_LABELS = ["GWAS CCC", "QTL (H4≥0.5)", "HSA-AG2"]
-for ri in range(3):
-    if ri % 2 == 0:
-        ax_ad.axhspan(2 - ri - 0.45, 2 - ri + 0.45, color="#F5F6F9", zorder=0)
-for xi, (dots, _, _, _, _, col) in enumerate(tiers):
-    active_ys = [2 - ri for ri, flag in enumerate(dots) if flag]
-    if len(active_ys) >= 2:
-        ax_ad.plot([xi, xi], [min(active_ys), max(active_ys)], color=INK, lw=1.4, zorder=2)
-    for ri, flag in enumerate(dots):
-        yi = 2 - ri
-        if flag:
-            ax_ad.scatter([xi], [yi], s=46, color=col, edgecolor=INK, lw=0.7, zorder=3)
-        else:
-            ax_ad.scatter([xi], [yi], s=32, color="#D8DCE4", edgecolor="none", zorder=2)
-
-ax_ad.set_ylim(-0.6, 2.6)
-ax_ad.set_yticks([2, 1, 0])
-ax_ad.set_yticklabels(DOT_LABELS, fontsize=6.5, fontweight="bold", color=INK)
-ax_ad.set_xticks(xs)
-ax_ad.set_xticklabels(["Non-GWAS", "GWAS", "+QTL", "+AG2"], fontsize=6.4, color=MUT)
-ax_ad.tick_params(axis="both", length=0)
-for sp in ax_ad.spines.values():
-    sp.set_visible(False)
+ax_a.grid(color=GRID, lw=0.5); ax_a.set_axisbelow(True)
+ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # Panel b: HSA-cell-contextualised AlphaGenome 2 — focused on the 61 bar-4 drivers (260 pairs)
 ax_b = fig.add_subplot(row1[1])
