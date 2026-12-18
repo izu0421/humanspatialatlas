@@ -299,44 +299,55 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Boxplots + jittered scatter of y = GWAS -log10(P) split by x = SpatialDM NS vs SpatialDM Sig (FDR < 0.05), H4 >= 0.5
+# Panel a: Binned enrichment curve — x = SpatialDM -log10(P) bins, y = Odds Ratio of genetic CCC drivers (vs <1 baseline)
 ax_a = fig.add_subplot(row1[0])
-adf_h4 = adf[adf["is_coloc"]].copy()
-g_ns  = adf_h4[~adf_h4["sig_sdm"]]["y_gwas"].values
-g_sig = adf_h4[adf_h4["sig_sdm"]]["y_gwas"].values
-p_mwu_a = mannwhitneyu(g_sig, g_ns, alternative="two-sided").pvalue
+rew["x_sdm"] = -np.log10(np.clip(rew["p_mwu"].astype(float), 1e-20, 1.0))
+rew["is_coloc"] = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 
-ax_a.set_yscale("log")
-ax_a.axhline(7.301, color=MUT, ls="--", lw=0.8, zorder=1)
-ax_a.text(-0.48, 7.6, "GWAS 5e−8", fontsize=5.6, color=MUT, ha="left", va="bottom")
+bins_a = [0, 1, 2, 4, 100]
+blabs  = ["< 1", "1–2", "2–4", "≥ 4"]
+rew["sdm_bin"] = pd.cut(rew["x_sdm"], bins=bins_a, labels=blabs, right=False)
+bx_a = np.arange(len(blabs))
 
-rng_a = np.random.default_rng(17)
-a_groups = [
-    (g_ns,  C_BG,   f"SpatialDM NS\n(n={len(g_ns)})"),
-    (g_sig, C_PURP, f"SpatialDM sig.\nFDR < 0.05 (n={len(g_sig)})"),
-]
-for xi, (arr, col, lbl) in enumerate(a_groups):
-    jx = xi + rng_a.uniform(-0.20, 0.20, size=len(arr))
-    ax_a.scatter(jx, arr, s=11, color=col, alpha=0.45 if xi == 0 else 0.65, linewidths=0, zorder=2)
-    ax_a.boxplot([arr], positions=[xi], widths=0.44, patch_artist=True, showfliers=False,
-                 medianprops=dict(color=INK, lw=1.4),
-                 boxprops=dict(facecolor=col, edgecolor=INK, lw=0.8, alpha=0.85),
-                 whiskerprops=dict(color=INK, lw=0.8), capprops=dict(color=INK, lw=0.8), zorder=3)
-    ax_a.text(xi, np.median(arr) * 1.07, f"{np.median(arr):.1f}", ha="center", va="bottom",
-              fontsize=6.4, fontweight="bold", color=INK, zorder=5)
+def _or_ci(sub_m, base_m):
+    a, b = int(sub_m.sum()), int((~sub_m).sum())
+    c, d = int(base_m.sum()), int((~base_m).sum())
+    or_, p = fisher_exact([[a, b], [c, d]])
+    se = np.sqrt(1/max(a,1) + 1/max(b,1) + 1/max(c,1) + 1/max(d,1))
+    lo, hi = np.exp(np.log(max(or_, 1e-6)) - 1.96 * se), np.exp(np.log(max(or_, 1e-6)) + 1.96 * se)
+    return or_, lo, hi, p, a, a + b
 
-# Two-sided Mann-Whitney bracket
-ax_a.plot([0, 0, 1, 1], [102, 112, 112, 102], color=INK, lw=0.8, zorder=4)
-ax_a.text(0.5, 115, f"MWU P = {p_mwu_a:.2g} (NS)", ha="center", va="bottom", fontsize=6.4, color=MUT)
+ax_a.axhline(1.0, color=MUT, ls="--", lw=0.85, zorder=1)
+for col_k, lbl_k, col_c, mk_c, dx_off in [
+    ("is_coloc",      "GWAS + QTL coloc (H4 ≥ 0.5)", C_TEAL, "o", -0.08),
+    ("is_nested_ag2", "+ HSA-AG2 (≥ 0.04)",          C_PURP, "s", +0.08),
+]:
+    b0_m = rew.loc[rew["sdm_bin"] == "< 1", col_k]
+    ors, ylo, yhi, ps = [1.0], [0.0], [0.0], [1.0]
+    for lb in blabs[1:]:
+        sub_m = rew.loc[rew["sdm_bin"] == lb, col_k]
+        or_, lo, hi, p, _, _ = _or_ci(sub_m, b0_m)
+        ors.append(or_); ylo.append(or_ - lo); yhi.append(hi - or_); ps.append(p)
+    xp = bx_a + dx_off
+    ax_a.errorbar(xp, ors, yerr=[ylo, yhi], color=col_c, marker=mk_c, ms=6.0, lw=1.9,
+                  capsize=3.0, elinewidth=1.1, label=lbl_k, zorder=4)
+    # Annotate top bin (≥4) OR and significance cleanly
+    st_top = _pstars(ps[-1])
+    y_lbl = ors[-1] + yhi[-1] + 0.09 if col_k == "is_nested_ag2" else ors[-1] - ylo[-1] - 0.14
+    va_lbl = "bottom" if col_k == "is_nested_ag2" else "top"
+    ax_a.text(xp[-1], y_lbl, f"{ors[-1]:.2f}× {st_top}", ha="center", va=va_lbl,
+              fontsize=6.8, fontweight="bold", color=col_c, zorder=5)
 
-ax_a.set_xlim(-0.55, 1.55)
-ax_a.set_ylim(5.0, 160)
-ax_a.set_yticks([5, 8, 15, 30, 60, 100])
-ax_a.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-ax_a.set_xticks([0, 1])
-ax_a.set_xticklabels([g[2] for g in a_groups], fontsize=7.2, color=INK)
-ax_a.set_ylabel("Human GWAS significance (−log10 P, log scale)", fontsize=7.6, color=INK)
-ax_a.set_title("GWAS −log10 P by SpatialDM significance (H4 ≥ 0.5)", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=8)
+# Show bin pair counts below tick labels
+bin_ns = [int((rew["sdm_bin"] == lb).sum()) for lb in blabs]
+ax_a.set_xticks(bx_a)
+ax_a.set_xticklabels([f"{lb}\n(n={n:,})" for lb, n in zip(blabs, bin_ns)], fontsize=6.8, color=INK)
+ax_a.set_xlim(-0.45, 3.45)
+ax_a.set_ylim(0.65, 3.25)
+ax_a.set_xlabel("SpatialDM disease vs healthy (−log10 P bin)", fontsize=7.6, color=INK)
+ax_a.set_ylabel("Enrichment of genetic CCC drivers\n(Odds Ratio ± 95% CI vs <1 bin)", fontsize=7.5, color=INK)
+ax_a.set_title("Stronger SpatialDM shifts enrich for genetic CCC drivers", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.2)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
 ax_a.grid(axis="y", color=GRID, lw=0.5); ax_a.set_axisbelow(True)
 ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
