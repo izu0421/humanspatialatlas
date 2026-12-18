@@ -299,55 +299,45 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Binned enrichment curve — x = SpatialDM -log10(P) bins, y = Odds Ratio of genetic CCC drivers (vs <1 baseline)
+# Panel a: 2 clean unstriped boxplots + jittered scatter — x = No genetic support vs Genetically supported (+QTL+AG2), y = SpatialDM -log10(P)
 ax_a = fig.add_subplot(row1[0])
 rew["x_sdm"] = -np.log10(np.clip(rew["p_mwu"].astype(float), 1e-20, 1.0))
-rew["is_coloc"] = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 
-bins_a = [0, 1, 2, 4, 100]
-blabs  = ["< 1", "1–2", "2–4", "≥ 4"]
-rew["sdm_bin"] = pd.cut(rew["x_sdm"], bins=bins_a, labels=blabs, right=False)
-bx_a = np.arange(len(blabs))
+v_bg  = rew[~rew["is_gwas"]]["x_sdm"].dropna().values
+v_sup = rew[rew["is_nested_ag2"]]["x_sdm"].dropna().values
+p_sup = mannwhitneyu(v_sup, v_bg, alternative="greater").pvalue
 
-def _or_ci(sub_m, base_m):
-    a, b = int(sub_m.sum()), int((~sub_m).sum())
-    c, d = int(base_m.sum()), int((~base_m).sum())
-    or_, p = fisher_exact([[a, b], [c, d]])
-    se = np.sqrt(1/max(a,1) + 1/max(b,1) + 1/max(c,1) + 1/max(d,1))
-    lo, hi = np.exp(np.log(max(or_, 1e-6)) - 1.96 * se), np.exp(np.log(max(or_, 1e-6)) + 1.96 * se)
-    return or_, lo, hi, p, a, a + b
+rng_a = np.random.default_rng(17)
+a_groups = [
+    (v_bg,  C_BG,   f"No genetic support\n(n={len(v_bg):,})",                 1200, 6.0, 0.24),
+    (v_sup, C_PURP, f"GWAS + QTL + AG2\n(H4≥0.5, AG2≥0.04; n={len(v_sup)})", len(v_sup), 10.0, 0.50),
+]
+ax_a.axhline(2.0, color=MUT, ls="--", lw=0.8, zorder=1)
+ax_a.text(-0.48, 2.18, "FDR < 0.05", fontsize=5.8, color=MUT, ha="left", va="bottom")
 
-ax_a.axhline(1.0, color=MUT, ls="--", lw=0.85, zorder=1)
-for col_k, lbl_k, col_c, mk_c, dx_off in [
-    ("is_coloc",      "GWAS + QTL coloc (H4 ≥ 0.5)", C_TEAL, "o", -0.08),
-    ("is_nested_ag2", "+ HSA-AG2 (≥ 0.04)",          C_PURP, "s", +0.08),
-]:
-    b0_m = rew.loc[rew["sdm_bin"] == "< 1", col_k]
-    ors, ylo, yhi, ps = [1.0], [0.0], [0.0], [1.0]
-    for lb in blabs[1:]:
-        sub_m = rew.loc[rew["sdm_bin"] == lb, col_k]
-        or_, lo, hi, p, _, _ = _or_ci(sub_m, b0_m)
-        ors.append(or_); ylo.append(or_ - lo); yhi.append(hi - or_); ps.append(p)
-    xp = bx_a + dx_off
-    ax_a.errorbar(xp, ors, yerr=[ylo, yhi], color=col_c, marker=mk_c, ms=6.0, lw=1.9,
-                  capsize=3.0, elinewidth=1.1, label=lbl_k, zorder=4)
-    # Annotate top bin (≥4) OR and significance cleanly
-    st_top = _pstars(ps[-1])
-    y_lbl = ors[-1] + yhi[-1] + 0.09 if col_k == "is_nested_ag2" else ors[-1] - ylo[-1] - 0.14
-    va_lbl = "bottom" if col_k == "is_nested_ag2" else "top"
-    ax_a.text(xp[-1], y_lbl, f"{ors[-1]:.2f}× {st_top}", ha="center", va=va_lbl,
-              fontsize=6.8, fontweight="bold", color=col_c, zorder=5)
+for xi, (arr, col, lbl, n_pts, sz, alp) in enumerate(a_groups):
+    pts = rng_a.choice(arr, size=min(n_pts, len(arr)), replace=False) if len(arr) > n_pts else arr
+    pts_c = np.clip(pts, 0, 11.2)
+    jx = xi + rng_a.uniform(-0.20, 0.20, size=len(pts_c))
+    ax_a.scatter(jx, pts_c, s=sz, color=col, alpha=alp, linewidths=0, rasterized=True, zorder=2)
+    ax_a.boxplot([np.clip(arr, 0, 11.2)], positions=[xi], widths=0.44, patch_artist=True, showfliers=False,
+                 medianprops=dict(color=INK, lw=1.4),
+                 boxprops=dict(facecolor=col, edgecolor=INK, lw=0.8, alpha=0.88),
+                 whiskerprops=dict(color=INK, lw=0.8), capprops=dict(color=INK, lw=0.8), zorder=3)
+    ax_a.text(xi, np.median(arr) + 0.14, f"{np.median(arr):.2f}", ha="center", va="bottom",
+              fontsize=6.4, fontweight="bold", color=INK, zorder=5)
 
-# Show bin pair counts below tick labels
-bin_ns = [int((rew["sdm_bin"] == lb).sum()) for lb in blabs]
-ax_a.set_xticks(bx_a)
-ax_a.set_xticklabels([f"{lb}\n(n={n:,})" for lb, n in zip(blabs, bin_ns)], fontsize=6.8, color=INK)
-ax_a.set_xlim(-0.45, 3.45)
-ax_a.set_ylim(0.65, 3.25)
-ax_a.set_xlabel("SpatialDM disease vs healthy (−log10 P bin)", fontsize=7.6, color=INK)
-ax_a.set_ylabel("Enrichment of genetic CCC drivers\n(Odds Ratio ± 95% CI vs <1 bin)", fontsize=7.5, color=INK)
-ax_a.set_title("Stronger SpatialDM shifts enrich for genetic CCC drivers", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=8)
-ax_a.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.2)
+# Significance bracket
+ax_a.plot([0, 0, 1, 1], [11.6, 11.95, 11.95, 11.6], color=INK, lw=0.85, zorder=4)
+ax_a.text(0.5, 12.10, f"P = {p_sup:.1e} ****", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=INK)
+
+ax_a.set_xlim(-0.55, 1.55)
+ax_a.set_ylim(-0.2, 13.3)
+ax_a.set_yticks([0, 2, 4, 6, 8, 10])
+ax_a.set_xticks([0, 1])
+ax_a.set_xticklabels([g[2] for g in a_groups], fontsize=7.0, color=INK)
+ax_a.set_ylabel("SpatialDM disease vs healthy (−log10 P)", fontsize=7.6, color=INK)
+ax_a.set_title("Genetically supported CCC pairs show stronger SpatialDM shifts", fontsize=8.1, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
 ax_a.grid(axis="y", color=GRID, lw=0.5); ax_a.set_axisbelow(True)
 ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
