@@ -119,10 +119,11 @@ tiers = [
     ((1, 1, 1), *_enrich(rew["is_nested_ag2"]), C_PURP),
 ]
 
-# ── 2. Panel b data: HSA-cell-contextualised AlphaGenome 2 ─────────────────
+# ── 2. Panel b data: Strictly the 61 bar-4 drivers (260 pairs: H4>=0.5 & HSA-AG2>=0.04) ──
 sig_dg = set(zip(rew.loc[rew["sig_any"], "disease"], rew.loc[rew["sig_any"], "gene_a"])) | \
          set(zip(rew.loc[rew["sig_any"], "disease"], rew.loc[rew["sig_any"], "gene_b"]))
-ctx = ag2_ctx[ag2_ctx["ag2_ctx_status"] == "ok"].copy()
+ctx = ag2_ctx[(ag2_ctx["ag2_ctx_status"] == "ok") &
+              [(d, g) in nested_ag2_set for d, g in zip(ag2_ctx["disease"], ag2_ctx["gene"])]].copy()
 ctx["is_rewired"] = [(d, g) in sig_dg for d, g in zip(ctx["disease"], ctx["gene"])]
 
 # ── 3. Panel c data: Biological QTL direction vs SpatialDM Δz ──────────────
@@ -336,32 +337,38 @@ ax_ad.tick_params(axis="both", length=0)
 for sp in ax_ad.spines.values():
     sp.set_visible(False)
 
-# Panel b: HSA-cell-contextualised AlphaGenome 2
+# Panel b: HSA-cell-contextualised AlphaGenome 2 — focused on the 61 bar-4 drivers (260 pairs)
 ax_b = fig.add_subplot(row1[1])
 ax_b.plot([0, 0.46], [0, 0.46], color=MUT, ls="--", lw=0.9, zorder=1)
 ax_b.fill_between([0, 0.46], [0, 0.46], [0.46, 0.46], color="#FBF3F2", alpha=0.55, zorder=0)
 ax_b.fill_between([0, 0.46], [0, 0], [0, 0.46], color="#F2F6FB", alpha=0.45, zorder=0)
+# Shade excluded [0, 0.04] x [0, 0.04] cutoff box from Panel a
+ax_b.add_patch(plt.Rectangle((0, 0), 0.04, 0.04, facecolor="#E6E9EF", edgecolor="#9AA0AC", ls=":", lw=0.8, alpha=0.8, zorder=1))
+ax_b.text(0.02, 0.008, "<0.04", fontsize=5.4, color=MUT, ha="center", va="bottom", zorder=2)
 
 bg_c = ctx[~ctx["is_rewired"]]
 rw_c = ctx[ctx["is_rewired"]]
 rw_snv = rw_c[~rw_c["is_indel"]]
 rw_ind = rw_c[rw_c["is_indel"]]
 
-ax_b.scatter(bg_c["ag2_hlth_chrom_abs"], bg_c["ag2_dis_chrom_abs"], s=14, color="#C5CBD6", alpha=0.65, linewidths=0, label="No SpatialDM Δz (NS)")
-ax_b.scatter(rw_snv["ag2_hlth_chrom_abs"], rw_snv["ag2_dis_chrom_abs"], s=32, color=C_PURP, alpha=0.9, edgecolor="white", lw=0.45, label="Sig. SpatialDM Δz (SNV)")
-ax_b.scatter(rw_ind["ag2_hlth_chrom_abs"], rw_ind["ag2_dis_chrom_abs"], s=44, marker="D", color=C_UP, alpha=0.95, edgecolor="white", lw=0.45, label="Sig. SpatialDM Δz (Indel *)")
+ax_b.scatter(bg_c["ag2_hlth_chrom_abs"], bg_c["ag2_dis_chrom_abs"], s=24, color="#B8C0CE", alpha=0.75, edgecolor="white", lw=0.35, label="No SpatialDM Δz (n=32)")
+ax_b.scatter(rw_snv["ag2_hlth_chrom_abs"], rw_snv["ag2_dis_chrom_abs"], s=42, color=C_PURP, alpha=0.92, edgecolor="white", lw=0.5, label="Sig. SpatialDM Δz (SNV)")
+ax_b.scatter(rw_ind["ag2_hlth_chrom_abs"], rw_ind["ag2_dis_chrom_abs"], s=52, marker="D", color=C_UP, alpha=0.95, edgecolor="white", lw=0.5, label="Sig. SpatialDM Δz (Indel *)")
 
 CALLOUTS_B = [
-    ("Breast_cancer",     "CD34",    (-34, 6)),
-    ("Breast_cancer",     "PTHLH",   (-42, 8)),
-    ("Lung_cancer",       "NRG1",    (-36, 12)),
-    ("IBD",               "PDGFB",   (-32, 12)),
-    ("IBD",               "TNFSF11", (-50, -10)),
-    ("IBD",               "CCL21",   (8, 6)),
-    ("IBD",               "CCR1",    (-44, -4)),
-    ("Colorectal_cancer", "PTGER4",  (-42, 6)),
-    ("Colorectal_cancer", "ITGA1",   (12, -16)),
-    ("Breast_cancer",     "NTN4",    (-30, -16)),
+    ("IBD",                "TNFSF11", (-56, -8)),
+    ("Lung_cancer",        "NRG1",    (-38, 10)),
+    ("IBD",                "PDGFB",   (-34, 12)),
+    ("IBD",                "CCL21",   (10, 8)),
+    ("Colorectal_cancer",  "PTGER4",  (-44, 6)),
+    ("IBD",                "CCR1",    (-42, -4)),
+    ("Colorectal_cancer",  "ITGA1",   (12, -12)),
+    ("Alzheimers_disease", "EGFR",    (-44, -14)),
+    ("Breast_cancer",      "NTN4",    (-30, -16)),
+    ("IBD",                "ITGAL",   (10, -8)),
+    ("IBD",                "IL6R",    (10, -12)),
+    ("IBD",                "TNFSF15", (14, -10)),
+    ("IBD",                "IL23R",   (14, -16)),
 ]
 for dis, gene, (dx, dy) in CALLOUTS_B:
     sub = rw_c[(rw_c["disease"] == dis) & (rw_c["gene"] == gene)]
@@ -371,17 +378,17 @@ for dis, gene, (dx, dy) in CALLOUTS_B:
         ax_b.annotate(
             lbl, xy=(r0["ag2_hlth_chrom_abs"], r0["ag2_dis_chrom_abs"]),
             xytext=(dx, dy), textcoords="offset points",
-            fontsize=6.5, fontweight="bold", color=C_UP if r0["is_indel"] else INK,
+            fontsize=6.4, fontweight="bold", color=C_UP if r0["is_indel"] else INK,
             arrowprops=dict(arrowstyle="-", color="#888", lw=0.55),
         )
 
-ax_b.text(0.02, 0.43, "Amplified in Disease HSA cells\n(58.5% of SpatialDM Δz drivers)", fontsize=6.6, fontweight="bold", color=C_UP, va="top")
-ax_b.text(0.44, 0.03, "Stronger in Healthy HSA cells\n(homeostatic loss)", fontsize=6.6, fontweight="bold", color=C_DN, ha="right", va="bottom")
-ax_b.set_xlim(-0.01, 0.46); ax_b.set_ylim(-0.01, 0.46)
+ax_b.text(0.02, 0.43, "Amplified in Disease HSA cells\n(14/29 sig. bar-4 drivers)", fontsize=6.5, fontweight="bold", color=C_UP, va="top")
+ax_b.text(0.44, 0.03, "Stronger in Healthy HSA cells\n(15/29; homeostatic loss)", fontsize=6.5, fontweight="bold", color=C_DN, ha="right", va="bottom")
+ax_b.set_xlim(-0.005, 0.46); ax_b.set_ylim(-0.005, 0.46)
 ax_b.set_xlabel("AG2 chromatin impact in Matched Healthy HSA cells", fontsize=7.6, color=INK)
 ax_b.set_ylabel("AG2 chromatin impact in Disease HSA cells", fontsize=7.6, color=INK)
-ax_b.set_title("AlphaGenome 2 contextualised on HSA cells", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
-ax_b.legend(loc="lower right", bbox_to_anchor=(0.99, 0.14), frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.2)
+ax_b.set_title("Disease vs Healthy HSA-AG2 on bar-4 drivers (61 genes, 260 pairs)", fontsize=8.3, fontweight="bold", color=INK, loc="left", pad=8)
+ax_b.legend(loc="lower right", bbox_to_anchor=(0.99, 0.14), frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=6.1)
 ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
 ax_b.grid(color=GRID, lw=0.5); ax_b.set_axisbelow(True)
 ax_b.text(-0.13, 1.07, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
