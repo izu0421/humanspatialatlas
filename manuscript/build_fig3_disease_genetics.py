@@ -86,22 +86,20 @@ ag2_org = ag2_org[ag2_org["disease"].isin(DIS_META)].copy()
 ag2_ctx = ag2_ctx[ag2_ctx["disease"].isin(DIS_META)].copy()
 coloc = coloc[coloc["disease"].isin(DIS_META)].copy()
 
-# ── 1. Panel a enrichment metrics ──────────────────────────────────────────
+# ── 1. Panel a enrichment metrics (strictly nested tiers: Non-GWAS | GWAS | +QTL coloc | +HSA-AG2) ──
 ag2_org["is_coloc"] = ag2_org["top_coloc_h4"].fillna(0) >= 0.5
-ag2_org["is_org_chrom"] = ag2_org[["ag2_dnase_max", "ag2_scatac_max"]].abs().max(axis=1).fillna(0) >= 0.10
 ag2_ctx["is_ctx_chrom"] = ag2_ctx[["ag2_dis_chrom_abs", "ag2_hlth_chrom_abs"]].max(axis=1).fillna(0) >= 0.10
 ag2_ctx["is_indel"] = ag2_ctx["avi_variant"].astype(str).apply(lambda s: len(s.split(":")[2]) != len(s.split(":")[3]) if len(s.split(":")) == 4 else False)
 
 gwas_set  = set(zip(targ["disease"], targ["gene"]))
 coloc_set = set(zip(ag2_org.loc[ag2_org["is_coloc"], "disease"], ag2_org.loc[ag2_org["is_coloc"], "gene"]))
-org_chr_set = set(zip(ag2_org.loc[ag2_org["is_org_chrom"], "disease"], ag2_org.loc[ag2_org["is_org_chrom"], "gene"]))
-ctx_chr_set = set(zip(ag2_ctx.loc[ag2_ctx["is_ctx_chrom"], "disease"], ag2_ctx.loc[ag2_ctx["is_ctx_chrom"], "gene"]))
+ctx_set   = set(zip(ag2_ctx.loc[ag2_ctx["is_ctx_chrom"], "disease"], ag2_ctx.loc[ag2_ctx["is_ctx_chrom"], "gene"]))
+nested_ag2_set = coloc_set & ctx_set
 
-rew["is_gwas"]    = [(d, ga) in gwas_set or (d, gb) in gwas_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
-rew["is_coloc"]   = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
-rew["is_ctx_chr"] = [(d, ga) in ctx_chr_set or (d, gb) in ctx_chr_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
-rew["is_org_chr"] = [(d, ga) in org_chr_set or (d, gb) in org_chr_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
-rew["sig_any"]    = rew["fdr"] < 0.05
+rew["is_gwas"]       = [(d, ga) in gwas_set or (d, gb) in gwas_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
+rew["is_coloc"]      = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
+rew["is_nested_ag2"] = [(d, ga) in nested_ag2_set or (d, gb) in nested_ag2_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
+rew["sig_any"]       = rew["fdr"] < 0.05
 
 bg = rew[~rew["is_gwas"]]
 bg_any = bg["sig_any"].mean() * 100
@@ -113,12 +111,12 @@ def _enrich(mask):
     or_, p = fisher_exact([[a, b], [c, d]])
     return 100 * a / max(a + b, 1), or_, p, a + b
 
+# (dots tuple: (GWAS, QTL_coloc, HSA_AG2), pct, or, p, n, color)
 tiers = [
-    ("Non-GWAS\nbackground", bg_any, 1.0, 1.0, int((~rew["is_gwas"]).sum()), C_BG),
-    ("GWAS\nCCC genes", *_enrich(rew["is_gwas"]), "#9AA6C0"),
-    ("GWAS +\nQTL coloc", *_enrich(rew["is_coloc"]), C_TEAL),
-    ("GWAS +\nHSA-AG2 cell", *_enrich(rew["is_ctx_chr"]), "#9A74C4"),
-    ("GWAS +\nAG2 organ", *_enrich(rew["is_org_chr"]), C_PURP),
+    ((0, 0, 0), bg_any, 1.0, 1.0, int((~rew["is_gwas"]).sum()), C_BG),
+    ((1, 0, 0), *_enrich(rew["is_gwas"]), "#8E9DBB"),
+    ((1, 1, 0), *_enrich(rew["is_coloc"]), C_TEAL),
+    ((1, 1, 1), *_enrich(rew["is_nested_ag2"]), C_PURP),
 ]
 
 # ── 2. Panel b data: HSA-cell-contextualised AlphaGenome 2 ─────────────────
@@ -273,8 +271,8 @@ d_xy, d_g = _load_spatial_genes(D_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 
 # ── Assemble 7-panel (a-g) Main Figure 3 ──────────────────────────────────
 fig = plt.figure(figsize=(16.6, 17.6), dpi=300)
-outer = gridspec.GridSpec(3, 1, height_ratios=[0.90, 1.26, 1.24], hspace=0.28, figure=fig,
-                          left=0.055, right=0.985, top=0.96, bottom=0.04)
+outer = gridspec.GridSpec(3, 1, height_ratios=[0.92, 1.26, 1.24], hspace=0.28, figure=fig,
+                          left=0.072, right=0.985, top=0.96, bottom=0.04)
 
 def _pstars(p):
     if pd.isna(p): return ""
@@ -287,28 +285,56 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: Enrichment ladder
-ax_a = fig.add_subplot(row1[0])
+# Panel a: Enrichment ladder with UpSet-style subset dot matrix below x-axis
+a_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[3.6, 1.15], hspace=0.06, subplot_spec=row1[0])
+ax_a = fig.add_subplot(a_gs[0])
+ax_ad = fig.add_subplot(a_gs[1], sharex=ax_a)
+
 xs = np.arange(len(tiers))
 vals = [t[1] for t in tiers]
 cols = [t[5] for t in tiers]
-ax_a.bar(xs, vals, width=0.58, color=cols, edgecolor=INK, linewidth=0.6)
+ax_a.bar(xs, vals, width=0.54, color=cols, edgecolor=INK, linewidth=0.6)
 ax_a.axhline(vals[0], color=MUT, ls="--", lw=0.85, zorder=0)
-for xi, (lab, pct, or_, p, n, _) in enumerate(tiers):
+for xi, (dots, pct, or_, p, n, _) in enumerate(tiers):
     if xi == 0:
-        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\n(n={n:,})", ha="center", va="bottom", fontsize=6.4, color=MUT)
+        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\n(ref.)\nn={n:,}", ha="center", va="bottom", fontsize=6.2, color=MUT)
     else:
         st = _pstars(p) or "NS"
-        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\nOR={or_:.2f} {st}\n(n={n:,})",
+        ax_a.text(xi, pct + 1.0, f"{pct:.1f}%\nOR={or_:.2f} {st}\nn={n:,}",
                   ha="center", va="bottom", fontsize=6.2, fontweight="bold" if p < 0.05 else "normal", color=INK)
-ax_a.set_xticks(xs)
-ax_a.set_xticklabels([t[0] for t in tiers], fontsize=6.8, color=INK)
-ax_a.set_ylim(0, 48)
-ax_a.set_ylabel("Pairs with significant SpatialDM Δz (%)\n(disease vs healthy, FDR < 0.05)", fontsize=7.8, color=INK)
-ax_a.set_title("Genetics + AlphaGenome 2 enrich SpatialDM Δz", fontsize=8.8, fontweight="bold", color=INK, loc="left", pad=8)
+ax_a.set_xlim(-0.55, len(tiers) - 0.45)
+ax_a.set_ylim(0, 49)
+ax_a.set_ylabel("Pairs with sig. SpatialDM Δz (%)\n(disease vs healthy, FDR < 0.05)", fontsize=7.6, color=INK)
+ax_a.set_title("Genetics + HSA-AG2 enrich SpatialDM Δz (OR vs non-GWAS)", fontsize=8.4, fontweight="bold", color=INK, loc="left", pad=8)
 ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
+ax_a.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
 ax_a.grid(axis="y", color=GRID, lw=0.6); ax_a.set_axisbelow(True)
-ax_a.text(-0.14, 1.07, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_a.text(-0.16, 1.09, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+
+# UpSet dot matrix below Panel a
+DOT_LABELS = ["GWAS CCC", "QTL (H4≥0.5)", "HSA-AG2"]
+for ri in range(3):
+    if ri % 2 == 0:
+        ax_ad.axhspan(2 - ri - 0.45, 2 - ri + 0.45, color="#F5F6F9", zorder=0)
+for xi, (dots, _, _, _, _, col) in enumerate(tiers):
+    active_ys = [2 - ri for ri, flag in enumerate(dots) if flag]
+    if len(active_ys) >= 2:
+        ax_ad.plot([xi, xi], [min(active_ys), max(active_ys)], color=INK, lw=1.4, zorder=2)
+    for ri, flag in enumerate(dots):
+        yi = 2 - ri
+        if flag:
+            ax_ad.scatter([xi], [yi], s=46, color=col, edgecolor=INK, lw=0.7, zorder=3)
+        else:
+            ax_ad.scatter([xi], [yi], s=32, color="#D8DCE4", edgecolor="none", zorder=2)
+
+ax_ad.set_ylim(-0.6, 2.6)
+ax_ad.set_yticks([2, 1, 0])
+ax_ad.set_yticklabels(DOT_LABELS, fontsize=6.5, fontweight="bold", color=INK)
+ax_ad.set_xticks(xs)
+ax_ad.set_xticklabels(["Non-GWAS", "GWAS", "+QTL", "+AG2"], fontsize=6.4, color=MUT)
+ax_ad.tick_params(axis="both", length=0)
+for sp in ax_ad.spines.values():
+    sp.set_visible(False)
 
 # Panel b: HSA-cell-contextualised AlphaGenome 2
 ax_b = fig.add_subplot(row1[1])
