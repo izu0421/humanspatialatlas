@@ -332,8 +332,8 @@ DERM_H_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388
 DERM_D_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_DM21_47c4940c.h5ad")
 AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE352490_GSM10157449_956c00dc.h5ad")
 AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE352490_GSM10157461_a75c3861.h5ad")
-CRC_H_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE303070_GSE303070_73N_Normal_A_df5e38c5.h5ad")
-CRC_D_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE303070_GSE303070_73T_Run5850_2186_2_68187e3d.h5ad")
+CRC_H_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594571_7298aa7f.h5ad")
+CRC_D_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594568_c769c851.h5ad")
 
 derm_h_xy, derm_h_a, derm_h_b = _load_pair_spatial(DERM_H_P, "CCL19", "CCR7")
 derm_d_xy, derm_d_a, derm_d_b = _load_pair_spatial(DERM_D_P, "CCL19", "CCR7")
@@ -595,10 +595,10 @@ SP_SPECS = [
      (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy cortex", "GSM10157449 (z = −2.6)"),
      (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's",    "GSM10157461 (z = +5.9)"),
      "CLU hi", "TREM2+", 0.70, 0.0, 1.5),
-    ("Colorectal ca. (CosMx, GSE303070 Pt.73): CDH1→ITGA2 [Tumour → Tumour]",
-     (crc_h_xy,  crc_h_a,  crc_h_b,  "Matched normal", "73N (z = +8.7)"),
-     (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "73T (z = +178.0)"),
-     "CDH1+", "ITGA2+", 0.0, 0.0, 1.4),
+    ("Colorectal ca. (Visium HD, GSE280315): CDH1→ITGA2 [Tumour → Tumour]",
+     (crc_h_xy,  crc_h_a,  crc_h_b,  "Healthy colon",  "GSM8594571 (z = −1.1)"),
+     (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "GSM8594568 (z = +32.8)"),
+     "CDH1+", "ITGA2+", 0.0, 0.0, 1.0),
 ]
 
 ax_d_first = None
