@@ -304,10 +304,10 @@ def _load_spatial_genes(path: Path, genes: list[str], max_pts: int = 35000):
 h_xy, h_g = _load_spatial_genes(H_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 d_xy, d_g = _load_spatial_genes(D_PATH, ["COL15A1", "COL10A1", "ITGA1"])
 
-# ── Assemble 7-panel (a-g) Main Figure 3 ──────────────────────────────────
-fig = plt.figure(figsize=(16.6, 17.6), dpi=300)
-outer = gridspec.GridSpec(3, 1, height_ratios=[0.92, 1.26, 1.24], hspace=0.28, figure=fig,
-                          left=0.072, right=0.985, top=0.96, bottom=0.04)
+# ── Assemble 6-panel (a-f) Main Figure 3 ──────────────────────────────────
+fig = plt.figure(figsize=(16.6, 12.0), dpi=300)
+outer = gridspec.GridSpec(2, 1, height_ratios=[0.98, 1.24], hspace=0.30, figure=fig,
+                          left=0.072, right=0.985, top=0.95, bottom=0.055)
 
 def _pstars(p):
     if pd.isna(p): return ""
@@ -519,97 +519,9 @@ ax_c.spines["top"].set_visible(False); ax_c.spines["right"].set_visible(False)
 ax_c.grid(color=GRID, lw=0.5); ax_c.set_axisbelow(True)
 ax_c.text(-0.11, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── ROW 2: Panel d — Full-width clean table ───────────────────────────────
-ax_d = fig.add_subplot(outer[1])
-n_c = len(cdf)
-n_blk = int((cdf["is_prot"] == 0).sum())
-yc = np.array([n_c + 1.2 - i if i < n_blk else n_c - 0.8 - i for i in range(n_c)])
-
-sep_y = n_c + 1.2 - n_blk + 0.05
-ax_d.axhline(sep_y, color="#9AA0AC", ls="--", lw=0.9, zorder=1)
-ax_d.text(-138, sep_y + 0.16, "Risk-UP / Switch (Blockable therapeutic candidates — narrow ≤15 organs listed first)",
-          fontsize=6.8, fontweight="bold", color=C_UP, va="bottom")
-ax_d.text(-138, sep_y - 0.18, "Risk-DOWN (Protective homeostatic pathways — avoid systemic blocking)",
-          fontsize=6.8, fontweight="bold", color=C_DN, va="top")
-
-X_DZ0, X_DZ_SC = 22.0, 0.56
-X_AG0, X_AG_SC = 48.0, 65.0
-X_FP0, X_FP_SC = 88.0, 0.92
-
-y_lo, y_hi = yc[-1] - 0.55, yc[0] + 0.55
-ax_d.plot([X_DZ0, X_DZ0], [y_lo, y_hi], color=INK, lw=0.75, zorder=2)
-ax_d.plot([X_AG0, X_AG0], [y_lo, y_hi], color="#D0D4DD", lw=0.65, zorder=1)
-ax_d.plot([X_FP0 + 15.0 * X_FP_SC, X_FP0 + 15.0 * X_FP_SC], [y_lo, y_hi], color=C_TEAL, ls="--", lw=0.9, zorder=2)
-
-for i, (_, r) in enumerate(cdf.iterrows()):
-    yi = yc[i]
-    ax_d.axhline(yi, color="#F3F4F7", lw=0.65, zorder=0)
-    d_lab, d_col = DIS_META[r["disease"]]
-    ct_route = f"{r['ct_sender']} → {r['ct_receiver']}"
-    is_p = bool(r["is_prot"])
-
-    ax_d.text(-116, yi, d_lab, ha="right", va="center", fontsize=6.7, fontweight="bold", color=d_col)
-    ax_d.text(-82,  yi, r["pair"], ha="right", va="center", fontsize=6.8, fontweight="bold", color=INK)
-    ax_d.text(-46,  yi, ct_route, ha="right", va="center", fontsize=6.4, color=MUT)
-
-    g_lbl = "Protect" if is_p else ("Switch" if "Switch" in r["category"] else "Risk-UP")
-    g_col = C_DN if is_p else C_UP
-    ax_d.text(-42, yi, f"{g_lbl} ({r['coloc_h4']:.2f})", ha="left", va="center", fontsize=6.5, fontweight="bold", color=g_col)
-
-    dz = float(r["delta_z"])
-    dz_c = C_UP if dz >= 0 else C_DN
-    ax_d.barh(yi, dz * X_DZ_SC, left=X_DZ0, height=0.52, color=dz_c, alpha=0.9, zorder=3)
-    if dz >= 0:
-        ax_d.text(X_DZ0 + dz * X_DZ_SC + 1.0, yi, f"{dz:+.1f}", ha="left", va="center", fontsize=6.2, fontweight="bold", color=C_UP)
-    else:
-        ax_d.text(X_DZ0 + dz * X_DZ_SC - 1.0, yi, f"{dz:+.1f}", ha="right", va="center", fontsize=6.2, fontweight="bold", color=C_DN)
-
-    xh = X_AG0 + float(r["ag2_hlth"]) * X_AG_SC
-    xd = X_AG0 + float(r["ag2_dis"])  * X_AG_SC
-    ax_d.plot([xh, xd], [yi, yi], color="#7B8290", lw=1.2, zorder=2)
-    ax_d.scatter([xh], [yi], s=26, color=C_DN, edgecolor="white", lw=0.4, zorder=4)
-    ax_d.scatter([xd], [yi], s=30, color=C_UP, edgecolor="white", lw=0.4, zorder=5)
-    ax_d.text(max(xh, xd) + 1.3, yi, f"{r['ag2_dis']:.2f}", ha="left", va="center", fontsize=6.0, color=INK)
-
-    fp = int(r["fp"])
-    fp_col = C_TEAL if fp <= 15 else C_CORAL
-    ax_d.barh(yi, fp * X_FP_SC, left=X_FP0, height=0.52, color=fp_col, alpha=0.9, zorder=3)
-    ax_d.text(X_FP0 + fp * X_FP_SC + 0.9, yi, f"{fp}", ha="left", va="center", fontsize=6.2,
-              fontweight="bold" if fp <= 15 else "normal", color=C_TEAL if fp <= 15 else INK,
-              bbox=dict(facecolor="white", edgecolor="none", pad=0.35, alpha=0.85), zorder=4)
-
-    drg = str(r["approved_blocker"])
-    if "DENOSUMAB" in drg:
-        d_txt, dc = "Denosumab (Repurp.)", C_TEAL
-    elif "CEMIPLIMAB" in drg:
-        d_txt, dc = "Anti-PD1 (mAb)", MUT
-    else:
-        d_txt, dc = ("Novel (safe)" if (not is_p and fp <= 15) else "Novel"), (C_TEAL if (not is_p and fp <= 15) else MUT)
-    ax_d.text(127, yi, d_txt, ha="left", va="center", fontsize=6.4,
-              fontweight="bold" if "(safe)" in d_txt or "Denosumab" in d_txt else "normal", color=dc)
-
-hy = yc[0] + 0.85
-ax_d.text(-116, hy, "Disease", ha="right", va="bottom", fontsize=7.0, fontweight="bold", color=MUT)
-ax_d.text(-82,  hy, "CCC pair", ha="right", va="bottom", fontsize=7.0, fontweight="bold", color=MUT)
-ax_d.text(-46,  hy, "Sender → Receiver", ha="right", va="bottom", fontsize=7.0, fontweight="bold", color=MUT)
-ax_d.text(-42,  hy, "GWAS–QTL (H4)", ha="left", va="bottom", fontsize=7.0, fontweight="bold", color=INK)
-ax_d.text(X_DZ0, hy, "SpatialDM Δz (D − H)", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=INK)
-ax_d.text(X_AG0, hy, "HSA-AG2 (D red vs H blue)", ha="left", va="bottom", fontsize=7.0, fontweight="bold", color=C_PURP)
-ax_d.text(X_FP0, hy, "Healthy organs (≤15 safe)", ha="left", va="bottom", fontsize=7.0, fontweight="bold", color=C_TEAL)
-ax_d.text(127,  hy, "Status", ha="left", va="bottom", fontsize=7.0, fontweight="bold", color=MUT)
-
-ax_d.set_xlim(-140, 152)
-ax_d.set_ylim(yc[-1] - 0.85, hy + 0.45)
-ax_d.set_xticks([]); ax_d.set_yticks([])
-ax_d.set_title("Genetically anchored CCC targets: biological QTL direction, SpatialDM Δz, HSA-AG2 & spatial safety",
-               fontsize=9.2, fontweight="bold", color=INK, loc="left", pad=8)
-for sp in ax_d.spines.values():
-    sp.set_visible(False)
-ax_d.text(-0.025, 1.03, "d", transform=ax_d.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
-
-# ── ROW 3: Panels e (Downstream pathway activation) + f (Spatial decay & ITGA1 genes) + g (Visium HD ITGA1 switch) ──
-# Use a 0.25 left spacer column so Panel e's long y-labels never clip the left margin!
-row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.25, 0.92, 1.04, 1.22], wspace=0.25, subplot_spec=outer[2])
+# ── ROW 2: Panels d (Downstream pathway activation) + e (Spatial decay & ITGA1 genes) + f (Visium HD ITGA1 switch) ──
+# Use a 0.25 left spacer column so Panel d's long y-labels never clip the left margin!
+row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.25, 0.92, 1.04, 1.22], wspace=0.25, subplot_spec=outer[1])
 
 # Panel e: Multi-study expression-matched downstream pathway activation in Receptor+ cells
 ax_e = fig.add_subplot(row3[1])
@@ -658,7 +570,7 @@ ax_e.set_xlabel("Excess downstream activation (Cohen's d)\nLigand-proximal vs di
 ax_e.set_title("In situ receiver downstream pathway activation", fontsize=8.6, fontweight="bold", color=INK, loc="left", pad=8)
 ax_e.spines["top"].set_visible(False); ax_e.spines["right"].set_visible(False)
 ax_e.grid(axis="x", color=GRID, lw=0.5); ax_e.set_axisbelow(True)
-ax_e.text(-0.54, 1.06, "e", transform=ax_e.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_e.text(-0.54, 1.06, "d", transform=ax_e.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # Panel f: Top = Spatial distance-decay (Q1 closest -> Q5 farthest); Bottom = Individual ITGA1 downstream genes in CRC
 f_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[0.95, 1.15], hspace=0.42, subplot_spec=row3[2])
@@ -691,7 +603,7 @@ ax_f1.set_title("Spatial decay of downstream targets from Ligand+ senders", font
 ax_f1.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.6)
 ax_f1.spines["top"].set_visible(False); ax_f1.spines["right"].set_visible(False)
 ax_f1.grid(axis="y", color=GRID, lw=0.5); ax_f1.set_axisbelow(True)
-ax_f1.text(-0.18, 1.12, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_f1.text(-0.18, 1.12, "e", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # Bottom of f: Individual canonical downstream genes in ITGA1+ receivers (24 CRC sections, 10 studies)
 g_rows = []
@@ -763,7 +675,7 @@ leg_g = [
 ]
 ax_g1.legend(handles=leg_g, loc="upper left", bbox_to_anchor=(-0.03, 1.24), ncol=3,
              frameon=False, fontsize=6.0, handletextpad=0.2, columnspacing=0.6)
-ax_g1.text(-0.10, 1.28, "g", transform=ax_g1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_g1.text(-0.10, 1.28, "f", transform=ax_g1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 ax_g1.text(0.02, 1.29, "Spatial ligand switch on genetic driver ITGA1 (rs830888)",
            transform=ax_g1.transAxes, fontsize=8.4, fontweight="bold", va="bottom", ha="left", color=INK)
 
@@ -802,7 +714,87 @@ ax_g3.grid(axis="y", color=GRID, lw=0.5); ax_g3.set_axisbelow(True)
 for ext in ("png", "pdf", "svg"):
     fig.savefig(OUT / f"FIG3.{ext}", dpi=300 if ext == "png" else None)
 plt.close(fig)
-print(f"Saved 7-panel (a-g) FIG3.{{png,pdf,svg}} -> {OUT}")
+print(f"Saved 6-panel (a-f) FIG3.{{png,pdf,svg}} -> {OUT}")
+
+# ── Standalone Supplementary/EDF panel: Genetically anchored targets table (no misleading coarse cell-type column) ──
+fig_tb, ax_tb = plt.subplots(figsize=(14.0, 6.2), dpi=300)
+n_c = len(cdf)
+n_blk = int((cdf["is_prot"] == 0).sum())
+yc = np.array([n_c + 1.2 - i if i < n_blk else n_c - 0.8 - i for i in range(n_c)])
+sep_y = n_c + 1.2 - n_blk + 0.05
+ax_tb.axhline(sep_y, color="#9AA0AC", ls="--", lw=0.9, zorder=1)
+ax_tb.text(-110, sep_y + 0.16, "Risk-UP / Switch (Blockable therapeutic candidates — narrow ≤15 organs listed first)",
+           fontsize=7.2, fontweight="bold", color=C_UP, va="bottom")
+ax_tb.text(-110, sep_y - 0.18, "Risk-DOWN (Protective homeostatic pathways — avoid systemic blocking)",
+           fontsize=7.2, fontweight="bold", color=C_DN, va="top")
+
+X_DZ0, X_DZ_SC = 22.0, 0.56
+X_AG0, X_AG_SC = 48.0, 65.0
+X_FP0, X_FP_SC = 88.0, 0.92
+y_lo, y_hi = yc[-1] - 0.55, yc[0] + 0.55
+ax_tb.plot([X_DZ0, X_DZ0], [y_lo, y_hi], color=INK, lw=0.75, zorder=2)
+ax_tb.plot([X_AG0, X_AG0], [y_lo, y_hi], color="#D0D4DD", lw=0.65, zorder=1)
+ax_tb.plot([X_FP0 + 15.0 * X_FP_SC, X_FP0 + 15.0 * X_FP_SC], [y_lo, y_hi], color=C_TEAL, ls="--", lw=0.9, zorder=2)
+
+for i, (_, r) in enumerate(cdf.iterrows()):
+    yi = yc[i]
+    ax_tb.axhline(yi, color="#F3F4F7", lw=0.65, zorder=0)
+    d_lab, d_col = DIS_META[r["disease"]]
+    is_p = bool(r["is_prot"])
+    ax_tb.text(-84, yi, d_lab, ha="right", va="center", fontsize=7.0, fontweight="bold", color=d_col)
+    ax_tb.text(-46, yi, r["pair"], ha="right", va="center", fontsize=7.1, fontweight="bold", color=INK)
+    g_lbl = "Protect" if is_p else ("Switch" if "Switch" in r["category"] else "Risk-UP")
+    g_col = C_DN if is_p else C_UP
+    ax_tb.text(-42, yi, f"{g_lbl} ({r['coloc_h4']:.2f})", ha="left", va="center", fontsize=6.8, fontweight="bold", color=g_col)
+    dz = float(r["delta_z"])
+    dz_c = C_UP if dz >= 0 else C_DN
+    ax_tb.barh(yi, dz * X_DZ_SC, left=X_DZ0, height=0.52, color=dz_c, alpha=0.9, zorder=3)
+    if dz >= 0:
+        ax_tb.text(X_DZ0 + dz * X_DZ_SC + 1.0, yi, f"{dz:+.1f}", ha="left", va="center", fontsize=6.5, fontweight="bold", color=C_UP)
+    else:
+        ax_tb.text(X_DZ0 + dz * X_DZ_SC - 1.0, yi, f"{dz:+.1f}", ha="right", va="center", fontsize=6.5, fontweight="bold", color=C_DN)
+    xh = X_AG0 + float(r["ag2_hlth"]) * X_AG_SC
+    xd = X_AG0 + float(r["ag2_dis"])  * X_AG_SC
+    ax_tb.plot([xh, xd], [yi, yi], color="#7B8290", lw=1.2, zorder=2)
+    ax_tb.scatter([xh], [yi], s=28, color=C_DN, edgecolor="white", lw=0.4, zorder=4)
+    ax_tb.scatter([xd], [yi], s=32, color=C_UP, edgecolor="white", lw=0.4, zorder=5)
+    ax_tb.text(max(xh, xd) + 1.3, yi, f"{r['ag2_dis']:.2f}", ha="left", va="center", fontsize=6.3, color=INK)
+    fp = int(r["fp"])
+    fp_col = C_TEAL if fp <= 15 else C_CORAL
+    ax_tb.barh(yi, fp * X_FP_SC, left=X_FP0, height=0.52, color=fp_col, alpha=0.9, zorder=3)
+    ax_tb.text(X_FP0 + fp * X_FP_SC + 0.9, yi, f"{fp}", ha="left", va="center", fontsize=6.5,
+               fontweight="bold" if fp <= 15 else "normal", color=C_TEAL if fp <= 15 else INK,
+               bbox=dict(facecolor="white", edgecolor="none", pad=0.35, alpha=0.85), zorder=4)
+    drg = str(r["approved_blocker"])
+    if "DENOSUMAB" in drg:
+        d_txt, dc = "Denosumab (Repurp.)", C_TEAL
+    elif "CEMIPLIMAB" in drg:
+        d_txt, dc = "Anti-PD1 (mAb)", MUT
+    else:
+        d_txt, dc = ("Novel (safe)" if (not is_p and fp <= 15) else "Novel"), (C_TEAL if (not is_p and fp <= 15) else MUT)
+    ax_tb.text(127, yi, d_txt, ha="left", va="center", fontsize=6.7,
+               fontweight="bold" if "(safe)" in d_txt or "Denosumab" in d_txt else "normal", color=dc)
+
+hy = yc[0] + 0.85
+ax_tb.text(-84, hy, "Disease", ha="right", va="bottom", fontsize=7.4, fontweight="bold", color=MUT)
+ax_tb.text(-46, hy, "CCC pair", ha="right", va="bottom", fontsize=7.4, fontweight="bold", color=MUT)
+ax_tb.text(-42, hy, "GWAS–QTL (H4)", ha="left", va="bottom", fontsize=7.4, fontweight="bold", color=INK)
+ax_tb.text(X_DZ0, hy, "SpatialDM Δz (D − H)", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=INK)
+ax_tb.text(X_AG0, hy, "HSA-AG2 (D red vs H blue)", ha="left", va="bottom", fontsize=7.4, fontweight="bold", color=C_PURP)
+ax_tb.text(X_FP0, hy, "Healthy organs (≤15 safe)", ha="left", va="bottom", fontsize=7.4, fontweight="bold", color=C_TEAL)
+ax_tb.text(127, hy, "Status", ha="left", va="bottom", fontsize=7.4, fontweight="bold", color=MUT)
+ax_tb.set_xlim(-112, 152)
+ax_tb.set_ylim(yc[-1] - 0.85, hy + 0.45)
+ax_tb.set_xticks([]); ax_tb.set_yticks([])
+ax_tb.set_title("Genetically anchored CCC targets: biological QTL direction, SpatialDM Δz, HSA-AG2 & spatial safety",
+                fontsize=9.6, fontweight="bold", color=INK, loc="left", pad=8)
+for sp in ax_tb.spines.values():
+    sp.set_visible(False)
+plt.tight_layout()
+for ext in ("png", "pdf"):
+    fig_tb.savefig(OUT / f"EDF_FIG3_TARGETS_TABLE.{ext}", dpi=300 if ext == "png" else None)
+plt.close(fig_tb)
+print(f"Saved Supplementary/EDF table EDF_FIG3_TARGETS_TABLE.{{png,pdf}} -> {OUT}")
 
 # ── Standalone Extended Data panel: Disease vs Healthy HSA-AG2 chromatin ──
 fig_ed, ax_ed = plt.subplots(figsize=(5.8, 5.4), dpi=300)
