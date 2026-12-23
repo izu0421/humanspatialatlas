@@ -350,10 +350,10 @@ ad_d_xy,   ad_d_a,   ad_d_b   = _load_pair_spatial(AD_D_P,   "APP",   "TREM2")
 crc_h_xy,  crc_h_a,  crc_h_b  = _load_pair_spatial(CRC_H_P,  "CDH1",  "ITGA2")
 crc_d_xy,  crc_d_a,  crc_d_b  = _load_pair_spatial(CRC_D_P,  "CDH1",  "ITGA2")
 
-# ── Assemble tightly packed 2-row 7-panel (a-g) Main Figure 3 ─────────────
-fig = plt.figure(figsize=(17.6, 12.6), dpi=300)
-outer = gridspec.GridSpec(2, 1, height_ratios=[1.18, 1.06], hspace=0.27, figure=fig,
-                          left=0.064, right=0.988, top=0.955, bottom=0.05)
+# ── Assemble 7-panel (a-g) Main Figure 3 ──────────────────────────────────
+fig = plt.figure(figsize=(16.6, 16.4), dpi=300)
+outer = gridspec.GridSpec(3, 1, height_ratios=[0.96, 0.84, 1.18], hspace=0.31, figure=fig,
+                          left=0.072, right=0.985, top=0.96, bottom=0.04)
 
 def _pstars(p):
     if pd.isna(p): return ""
@@ -363,8 +363,8 @@ def _pstars(p):
     if p < 0.05: return "*"
     return ""
 
-# ── ROW 1: Panels a, b, c, d (packed into one tight row!) ────────────────
-row1 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.68, 0.84, 1.16, 1.14], wspace=0.24, subplot_spec=outer[0])
+# ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
+row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[0.88, 1.06, 1.32], wspace=0.25, subplot_spec=outer[0])
 
 # Panel a: 2 clean unstriped boxplots + jittered scatter — x = No genetic support vs GWAS + QTL (H4 >= 0.5), y = SpatialDM -log10(P)
 ax_a = fig.add_subplot(row1[0])
@@ -531,10 +531,10 @@ CALLOUTS_C = [
     ("IBD",                "RSPO3|LGR4",    "RSPO3→LGR4\n(IBD; Fibro→Crypt epi.)",     (-112, 10)),
     ("Alzheimers_disease", "APP|TREM2",     "APP→TREM2\n(AD; Neuron→Microglia)",       (-110, -14)),
     ("Colorectal_cancer",  "NTN4|UNC5B",    "NTN4→UNC5B\n(CRC; Stroma→Tumour)",        (-112, -26)),
-    ("Colorectal_cancer",  "COL10A1|ITGA1", "COL10A1→ITGA1\n(CRC; CAF→Tumour)",        (6, 20)),
+    ("Colorectal_cancer",  "COL10A1|ITGA1", "COL10A1→ITGA1\n(CRC; CAF→Tumour)",        (8, 12)),
     ("Breast_cancer",      "NTN4|NTRK2",    "NTN4→NTRK2 (Breast)",                     (14, 12)),
-    ("Breast_cancer",      "TGFB1|TGFBR2",  "TGFB1→TGFBR2 (Breast)",                   (14, 14)),
-    ("IBD",                "PDGFB|PDGFRB",  "PDGFB→PDGFRB (IBD)",                      (14, -14)),
+    ("Breast_cancer",      "TGFB1|TGFBR2",  "TGFB1→TGFBR2 (Breast)",                   (14, 6)),
+    ("IBD",                "PDGFB|PDGFRB",  "PDGFB→PDGFRB (IBD)",                      (14, -10)),
     ("IBD",                "LAMC1|ITGAV",   "LAMC1→ITGAV (IBD)",                       (14, 0)),
 ]
 q_idx_map = {(r["disease"], r["pair"]): i for i, (_, r) in enumerate(qdf.iterrows())}
@@ -565,19 +565,19 @@ ax_c.spines["top"].set_visible(False); ax_c.spines["right"].set_visible(False)
 ax_c.grid(color=GRID, lw=0.5); ax_c.set_axisbelow(True)
 ax_c.text(-0.11, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel d (packed in Row 1 col 3 as a clean 3x2 Healthy vs Disease spatial stack!)
+# ── ROW 2: Panel d — Spatial showcase of Top-Right Concordant Risk-UP niches (3 organs × Healthy vs Disease) ──
 from matplotlib.lines import Line2D
-row1_d = gridspec.GridSpecFromSubplotSpec(3, 1, hspace=0.26, subplot_spec=row1[3])
+row2_sp = gridspec.GridSpecFromSubplotSpec(1, 3, wspace=0.14, subplot_spec=outer[1])
 
 def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, thr_a=0.0, thr_b=0.0, pt_s=1.8, shared_span=None, sb_len=None, sb_lbl=None):
     ma = va > thr_a
     mb = vb > thr_b
     mboth = ma & mb
     bg = (~ma) & (~mb)
-    ax.scatter(xy[bg, 0], xy[bg, 1], s=max(0.55, pt_s * 0.45), color="#E5E8EE", alpha=0.55, linewidths=0, rasterized=True, zorder=1)
-    ax.scatter(xy[ma & ~mb, 0], xy[ma & ~mb, 1], s=pt_s * 0.85, color="#3B6FA0", alpha=0.72, linewidths=0, rasterized=True, zorder=2)
-    ax.scatter(xy[mb & ~ma, 0], xy[mb & ~ma, 1], s=pt_s * 1.0, color="#C98A2E", alpha=0.82, linewidths=0, rasterized=True, zorder=3)
-    ax.scatter(xy[mboth, 0], xy[mboth, 1], s=pt_s * 1.45, color="#B23A48", alpha=0.95, linewidths=0, rasterized=True, zorder=4)
+    ax.scatter(xy[bg, 0], xy[bg, 1], s=max(0.7, pt_s * 0.5), color="#E5E8EE", alpha=0.55, linewidths=0, rasterized=True, zorder=1)
+    ax.scatter(xy[ma & ~mb, 0], xy[ma & ~mb, 1], s=pt_s, color="#3B6FA0", alpha=0.72, linewidths=0, rasterized=True, zorder=2)
+    ax.scatter(xy[mb & ~ma, 0], xy[mb & ~ma, 1], s=pt_s * 1.15, color="#C98A2E", alpha=0.82, linewidths=0, rasterized=True, zorder=3)
+    ax.scatter(xy[mboth, 0], xy[mboth, 1], s=pt_s * 1.65, color="#B23A48", alpha=0.95, linewidths=0, rasterized=True, zorder=4)
     cx = 0.5 * (xy[:, 0].min() + xy[:, 0].max())
     cy = 0.5 * (xy[:, 1].min() + xy[:, 1].max())
     span = shared_span if shared_span is not None else 0.54 * max(float(np.ptp(xy[:, 0])), float(np.ptp(xy[:, 1])))
@@ -586,37 +586,37 @@ def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, thr_a=0.0, thr_b=0.0, pt_s=
     ax.set_aspect("equal", adjustable="box")
     ax.set_xticks([]); ax.set_yticks([])
     for sp in ax.spines.values():
-        sp.set_color("#D8DCE4"); sp.set_linewidth(0.55)
-    ax.set_title(title_s, fontsize=5.8, fontweight="bold", color=INK, pad=1.8)
-    ax.text(0.03, 0.03, sub_s, transform=ax.transAxes, fontsize=4.6, color=INK, ha="left", va="bottom",
-            bbox=dict(facecolor="white", edgecolor="none", pad=0.45, alpha=0.86))
+        sp.set_color("#D8DCE4"); sp.set_linewidth(0.6)
+    ax.set_title(title_s, fontsize=7.0, fontweight="bold", color=INK, pad=3)
+    ax.text(0.03, 0.03, sub_s, transform=ax.transAxes, fontsize=5.3, color=INK, ha="left", va="bottom",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.7, alpha=0.86))
     if sb_len is not None and sb_lbl is not None:
-        x1 = cx + span * 0.91
+        x1 = cx + span * 0.90
         x0 = x1 - sb_len
-        y_bar = cy + span * 0.86
-        ax.plot([x0, x1], [y_bar, y_bar], color=INK, lw=1.4, solid_capstyle="butt", zorder=8)
-        ax.text(0.5 * (x0 + x1), y_bar - span * 0.04, sb_lbl, ha="center", va="bottom",
-                fontsize=4.5, fontweight="bold", color=INK,
-                bbox=dict(facecolor="white", edgecolor="none", pad=0.25, alpha=0.82), zorder=8)
+        y_bar = cy + span * 0.87
+        ax.plot([x0, x1], [y_bar, y_bar], color=INK, lw=1.8, solid_capstyle="butt", zorder=8)
+        ax.text(0.5 * (x0 + x1), y_bar - span * 0.03, sb_lbl, ha="center", va="bottom",
+                fontsize=5.2, fontweight="bold", color=INK,
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.35, alpha=0.82), zorder=8)
 
 SP_SPECS = [
-    ("Dermatitis (Xenium 5K): CCL19→CCR7 [Fibro/DC→T]",
-     (derm_h_xy, derm_h_a, derm_h_b, "Healthy skin", "H8 (z=−1.7)"),
-     (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "DM21 (z=+216.6)"),
-     "CCL19+", "CCR7+", 0.0, 0.0, 1.3, 1000.0, "1 mm"),
-    ("Alzheimer's (Visium): APP→TREM2 [Neuron→Microglia]",
-     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy cortex", "GSM8184321 (z=−2.6)"),
-     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)", "GSM8184314 (z=+11.5)"),
-     "APP hi", "TREM2+", 0.65, 0.0, 2.0, 806.2, "1 mm"),
-    ("CRC (Visium HD 8 µm): CDH1→ITGA2 [Tumour→Tumour]",
-     (crc_h_xy,  crc_h_a,  crc_h_b,  "Healthy colon",  "GSM8594571 (z=−1.1)"),
-     (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "GSM8594568 (z=+32.8)"),
-     "CDH1+", "ITGA2+", 0.0, 0.0, 0.8, 3768.0, "1 mm"),
+    ("Dermatitis (Xenium 5K, zenodo:20388042): CCL19→CCR7 [Fibro/DC → T cell]",
+     (derm_h_xy, derm_h_a, derm_h_b, "Healthy skin", "patient_H8 (z = −1.7)"),
+     (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "patient_DM21 (z = +216.6)"),
+     "CCL19+", "CCR7+", 0.0, 0.0, 1.8, 1000.0, "1 mm"),
+    ("Alzheimer's (Visium, GSE263034 frontal cortex): APP→TREM2 [Neuron → Microglia]",
+     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy frontal cortex", "GSM8184321 (z = −2.6)"),
+     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)",      "GSM8184314 (z = +11.5)"),
+     "APP hi", "TREM2+", 0.65, 0.0, 2.8, 806.2, "1 mm"),
+    ("Colorectal ca. (Visium HD, GSE280315): CDH1→ITGA2 [Tumour → Tumour]",
+     (crc_h_xy,  crc_h_a,  crc_h_b,  "Healthy colon",  "GSM8594571 (z = −1.1)"),
+     (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "GSM8594568 (z = +32.8)"),
+     "CDH1+", "ITGA2+", 0.0, 0.0, 1.0, 3768.0, "1 mm"),
 ]
 
 ax_d_first = None
 for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts, sb_len, sb_lbl) in enumerate(SP_SPECS):
-    sub_gs = gridspec.GridSpecFromSubplotSpec(1, 2, wspace=0.05, subplot_spec=row1_d[gi])
+    sub_gs = gridspec.GridSpecFromSubplotSpec(1, 2, wspace=0.05, subplot_spec=row2_sp[gi])
     ax_h = fig.add_subplot(sub_gs[0])
     ax_d2 = fig.add_subplot(sub_gs[1])
     if gi == 0:
@@ -631,21 +631,21 @@ for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts, sb_len, sb_lbl) in enumer
     sh_tb = float(np.quantile(pooled_b[pooled_b > 0], qb)) if (qb > 0 and (pooled_b > 0).any()) else 0.0
     _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], thr_a=sh_ta, thr_b=sh_tb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
     _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], thr_a=sh_ta, thr_b=sh_tb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
-    ax_h.text(1.025, 1.15, grp_title, transform=ax_h.transAxes, ha="center", va="bottom",
-              fontsize=6.1, fontweight="bold", color=INK)
+    ax_h.text(1.025, 1.13, grp_title, transform=ax_h.transAxes, ha="center", va="bottom",
+              fontsize=7.3, fontweight="bold", color=INK)
     handles = [
-        Line2D([0], [0], marker="o", color="w", markerfacecolor="#3B6FA0", markersize=3.8, label=la),
-        Line2D([0], [0], marker="o", color="w", markerfacecolor="#C98A2E", markersize=3.8, label=lb),
-        Line2D([0], [0], marker="o", color="w", markerfacecolor="#B23A48", markersize=4.2, label="Both"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#3B6FA0", markersize=4.5, label=la),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#C98A2E", markersize=4.5, label=lb),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#B23A48", markersize=5.0, label="Both"),
     ]
     ax_d2.legend(handles=handles, loc="upper right", ncol=3, frameon=True, facecolor="white",
-                 edgecolor="#D8DCE4", fontsize=4.3, handletextpad=0.10, columnspacing=0.35, borderpad=0.20)
+                 edgecolor="#D8DCE4", fontsize=5.0, handletextpad=0.15, columnspacing=0.45, borderpad=0.25)
 
-ax_d_first.text(-0.22, 1.24, "d", transform=ax_d_first.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_d_first.text(-0.18, 1.15, "d", transform=ax_d_first.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── ROW 2: Panels e (Downstream pathway activation) + f (Spatial decay & ITGA1 genes) + g (Visium HD ITGA1 switch) ──
+# ── ROW 3: Panels e (Downstream pathway activation) + f (Spatial decay & ITGA1 genes) + g (Visium HD ITGA1 switch) ──
 # Use a 0.25 left spacer column so Panel e's long y-labels never clip the left margin!
-row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.24, 0.92, 1.06, 1.24], wspace=0.25, subplot_spec=outer[1])
+row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.25, 0.92, 1.04, 1.22], wspace=0.25, subplot_spec=outer[2])
 
 # Panel e: Multi-study expression-matched downstream pathway activation in Receptor+ cells
 ax_e = fig.add_subplot(row3[1])
