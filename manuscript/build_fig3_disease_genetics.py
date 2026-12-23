@@ -299,18 +299,19 @@ def _pstars(p):
 # ── ROW 1: Panels a, b, c ─────────────────────────────────────────────────
 row1 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.08, 1.08], wspace=0.26, subplot_spec=outer[0])
 
-# Panel a: 2 clean unstriped boxplots + jittered scatter — x = No genetic support vs Genetically supported (+QTL+AG2), y = SpatialDM -log10(P)
+# Panel a: 2 clean unstriped boxplots + jittered scatter — x = No genetic support vs GWAS + QTL (H4 >= 0.5), y = SpatialDM -log10(P)
 ax_a = fig.add_subplot(row1[0])
 rew["x_sdm"] = -np.log10(np.clip(rew["p_mwu"].astype(float), 1e-20, 1.0))
+rew["is_coloc"] = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 
 v_bg  = rew[~rew["is_gwas"]]["x_sdm"].dropna().values
-v_sup = rew[rew["is_nested_ag2"]]["x_sdm"].dropna().values
+v_sup = rew[rew["is_coloc"]]["x_sdm"].dropna().values
 p_sup = mannwhitneyu(v_sup, v_bg, alternative="greater").pvalue
 
 rng_a = np.random.default_rng(17)
 a_groups = [
-    (v_bg,  C_BG,   f"No genetic support\n(n={len(v_bg):,})",                 1200, 6.0, 0.24),
-    (v_sup, C_PURP, f"GWAS + QTL + AG2\n(H4≥0.5, AG2≥0.04; n={len(v_sup)})", len(v_sup), 10.0, 0.50),
+    (v_bg,  C_BG,   f"No genetic support\n(n={len(v_bg):,})",     1200, 6.0, 0.24),
+    (v_sup, C_TEAL, f"GWAS + QTL\n(H4 ≥ 0.5; n={len(v_sup)})",   len(v_sup), 8.0, 0.40),
 ]
 ax_a.axhline(2.0, color=MUT, ls="--", lw=0.8, zorder=1)
 ax_a.text(-0.48, 2.18, "FDR < 0.05", fontsize=5.8, color=MUT, ha="left", va="bottom")
@@ -329,7 +330,7 @@ for xi, (arr, col, lbl, n_pts, sz, alp) in enumerate(a_groups):
 
 # Significance bracket
 ax_a.plot([0, 0, 1, 1], [11.6, 11.95, 11.95, 11.6], color=INK, lw=0.85, zorder=4)
-ax_a.text(0.5, 12.10, f"P = {p_sup:.1e} ****", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=INK)
+ax_a.text(0.5, 12.10, f"P = {p_sup:.1e} {_pstars(p_sup)}", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=INK)
 
 ax_a.set_xlim(-0.55, 1.55)
 ax_a.set_ylim(-0.2, 13.3)
