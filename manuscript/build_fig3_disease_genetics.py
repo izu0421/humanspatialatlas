@@ -330,8 +330,8 @@ def _load_pair_spatial(path: Path, g_a: str, g_b: str, max_bg: int = 18000):
 
 DERM_H_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_H8_abc0d234.h5ad")
 DERM_D_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_DM21_47c4940c.h5ad")
-AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE263034_GSM8184319_37c17f89.h5ad")
-AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE263034_GSM8184316_a05194e8.h5ad")
+AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE263034_GSM8184321_56c9bd45.h5ad")
+AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE263034_GSM8184314_9fd63e74.h5ad")
 CRC_H_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594571_7298aa7f.h5ad")
 CRC_D_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594568_c769c851.h5ad")
 
@@ -569,9 +569,7 @@ ax_c.text(-0.11, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="b
 from matplotlib.lines import Line2D
 row2_sp = gridspec.GridSpecFromSubplotSpec(1, 3, wspace=0.14, subplot_spec=outer[1])
 
-def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8, shared_span=None, sb_len=None, sb_lbl=None):
-    thr_a = np.quantile(va[va > 0], q_a) if (q_a > 0 and (va > 0).any()) else 0.0
-    thr_b = np.quantile(vb[vb > 0], q_b) if (q_b > 0 and (vb > 0).any()) else 0.0
+def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, thr_a=0.0, thr_b=0.0, pt_s=1.8, shared_span=None, sb_len=None, sb_lbl=None):
     ma = va > thr_a
     mb = vb > thr_b
     mboth = ma & mb
@@ -607,9 +605,9 @@ SP_SPECS = [
      (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "patient_DM21 (z = +216.6)"),
      "CCL19+", "CCR7+", 0.0, 0.0, 1.8, 1000.0, "1 mm"),
     ("Alzheimer's (Visium, GSE263034 frontal cortex): APP→TREM2 [Neuron → Microglia]",
-     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy frontal cortex", "GSM8184319 (z = −21.2)"),
-     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)",      "GSM8184316 (z = +18.2)"),
-     "APP hi", "TREM2+", 0.72, 0.0, 2.8, 806.2, "1 mm"),
+     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy frontal cortex", "GSM8184321 (z = −2.6)"),
+     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)",      "GSM8184314 (z = +11.5)"),
+     "APP hi", "TREM2+", 0.65, 0.0, 2.8, 806.2, "1 mm"),
     ("Colorectal ca. (Visium HD, GSE280315): CDH1→ITGA2 [Tumour → Tumour]",
      (crc_h_xy,  crc_h_a,  crc_h_b,  "Healthy colon",  "GSM8594571 (z = −1.1)"),
      (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "GSM8594568 (z = +32.8)"),
@@ -627,8 +625,12 @@ for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts, sb_len, sb_lbl) in enumer
         float(np.ptp(h_tup[0][:, 0])), float(np.ptp(h_tup[0][:, 1])),
         float(np.ptp(d_tup[0][:, 0])), float(np.ptp(d_tup[0][:, 1])),
     )
-    _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
-    _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
+    pooled_a = np.concatenate([h_tup[1], d_tup[1]])
+    pooled_b = np.concatenate([h_tup[2], d_tup[2]])
+    sh_ta = float(np.quantile(pooled_a[pooled_a > 0], qa)) if (qa > 0 and (pooled_a > 0).any()) else 0.0
+    sh_tb = float(np.quantile(pooled_b[pooled_b > 0], qb)) if (qb > 0 and (pooled_b > 0).any()) else 0.0
+    _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], thr_a=sh_ta, thr_b=sh_tb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
+    _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], thr_a=sh_ta, thr_b=sh_tb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
     ax_h.text(1.025, 1.13, grp_title, transform=ax_h.transAxes, ha="center", va="bottom",
               fontsize=7.3, fontweight="bold", color=INK)
     handles = [
