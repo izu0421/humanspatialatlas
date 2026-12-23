@@ -336,6 +336,14 @@ CRC_H_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM85
 CRC_D_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594568_c769c851.h5ad")
 
 derm_h_xy, derm_h_a, derm_h_b = _load_pair_spatial(DERM_H_P, "CCL19", "CCR7")
+# Keep strictly one single punch biopsy from patient_H8 (two separate biopsies sit side-by-side on the slide)
+from scipy.spatial import cKDTree as _cKDTree
+from scipy.sparse.csgraph import connected_components as _cc
+_adj = _cKDTree(derm_h_xy).sparse_distance_matrix(_cKDTree(derm_h_xy), max_distance=180.0, output_type="coo_matrix")
+_, _lbls = _cc(_adj, directed=False)
+_vals, _cnts = np.unique(_lbls, return_counts=True)
+_keep_biopsy = _lbls == _vals[np.argmax(_cnts)]
+derm_h_xy, derm_h_a, derm_h_b = derm_h_xy[_keep_biopsy], derm_h_a[_keep_biopsy], derm_h_b[_keep_biopsy]
 derm_d_xy, derm_d_a, derm_d_b = _load_pair_spatial(DERM_D_P, "CCL19", "CCR7")
 ad_h_xy,   ad_h_a,   ad_h_b   = _load_pair_spatial(AD_H_P,   "APP",   "TREM2")
 ad_d_xy,   ad_d_a,   ad_d_b   = _load_pair_spatial(AD_D_P,   "APP",   "TREM2")
@@ -597,7 +605,7 @@ SP_SPECS = [
     ("Dermatitis (Xenium 5K, zenodo:20388042): CCL19→CCR7 [Fibro/DC → T cell]",
      (derm_h_xy, derm_h_a, derm_h_b, "Healthy skin", "patient_H8 (z = −1.7)"),
      (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "patient_DM21 (z = +216.6)"),
-     "CCL19+", "CCR7+", 0.0, 0.0, 1.5, 2000.0, "2 mm"),
+     "CCL19+", "CCR7+", 0.0, 0.0, 1.8, 1000.0, "1 mm"),
     ("Alzheimer's (Visium, GSE263034 frontal cortex): APP→TREM2 [Neuron → Microglia]",
      (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy frontal cortex", "GSM8184319 (z = −21.2)"),
      (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)",      "GSM8184316 (z = +18.2)"),
