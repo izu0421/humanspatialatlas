@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.compute as pc
 import pyarrow.dataset as pads
-from scipy.stats import fisher_exact, mannwhitneyu, wilcoxon
+from scipy.stats import fisher_exact, mannwhitneyu, spearmanr, wilcoxon
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -141,7 +141,7 @@ ctx = ag2_ctx[(ag2_ctx["ag2_ctx_status"] == "ok") &
 ctx["is_rewired"] = [(d, g) in sig_dg for d, g in zip(ctx["disease"], ctx["gene"])]
 
 # ── 3. Panel c data: ALL 176 FDR < 0.05 GWAS+QTL pairs mapped to biological QTL direction ──
-c_dir_map = coloc.set_index(["disease", "gene"])[["risk_qtl_dir", "top_coloc_h4"]].to_dict("index")
+c_dir_map = coloc.set_index(["disease", "gene"])[["risk_qtl_dir", "top_coloc_h4", "top_coloc_beta"]].to_dict("index")
 rew["is_coloc"] = [(d, ga) in coloc_set or (d, gb) in coloc_set for d, ga, gb in zip(rew["disease"], rew["gene_a"], rew["gene_b"])]
 sig_coloc_pairs = rew[rew["is_coloc"] & rew["sig_any"]].copy()
 q_rows = []
@@ -157,12 +157,16 @@ for _, r in sig_coloc_pairs.iterrows():
     rdir = meta_g["risk_qtl_dir"]
     h4v = float(meta_g["top_coloc_h4"])
     sh4 = h4v if rdir == "Risk-UP (Inhibit)" else (-h4v if rdir == "Risk-DOWN (Protective)" else 0.0)
+    qb = abs(float(meta_g["top_coloc_beta"])) if pd.notna(meta_g["top_coloc_beta"]) else np.nan
+    sqb = qb if rdir == "Risk-UP (Inhibit)" else (-qb if rdir == "Risk-DOWN (Protective)" else np.nan)
     q_rows.append({
         "disease": d, "gene": drv_g, "pair": r["pair"], "delta_z": float(r["delta_z"]),
-        "risk_qtl_dir": rdir, "top_coloc_h4": h4v, "signed_h4": sh4,
+        "risk_qtl_dir": rdir, "top_coloc_h4": h4v, "signed_h4": sh4, "signed_qtl_beta": sqb,
         "is_up": rdir == "Risk-UP (Inhibit)", "is_dn": rdir == "Risk-DOWN (Protective)",
     })
 qdf = pd.DataFrame(q_rows)
+qdf_s = qdf.dropna(subset=["signed_qtl_beta"]).reset_index(drop=True)
+rho_c, p_rho_c = spearmanr(qdf_s["signed_qtl_beta"], qdf_s["delta_z"])
 n_up_pos = int((qdf["is_up"] & (qdf["delta_z"] > 0)).sum())
 n_up_tot = int(qdf["is_up"].sum())
 n_dn_neg = int((qdf["is_dn"] & (qdf["delta_z"] < 0)).sum())
@@ -495,72 +499,63 @@ ax_drug.spines["top"].set_visible(False); ax_drug.spines["right"].set_visible(Fa
 ax_drug.grid(axis="y", color=GRID, lw=0.5); ax_drug.set_axisbelow(True)
 ax_drug.text(-0.16, 1.07, "b", transform=ax_drug.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel c: Biological QTL direction vs SpatialDM Δz — ALL 176 FDR < 0.05 pairs from Panel a
+# Panel c: Continuous signed cis-QTL effect size vs SpatialDM Δz (127 signed FDR < 0.05 pairs)
 ax_c = fig.add_subplot(row1[2])
 ax_c.axhline(0, color=MUT, ls="--", lw=0.85, zorder=1)
 ax_c.axvline(0, color=MUT, ls="--", lw=0.85, zorder=1)
-ax_c.axvspan(0.22, 1.15, ymin=0.55, ymax=1.0, color="#FBF3F2", alpha=0.65, zorder=0)
-ax_c.axvspan(-1.15, -0.22, ymin=0.0, ymax=0.55, color="#F2F6FB", alpha=0.65, zorder=0)
-ax_c.axvspan(-0.14, 0.14, ymin=0.0, ymax=1.0, color="#F4F5F8", alpha=0.75, zorder=0)
+ax_c.axvspan(0.0, 1.40, ymin=55.0/102.0, ymax=1.0, color="#FBF3F2", alpha=0.65, zorder=0)
+ax_c.axvspan(-1.08, 0.0, ymin=0.0, ymax=55.0/102.0, color="#F2F6FB", alpha=0.65, zorder=0)
 
-y_clip = np.clip(qdf["delta_z"].values, -52, 46)
+y_clip = np.clip(qdf_s["delta_z"].values, -52, 46)
 rng_c = np.random.default_rng(7)
-x_jit = np.zeros(len(qdf), dtype=float)
-for idx, (_, r) in enumerate(qdf.iterrows()):
-    if r["is_up"]:
-        x_jit[idx] = np.clip(r["signed_h4"] + rng_c.uniform(-0.06, 0.06), 0.48, 1.06)
-    elif r["is_dn"]:
-        x_jit[idx] = np.clip(r["signed_h4"] + rng_c.uniform(-0.06, 0.06), -1.06, -0.48)
-    else:
-        x_jit[idx] = rng_c.uniform(-0.08, 0.08)
+x_jit = qdf_s["signed_qtl_beta"].values + rng_c.uniform(-0.008, 0.008, size=len(qdf_s))
 
-for idx, (_, r) in enumerate(qdf.iterrows()):
+for idx, (_, r) in enumerate(qdf_s.iterrows()):
     if r["is_up"] and r["delta_z"] > 0:
         col, sz, alp = C_UP, 34, 0.90
     elif r["is_dn"] and r["delta_z"] < 0:
         col, sz, alp = C_DN, 34, 0.88
-    elif (not r["is_up"]) and (not r["is_dn"]):
-        col, sz, alp = "#A8B0BC", 18, 0.65
     else:
         col, sz, alp = "#9AA0AC", 20, 0.72
     ax_c.scatter(x_jit[idx], y_clip[idx], s=sz, color=col, alpha=alp, edgecolor="white", lw=0.4, zorder=3)
 
 CALLOUTS_C = [
-    ("Colorectal_cancer",  "CDH1|ITGA2",    "CDH1→ITGA2\n(CRC; Tumour→Tumour)",       (-106, -24)),
-    ("Dermatitis",         "CCL19|CCR7",    "CCL19→CCR7\n(Derm; Fibro/DC→T cell)",     (-112, 8)),
-    ("IBD",                "RSPO3|LGR4",    "RSPO3→LGR4\n(IBD; Fibro→Crypt epi.)",     (-112, 10)),
-    ("Alzheimers_disease", "APP|TREM2",     "APP→TREM2\n(AD; Neuron→Microglia)",       (-110, -14)),
-    ("Colorectal_cancer",  "NTN4|UNC5B",    "NTN4→UNC5B\n(CRC; Stroma→Tumour)",        (-112, -26)),
-    ("Colorectal_cancer",  "COL10A1|ITGA1", "COL10A1→ITGA1\n(CRC; CAF→Tumour)",        (8, 12)),
-    ("Breast_cancer",      "NTN4|NTRK2",    "NTN4→NTRK2 (Breast)",                     (14, 12)),
-    ("Breast_cancer",      "TGFB1|TGFBR2",  "TGFB1→TGFBR2 (Breast)",                   (14, 6)),
-    ("IBD",                "PDGFB|PDGFRB",  "PDGFB→PDGFRB (IBD)",                      (14, -10)),
-    ("IBD",                "LAMC1|ITGAV",   "LAMC1→ITGAV (IBD)",                       (14, 0)),
+    ("Colorectal_cancer",  "CDH1|ITGA2",    "CDH1→ITGA2\n(CRC; Tumour→Tumour)",       (10, -4),  "left"),
+    ("Dermatitis",         "CCL19|CCR7",    "CCL19→CCR7\n(Derm; Fibro/DC→T cell)",     (16, 18),  "left"),
+    ("IBD",                "RSPO3|LGR4",    "RSPO3→LGR4\n(IBD; Fibro→Crypt epi.)",     (-4, 30),  "right"),
+    ("Alzheimers_disease", "APP|TREM2",     "APP→TREM2\n(AD; Neuron→Microglia)",       (-18, 12), "right"),
+    ("Colorectal_cancer",  "NTN4|UNC5B",    "NTN4→UNC5B\n(CRC; Stroma→Tumour)",        (44, 6),   "left"),
+    ("Breast_cancer",      "NTN4|NTRK2",    "NTN4→NTRK2 (Breast)",                     (12, -2),  "left"),
+    ("Breast_cancer",      "TGFB1|TGFBR2",  "TGFB1→TGFBR2 (Breast)",                   (14, -14), "left"),
+    ("IBD",                "PDGFB|PDGFRB",  "PDGFB→PDGFRB (IBD)",                      (-6, -16), "center"),
+    ("IBD",                "LAMC1|ITGAV",   "LAMC1→ITGAV (IBD)",                       (-10, -2), "right"),
 ]
-q_idx_map = {(r["disease"], r["pair"]): i for i, (_, r) in enumerate(qdf.iterrows())}
-for dis, pr, lbl, (dx, dy) in CALLOUTS_C:
+q_idx_map = {(r["disease"], r["pair"]): i for i, (_, r) in enumerate(qdf_s.iterrows())}
+for dis, pr, lbl, (dx, dy), ha_s in CALLOUTS_C:
     if (dis, pr) in q_idx_map:
         i0 = q_idx_map[(dis, pr)]
         is_ntn = pr.startswith("NTN4|")
         ax_c.annotate(
             lbl, xy=(x_jit[i0], y_clip[i0]),
-            xytext=(dx, dy), textcoords="offset points",
+            xytext=(dx, dy), textcoords="offset points", ha=ha_s, va="center",
             fontsize=5.3, fontweight="bold" if (pr in ("CDH1|ITGA2","CCL19|CCR7","APP|TREM2") or is_ntn) else "normal",
             color=(C_UP if dis == "Colorectal_cancer" else C_DN) if is_ntn else INK,
             arrowprops=dict(arrowstyle="-", color="#888", lw=0.48), zorder=5,
         )
 
-ax_c.text(0.24, 44.5, f"Concordant Risk-UP\n({n_up_pos}/{n_up_tot} gained in disease)\n→ Blockable targets",
-          fontsize=6.0, fontweight="bold", color=C_UP, va="top", ha="left")
-ax_c.text(-0.24, -51.5, f"Concordant Risk-DOWN\n({n_dn_neg}/{n_dn_tot} = {100*n_dn_neg/n_dn_tot:.0f}% lost in disease)\n→ Protective (avoid blocking)",
-          fontsize=6.0, fontweight="bold", color=C_DN, va="bottom", ha="right")
+ax_c.text(0.05, 44.5, f"Concordant Risk-UP\n({n_up_pos}/{n_up_tot} gained in disease)\n→ Blockable targets",
+          fontsize=5.9, fontweight="bold", color=C_UP, va="top", ha="left")
+ax_c.text(-1.02, -52.5, f"Concordant Risk-DOWN\n({n_dn_neg}/{n_dn_tot} = {100*n_dn_neg/n_dn_tot:.0f}% lost in disease)\n→ Protective (avoid blocking)",
+          fontsize=5.9, fontweight="bold", color=C_DN, va="bottom", ha="left")
+ax_c.text(-1.02, 44.5, f"Spearman ρ = {rho_c:+.2f}, P = {p_rho_c:.1e}\n({len(qdf_s)} signed; {n_unk_tot} unsigned omitted)",
+          fontsize=5.7, color=MUT, va="top", ha="left")
 
-ax_c.set_xlim(-1.14, 1.14); ax_c.set_ylim(-55, 47)
+ax_c.set_xlim(-1.06, 1.38); ax_c.set_ylim(-55, 47)
 ax_c.set_xticks([-1.0, -0.5, 0.0, 0.5, 1.0])
-ax_c.set_xticklabels([f"−1.0\nRisk-DOWN\n(n={n_dn_tot})", "−0.5", f"No GWAS β\n(n={n_unk_tot})", "+0.5", f"+1.0\nRisk-UP\n(n={n_up_tot})"], fontsize=6.2, color=INK)
-ax_c.set_xlabel("Biological QTL direction × colocalisation H4 (sign[GWAS β × QTL β] × H4)", fontsize=7.2, color=INK)
+ax_c.set_xticklabels(["−1.0", f"−0.5\n← Risk-DOWN (n={n_dn_tot})", "0", f"+0.5\nRisk-UP (n={n_up_tot}) →", "+1.0"], fontsize=6.1, color=INK)
+ax_c.set_xlabel("Risk-allele cis-QTL effect size (sign[GWAS β] × QTL β, SD)", fontsize=7.2, color=INK)
 ax_c.set_ylabel("Disease vs Healthy SpatialDM Δz", fontsize=7.6, color=INK)
-ax_c.set_title(f"Biological QTL direction vs SpatialDM Δz (all {len(qdf)} FDR < 0.05 pairs)", fontsize=8.1, fontweight="bold", color=INK, loc="left", pad=8)
+ax_c.set_title(f"Signed cis-QTL effect vs SpatialDM Δz (n={len(qdf_s)} signed pairs)", fontsize=8.0, fontweight="bold", color=INK, loc="left", pad=8)
 ax_c.spines["top"].set_visible(False); ax_c.spines["right"].set_visible(False)
 ax_c.grid(color=GRID, lw=0.5); ax_c.set_axisbelow(True)
 ax_c.text(-0.11, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
