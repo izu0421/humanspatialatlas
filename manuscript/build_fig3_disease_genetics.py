@@ -330,8 +330,8 @@ def _load_pair_spatial(path: Path, g_a: str, g_b: str, max_bg: int = 18000):
 
 DERM_H_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_H8_abc0d234.h5ad")
 DERM_D_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_DM21_47c4940c.h5ad")
-AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE279181_GSM8563698_891a7352.h5ad")
-AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE279181_GSM8563707_828e1dd9.h5ad")
+AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE263034_GSM8184319_37c17f89.h5ad")
+AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE263034_GSM8184316_a05194e8.h5ad")
 CRC_H_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594571_7298aa7f.h5ad")
 CRC_D_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE280315_GSM8594568_c769c851.h5ad")
 
@@ -561,7 +561,7 @@ ax_c.text(-0.11, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="b
 from matplotlib.lines import Line2D
 row2_sp = gridspec.GridSpecFromSubplotSpec(1, 3, wspace=0.14, subplot_spec=outer[1])
 
-def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8):
+def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8, shared_span=None):
     thr_a = np.quantile(va[va > 0], q_a) if (q_a > 0 and (va > 0).any()) else 0.0
     thr_b = np.quantile(vb[vb > 0], q_b) if (q_b > 0 and (vb > 0).any()) else 0.0
     ma = va > thr_a
@@ -572,10 +572,9 @@ def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8)
     ax.scatter(xy[ma & ~mb, 0], xy[ma & ~mb, 1], s=pt_s, color="#3B6FA0", alpha=0.72, linewidths=0, rasterized=True, zorder=2)
     ax.scatter(xy[mb & ~ma, 0], xy[mb & ~ma, 1], s=pt_s * 1.15, color="#C98A2E", alpha=0.82, linewidths=0, rasterized=True, zorder=3)
     ax.scatter(xy[mboth, 0], xy[mboth, 1], s=pt_s * 1.65, color="#B23A48", alpha=0.95, linewidths=0, rasterized=True, zorder=4)
-    # Pad limits equally around center so all 6 panels have identical square frame height!
     cx = 0.5 * (xy[:, 0].min() + xy[:, 0].max())
     cy = 0.5 * (xy[:, 1].min() + xy[:, 1].max())
-    span = 0.54 * max(float(np.ptp(xy[:, 0])), float(np.ptp(xy[:, 1])))
+    span = shared_span if shared_span is not None else 0.54 * max(float(np.ptp(xy[:, 0])), float(np.ptp(xy[:, 1])))
     ax.set_xlim(cx - span, cx + span)
     ax.set_ylim(cy + span, cy - span)
     ax.set_aspect("equal", adjustable="box")
@@ -591,9 +590,9 @@ SP_SPECS = [
      (derm_h_xy, derm_h_a, derm_h_b, "Healthy skin", "patient_H8 (z = −1.7)"),
      (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "patient_DM21 (z = +216.6)"),
      "CCL19+", "CCR7+", 0.0, 0.0, 1.5),
-    ("Alzheimer's (Visium, GSE279181): APP→TREM2 [Neuron → Microglia]",
-     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy cortex", "GSM8563698 (z = −0.9)"),
-     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's",    "GSM8563707 (z = +117.0)"),
+    ("Alzheimer's (Visium, GSE263034 frontal cortex): APP→TREM2 [Neuron → Microglia]",
+     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy frontal cortex", "GSM8184319 (z = −21.2)"),
+     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)",      "GSM8184316 (z = +18.2)"),
      "APP hi", "TREM2+", 0.72, 0.0, 2.8),
     ("Colorectal ca. (Visium HD, GSE280315): CDH1→ITGA2 [Tumour → Tumour]",
      (crc_h_xy,  crc_h_a,  crc_h_b,  "Healthy colon",  "GSM8594571 (z = −1.1)"),
@@ -608,8 +607,12 @@ for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts) in enumerate(SP_SPECS):
     ax_d2 = fig.add_subplot(sub_gs[1])
     if gi == 0:
         ax_d_first = ax_h
-    _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], q_a=qa, q_b=qb, pt_s=pts)
-    _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], q_a=qa, q_b=qb, pt_s=pts)
+    sh_span = 0.54 * max(
+        float(np.ptp(h_tup[0][:, 0])), float(np.ptp(h_tup[0][:, 1])),
+        float(np.ptp(d_tup[0][:, 0])), float(np.ptp(d_tup[0][:, 1])),
+    )
+    _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span)
+    _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span)
     ax_h.text(1.025, 1.13, grp_title, transform=ax_h.transAxes, ha="center", va="bottom",
               fontsize=7.3, fontweight="bold", color=INK)
     handles = [
