@@ -561,7 +561,7 @@ ax_c.text(-0.11, 1.07, "c", transform=ax_c.transAxes, fontsize=14, fontweight="b
 from matplotlib.lines import Line2D
 row2_sp = gridspec.GridSpecFromSubplotSpec(1, 3, wspace=0.14, subplot_spec=outer[1])
 
-def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8, shared_span=None):
+def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8, shared_span=None, sb_len=None, sb_lbl=None):
     thr_a = np.quantile(va[va > 0], q_a) if (q_a > 0 and (va > 0).any()) else 0.0
     thr_b = np.quantile(vb[vb > 0], q_b) if (q_b > 0 and (vb > 0).any()) else 0.0
     ma = va > thr_a
@@ -582,26 +582,34 @@ def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8,
     for sp in ax.spines.values():
         sp.set_color("#D8DCE4"); sp.set_linewidth(0.6)
     ax.set_title(title_s, fontsize=7.0, fontweight="bold", color=INK, pad=3)
-    ax.text(0.03, 0.03, sub_s, transform=ax.transAxes, fontsize=5.5, color=INK, ha="left", va="bottom",
-            bbox=dict(facecolor="white", edgecolor="none", pad=0.8, alpha=0.86))
+    ax.text(0.03, 0.03, sub_s, transform=ax.transAxes, fontsize=5.3, color=INK, ha="left", va="bottom",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.7, alpha=0.86))
+    if sb_len is not None and sb_lbl is not None:
+        x1 = cx + span * 0.90
+        x0 = x1 - sb_len
+        y_bar = cy + span * 0.87
+        ax.plot([x0, x1], [y_bar, y_bar], color=INK, lw=1.8, solid_capstyle="butt", zorder=8)
+        ax.text(0.5 * (x0 + x1), y_bar - span * 0.03, sb_lbl, ha="center", va="bottom",
+                fontsize=5.2, fontweight="bold", color=INK,
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.35, alpha=0.82), zorder=8)
 
 SP_SPECS = [
     ("Dermatitis (Xenium 5K, zenodo:20388042): CCL19→CCR7 [Fibro/DC → T cell]",
      (derm_h_xy, derm_h_a, derm_h_b, "Healthy skin", "patient_H8 (z = −1.7)"),
      (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "patient_DM21 (z = +216.6)"),
-     "CCL19+", "CCR7+", 0.0, 0.0, 1.5),
+     "CCL19+", "CCR7+", 0.0, 0.0, 1.5, 2000.0, "2 mm"),
     ("Alzheimer's (Visium, GSE263034 frontal cortex): APP→TREM2 [Neuron → Microglia]",
      (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy frontal cortex", "GSM8184319 (z = −21.2)"),
      (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's (nAD)",      "GSM8184316 (z = +18.2)"),
-     "APP hi", "TREM2+", 0.72, 0.0, 2.8),
+     "APP hi", "TREM2+", 0.72, 0.0, 2.8, 806.2, "1 mm"),
     ("Colorectal ca. (Visium HD, GSE280315): CDH1→ITGA2 [Tumour → Tumour]",
      (crc_h_xy,  crc_h_a,  crc_h_b,  "Healthy colon",  "GSM8594571 (z = −1.1)"),
      (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "GSM8594568 (z = +32.8)"),
-     "CDH1+", "ITGA2+", 0.0, 0.0, 1.0),
+     "CDH1+", "ITGA2+", 0.0, 0.0, 1.0, 3768.0, "1 mm"),
 ]
 
 ax_d_first = None
-for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts) in enumerate(SP_SPECS):
+for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts, sb_len, sb_lbl) in enumerate(SP_SPECS):
     sub_gs = gridspec.GridSpecFromSubplotSpec(1, 2, wspace=0.05, subplot_spec=row2_sp[gi])
     ax_h = fig.add_subplot(sub_gs[0])
     ax_d2 = fig.add_subplot(sub_gs[1])
@@ -611,8 +619,8 @@ for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts) in enumerate(SP_SPECS):
         float(np.ptp(h_tup[0][:, 0])), float(np.ptp(h_tup[0][:, 1])),
         float(np.ptp(d_tup[0][:, 0])), float(np.ptp(d_tup[0][:, 1])),
     )
-    _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span)
-    _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span)
+    _plot_lr_spatial(ax_h,  h_tup[0], h_tup[1], h_tup[2], h_tup[3], h_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
+    _plot_lr_spatial(ax_d2, d_tup[0], d_tup[1], d_tup[2], d_tup[3], d_tup[4], q_a=qa, q_b=qb, pt_s=pts, shared_span=sh_span, sb_len=sb_len, sb_lbl=sb_lbl)
     ax_h.text(1.025, 1.13, grp_title, transform=ax_h.transAxes, ha="center", va="bottom",
               fontsize=7.3, fontweight="bold", color=INK)
     handles = [
