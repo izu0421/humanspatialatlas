@@ -330,15 +330,15 @@ def _load_pair_spatial(path: Path, g_a: str, g_b: str, max_bg: int = 18000):
 
 DERM_H_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_H8_abc0d234.h5ad")
 DERM_D_P = Path("/data/yzy21/yy/space_agent/hsa/standardised/Zenodo_zenodo_20388042_patient_DM21_47c4940c.h5ad")
-AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE279181_GSM8563698_891a7352.h5ad")
-AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE279181_GSM8563707_828e1dd9.h5ad")
+AD_H_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE352490_GSM10157449_956c00dc.h5ad")
+AD_D_P   = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE352490_GSM10157461_a75c3861.h5ad")
 CRC_H_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE303070_GSE303070_73N_Normal_A_df5e38c5.h5ad")
 CRC_D_P  = Path("/data/yzy21/yy/space_agent/hsa/standardised/GEO_GSE303070_GSE303070_73T_Run5850_2186_2_68187e3d.h5ad")
 
 derm_h_xy, derm_h_a, derm_h_b = _load_pair_spatial(DERM_H_P, "CCL19", "CCR7")
 derm_d_xy, derm_d_a, derm_d_b = _load_pair_spatial(DERM_D_P, "CCL19", "CCR7")
-ad_h_xy,   ad_h_a,   ad_h_b   = _load_pair_spatial(AD_H_P,   "APP",   "TREM2")
-ad_d_xy,   ad_d_a,   ad_d_b   = _load_pair_spatial(AD_D_P,   "APP",   "TREM2")
+ad_h_xy,   ad_h_a,   ad_h_b   = _load_pair_spatial(AD_H_P,   "CLU",   "TREM2")
+ad_d_xy,   ad_d_a,   ad_d_b   = _load_pair_spatial(AD_D_P,   "CLU",   "TREM2")
 crc_h_xy,  crc_h_a,  crc_h_b  = _load_pair_spatial(CRC_H_P,  "CDH1",  "ITGA2")
 crc_d_xy,  crc_d_a,  crc_d_b  = _load_pair_spatial(CRC_D_P,  "CDH1",  "ITGA2")
 
@@ -587,14 +587,14 @@ def _plot_lr_spatial(ax, xy, va, vb, title_s, sub_s, q_a=0.0, q_b=0.0, pt_s=1.8)
             bbox=dict(facecolor="white", edgecolor="none", pad=0.8, alpha=0.86))
 
 SP_SPECS = [
-    ("Dermatitis (Xenium, zenodo:20388042): CCL19→CCR7 [Fibro/DC → T cell]",
+    ("Dermatitis (Xenium 5K, zenodo:20388042): CCL19→CCR7 [Fibro/DC → T cell]",
      (derm_h_xy, derm_h_a, derm_h_b, "Healthy skin", "patient_H8 (z = −1.7)"),
      (derm_d_xy, derm_d_a, derm_d_b, "Dermatitis",   "patient_DM21 (z = +216.6)"),
      "CCL19+", "CCR7+", 0.0, 0.0, 1.5),
-    ("Alzheimer's (Visium, GSE279181): APP→TREM2 [Neuron → Microglia]",
-     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy cortex", "GSM8563698 (z = −0.9)"),
-     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's",    "GSM8563707 (z = +117.0)"),
-     "APP hi", "TREM2+", 0.72, 0.0, 2.8),
+    ("Alzheimer's (Xenium, GSE352490): CLU→TREM2 [Astrocyte → Microglia]",
+     (ad_h_xy,   ad_h_a,   ad_h_b,   "Healthy cortex", "GSM10157449 (z = −2.6)"),
+     (ad_d_xy,   ad_d_a,   ad_d_b,   "Alzheimer's",    "GSM10157461 (z = +5.9)"),
+     "CLU hi", "TREM2+", 0.70, 0.0, 1.5),
     ("Colorectal ca. (CosMx, GSE303070 Pt.73): CDH1→ITGA2 [Tumour → Tumour]",
      (crc_h_xy,  crc_h_a,  crc_h_b,  "Matched normal", "73N (z = +8.7)"),
      (crc_d_xy,  crc_d_a,  crc_d_b,  "Colorectal ca.", "73T (z = +178.0)"),
