@@ -357,10 +357,10 @@ ad_d_xy,   ad_d_a,   ad_d_b   = _load_pair_spatial(AD_D_P,   "APP",   "TREM2")
 crc_h_xy,  crc_h_a,  crc_h_b  = _load_pair_spatial(CRC_H_P,  "CDH1",  "ITGA2")
 crc_d_xy,  crc_d_a,  crc_d_b  = _load_pair_spatial(CRC_D_P,  "CDH1",  "ITGA2")
 
-# ── Assemble 7-panel (a-g) Main Figure 3 ──────────────────────────────────
-fig = plt.figure(figsize=(16.6, 16.4), dpi=300)
-outer = gridspec.GridSpec(3, 1, height_ratios=[0.96, 0.84, 1.18], hspace=0.31, figure=fig,
-                          left=0.072, right=0.985, top=0.96, bottom=0.04)
+# ── Assemble 6-panel (a-f) Main Figure 3 ──────────────────────────────────
+fig = plt.figure(figsize=(16.6, 15.2), dpi=300)
+outer = gridspec.GridSpec(3, 1, height_ratios=[0.98, 0.86, 0.96], hspace=0.30, figure=fig,
+                          left=0.072, right=0.985, top=0.96, bottom=0.045)
 
 def _pstars(p):
     if pd.isna(p): return ""
@@ -641,9 +641,9 @@ for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts, sb_len, sb_lbl) in enumer
 
 ax_d_first.text(-0.18, 1.15, "d", transform=ax_d_first.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── ROW 3: Panels e (Unbiased PROGENy matrix) + f (OmniPath TF validation & Single-cell um decay) + g (Visium HD ITGA1 switch) ──
-# Use a 0.28 left spacer column so Panel e's circuit labels never clip the left margin!
-row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.24, 1.06, 0.98, 1.10], wspace=0.42, subplot_spec=outer[2])
+# ── ROW 3: Panels e (Unbiased PROGENy matrix) + f (OmniPath TF validation & Single-cell um decay side-by-side) ──
+# Use a 0.22 left spacer column so Panel e's circuit labels never clip the left margin!
+row3 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[0.22, 1.24, 1.54], wspace=0.34, subplot_spec=outer[2])
 
 # Panel e: Unbiased PROGENy perturbation-derived pathway activation across genetically anchored disease circuits
 ax_e = fig.add_subplot(row3[1])
@@ -714,9 +714,9 @@ cb_e.ax.tick_params(labelsize=5.5, length=2, pad=1.5)
 cb_e.set_label("Median PROGENy ULM t-stat", fontsize=5.6, color=INK, labelpad=2)
 ax_e.text(-0.46, 1.06, "e", transform=ax_e.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel f: Top = Independent OmniPath Receptor -> CollecTRI TF Cognate Validation (39 unique cohort-receptors);
-#          Bottom = Single-cell within-cell-type physical distance decay in um (Xenium 5K Dermatitis, CCR7+ T cells)
-f_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[1.05, 1.00], hspace=0.44, subplot_spec=row3[2])
+# Panel f: Left = Independent OmniPath Receptor -> CollecTRI TF Cognate Validation (39 unique cohort-receptors);
+#          Right = Single-cell within-cell-type physical distance decay in um (Xenium 5K Dermatitis, CCR7+ T cells)
+f_gs = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.05, 1.00], wspace=0.30, subplot_spec=row3[2])
 ax_f1 = fig.add_subplot(f_gs[0])
 ax_f2 = fig.add_subplot(f_gs[1])
 
@@ -758,7 +758,7 @@ ax_f1.set_ylabel("OmniPath cognate TFs (mean |t|)", fontsize=6.6, color=INK)
 ax_f1.set_title("OmniPath Receptor→TF validation (39 unique receptors)", fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=6)
 ax_f1.spines["top"].set_visible(False); ax_f1.spines["right"].set_visible(False)
 ax_f1.grid(color=GRID, lw=0.5); ax_f1.set_axisbelow(True)
-ax_f1.text(-0.20, 1.11, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_f1.text(-0.20, 1.07, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # Bottom of f: Single-cell strictly within-cell-type (CCR7+ T cells) physical distance decay in um (Xenium 5K Dermatitis)
 BIN_ORD = ["0–25", "25–50", "50–100", ">100"]
@@ -786,13 +786,20 @@ ax_f2.set_title("Single-cell within-T-cell decay (Xenium 5K Derm, n=8)", fontsiz
 ax_f2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.3)
 ax_f2.spines["top"].set_visible(False); ax_f2.spines["right"].set_visible(False)
 ax_f2.grid(axis="y", color=GRID, lw=0.5); ax_f2.set_axisbelow(True)
+ax_f2.text(-0.20, 1.07, "g", transform=ax_f2.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel g: Visium HD ITGA1 (rs830888) ligand switch (maps on top, cohort boxplots on bottom)
-g_gs = gridspec.GridSpecFromSubplotSpec(2, 2, height_ratios=[1.12, 0.92], width_ratios=[1.0, 1.0],
-                                        hspace=0.38, wspace=0.14, subplot_spec=row3[3])
-ax_g1 = fig.add_subplot(g_gs[0, 0])
-ax_g2 = fig.add_subplot(g_gs[0, 1])
-ax_g3 = fig.add_subplot(g_gs[1, :])
+for ext in ("png", "pdf", "svg"):
+    fig.savefig(OUT / f"FIG3.{ext}", dpi=300 if ext == "png" else None)
+plt.close(fig)
+print(f"Saved 6-panel (a-f) FIG3.{{png,pdf,svg}} -> {OUT}")
+
+# ── Standalone Extended Data panel: Visium HD ITGA1 (rs830888) ligand switch ──
+fig_g = plt.figure(figsize=(8.6, 6.4), dpi=300)
+g_gs = gridspec.GridSpec(2, 2, height_ratios=[1.12, 0.92], width_ratios=[1.0, 1.0],
+                         hspace=0.38, wspace=0.14, figure=fig_g, left=0.09, right=0.98, top=0.88, bottom=0.10)
+ax_g1 = fig_g.add_subplot(g_gs[0, 0])
+ax_g2 = fig_g.add_subplot(g_gs[0, 1])
+ax_g3 = fig_g.add_subplot(g_gs[1, :])
 
 def _plot_switch_map(ax, xy, gdict, title_str, subtitle_str):
     ax.scatter(xy[:, 0], xy[:, 1], s=0.35, color="#E4E7EE", alpha=0.55, rasterized=True, linewidths=0)
@@ -806,23 +813,22 @@ def _plot_switch_map(ax, xy, gdict, title_str, subtitle_str):
     ax.set_xticks([]); ax.set_yticks([])
     for sp in ax.spines.values():
         sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
-    ax.set_title(title_str, fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=3)
-    ax.text(0.03, 0.03, subtitle_str, transform=ax.transAxes, fontsize=5.7, color=INK,
+    ax.set_title(title_str, fontsize=7.8, fontweight="bold", color=INK, loc="left", pad=3)
+    ax.text(0.03, 0.03, subtitle_str, transform=ax.transAxes, fontsize=5.8, color=INK,
             bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#D0D4DD", alpha=0.9))
 
 _plot_switch_map(ax_g1, h_xy, h_g, "Healthy colon (Visium HD)", "GSE280313 GSM8594562\nCOL15A1→ITGA1 dominant")
 _plot_switch_map(ax_g2, d_xy, d_g, "Colorectal cancer (Visium HD)", "GSE280313 GSM8594561\nCOL10A1→ITGA1 z = +150.3")
 
 leg_g = [
-    Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.2, label="COL15A1 (homeo.)"),
-    Line2D([], [], ls="", marker="o", color=C_UP, markersize=4.2, label="COL10A1 (stroma)"),
-    Line2D([], [], ls="", marker="o", color=C_PURP, markersize=4.2, label="ITGA1 (GWAS)"),
+    Line2D([], [], ls="", marker="o", color=C_DN, markersize=4.4, label="COL15A1 (homeo.)"),
+    Line2D([], [], ls="", marker="o", color=C_UP, markersize=4.4, label="COL10A1 (stroma)"),
+    Line2D([], [], ls="", marker="o", color=C_PURP, markersize=4.4, label="ITGA1 (GWAS)"),
 ]
 ax_g1.legend(handles=leg_g, loc="upper left", bbox_to_anchor=(-0.03, 1.24), ncol=3,
-             frameon=False, fontsize=6.0, handletextpad=0.2, columnspacing=0.6)
-ax_g1.text(-0.10, 1.28, "g", transform=ax_g1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
-ax_g1.text(0.02, 1.29, "Spatial ligand switch on genetic driver ITGA1 (rs830888)",
-           transform=ax_g1.transAxes, fontsize=8.4, fontweight="bold", va="bottom", ha="left", color=INK)
+             frameon=False, fontsize=6.4, handletextpad=0.2, columnspacing=0.8)
+fig_g.suptitle("Spatial ligand switch on genetic driver ITGA1 (rs830888) in colorectal cancer",
+               fontsize=9.2, fontweight="bold", color=INK, x=0.04, ha="left", y=0.97)
 
 g_groups = [
     (itg_tbl[(itg_tbl["pair"] == "COL15A1–ITGA1") & (itg_tbl["grp"] == "Healthy")]["z"].values, C_DN),
@@ -839,27 +845,26 @@ for pos, (arr, col) in zip(g_pos, g_groups):
                   boxprops=dict(facecolor=col, edgecolor=INK, lw=0.75, alpha=0.88),
                   whiskerprops=dict(color=INK, lw=0.75), capprops=dict(color=INK, lw=0.75))
     jx = pos + rng_g.uniform(-0.14, 0.14, size=len(arr))
-    ax_g3.scatter(jx, arr, s=6.0, color="#555", alpha=0.35, linewidths=0, zorder=3)
+    ax_g3.scatter(jx, arr, s=6.5, color="#555", alpha=0.35, linewidths=0, zorder=3)
 
 ax_g3.axhline(0, color=MUT, ls="--", lw=0.75)
 ax_g3.set_xticks([0.36, 2.21])
-ax_g3.set_xticklabels(["COL15A1→ITGA1\n(Δz=−35.8, FDR=0.037, 26/14 st)", "COL10A1→ITGA1\n(Δz=+20.2, FDR=3.9e−6, 25/8 st)"], fontsize=6.4, color=INK)
+ax_g3.set_xticklabels(["COL15A1→ITGA1\n(Δz=−35.8, FDR=0.037, 26/14 st)", "COL10A1→ITGA1\n(Δz=+20.2, FDR=3.9e−6, 25/8 st)"], fontsize=6.6, color=INK)
 ax_g3.set_ylim(-24, 182)
-ax_g3.set_ylabel("Section SpatialDM z", fontsize=7.0, color=INK)
-ax_g3.set_title("ITGA1 ligand switch across HSA colon cohorts", fontsize=7.8, fontweight="bold", color=INK, loc="left", pad=4)
+ax_g3.set_ylabel("Section SpatialDM z", fontsize=7.2, color=INK)
+ax_g3.set_title("ITGA1 ligand switch across HSA colon cohorts", fontsize=8.0, fontweight="bold", color=INK, loc="left", pad=4)
 leg_g3 = [
     plt.Rectangle((0, 0), 1, 1, facecolor=C_DN, edgecolor=INK, lw=0.5, label="Healthy"),
     plt.Rectangle((0, 0), 1, 1, facecolor="#88B2D8", edgecolor=INK, lw=0.5, label="CRC (DOWN)"),
     plt.Rectangle((0, 0), 1, 1, facecolor=C_UP, edgecolor=INK, lw=0.5, label="CRC (UP)"),
 ]
-ax_g3.legend(handles=leg_g3, loc="upper right", ncol=3, frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.6)
+ax_g3.legend(handles=leg_g3, loc="upper right", ncol=3, frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.8)
 ax_g3.spines["top"].set_visible(False); ax_g3.spines["right"].set_visible(False)
 ax_g3.grid(axis="y", color=GRID, lw=0.5); ax_g3.set_axisbelow(True)
-
-for ext in ("png", "pdf", "svg"):
-    fig.savefig(OUT / f"FIG3.{ext}", dpi=300 if ext == "png" else None)
-plt.close(fig)
-print(f"Saved 6-panel (a-f) FIG3.{{png,pdf,svg}} -> {OUT}")
+for ext in ("png", "pdf"):
+    fig_g.savefig(OUT / f"EDF_FIG3_ITGA1_SWITCH.{ext}", dpi=300 if ext == "png" else None)
+plt.close(fig_g)
+print(f"Saved Extended Data panel EDF_FIG3_ITGA1_SWITCH.{{png,pdf}} -> {OUT}")
 
 # ── Standalone Supplementary/EDF panel: Genetically anchored targets table (no misleading coarse cell-type column) ──
 fig_tb, ax_tb = plt.subplots(figsize=(14.0, 6.2), dpi=300)
