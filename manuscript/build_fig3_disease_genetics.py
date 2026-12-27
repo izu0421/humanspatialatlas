@@ -81,6 +81,9 @@ ds_act  = pd.read_csv(GDIR / "downstream_excess_activation.csv")
 ds_dec  = pd.read_csv(GDIR / "downstream_distance_decay.csv")
 ds_gen  = pd.read_csv(GDIR / "downstream_itga1_genes.csv")
 ot_drugs = pd.read_csv(GDIR / "opentargets_indication_drugs.csv")
+prog_sum = pd.read_csv(GDIR / "unbiased_progeny_pair_summary.csv")
+tf_bench = pd.read_csv(GDIR / "unbiased_omnipath_cognate_tf_bench.csv")
+sc_dec   = pd.read_csv(GDIR / "singlecell_within_ct_distance_decay.csv")
 
 rew = rew[rew["disease"].isin(DIS_META)].copy()
 targ = targ[targ["disease"].isin(DIS_META)].copy()
@@ -638,126 +641,149 @@ for gi, (grp_title, h_tup, d_tup, la, lb, qa, qb, pts, sb_len, sb_lbl) in enumer
 
 ax_d_first.text(-0.18, 1.15, "d", transform=ax_d_first.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# ── ROW 3: Panels e (Downstream pathway activation) + f (Spatial decay & ITGA1 genes) + g (Visium HD ITGA1 switch) ──
-# Use a 0.25 left spacer column so Panel e's long y-labels never clip the left margin!
-row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.25, 0.92, 1.04, 1.22], wspace=0.25, subplot_spec=outer[2])
+# ── ROW 3: Panels e (Unbiased PROGENy matrix) + f (OmniPath TF validation & Single-cell um decay) + g (Visium HD ITGA1 switch) ──
+# Use a 0.28 left spacer column so Panel e's circuit labels never clip the left margin!
+row3 = gridspec.GridSpecFromSubplotSpec(1, 4, width_ratios=[0.24, 1.06, 0.98, 1.10], wspace=0.42, subplot_spec=outer[2])
 
-# Panel e: Multi-study expression-matched downstream pathway activation in Receptor+ cells
+# Panel e: Unbiased PROGENy perturbation-derived pathway activation across genetically anchored disease circuits
 ax_e = fig.add_subplot(row3[1])
-E_ORDER = [
-    ("Colorectal_cancer", "COL10A1->ITGA1",     "CRC: COL10A1→ITGA1\n(FAK / EMT / Invasion)"),
-    ("Dermatitis",        "CCL19->CCR7",        "Derm: CCL19→CCR7\n(T homing / Lymphoid)"),
-    ("Healthy_breast",    "NTN4->NTRK2",        "Hlth breast: NTN4→NTRK2\n(Luminal homeostasis)"),
-    ("Breast_cancer",     "NTN4->NTRK2",        "Breast ca.: NTN4→NTRK2\n(Luminal — reduced)"),
-    ("Dermatitis",        "IL15->IL2RB",        "Derm: IL15→IL2RB\n(JAK-STAT5 / Cytotoxic)"),
-    ("Breast_cancer",     "TGFB1->TGFBR2",      "Breast ca.: TGFB1→TGFBR2\n(TGFβ / SMAD / ECM)"),
-    ("IBD",               "RSPO3->LGR4",        "IBD: RSPO3→LGR4\n(Wnt / Crypt stemness)"),
-    ("IBD",               "TNFSF11->TNFRSF11A", "IBD: TNFSF11→TNFRSF11A\n(NF-κB / Inflammation)"),
-    ("Colorectal_cancer", "BMP2->ACVR2A",       "CRC: BMP2→ACVR2A\n(BMP-SMAD / Diff.)"),
-    ("Colorectal_cancer", "COL15A1->ITGA1",     "CRC: COL15A1→ITGA1\n(Homeostatic epi. — lost)"),
+PROGENY_COLS = ["NFkB", "TNFa", "JAK-STAT", "TGFb", "MAPK", "EGFR", "Hypoxia", "WNT", "p53", "Trail"]
+E_CIRCUITS = [
+    # Inflammatory / Immune
+    ("Dermatitis",         "CCL19|CCR7",        "Derm: CCL19→CCR7"),
+    ("Dermatitis",         "IL15|IL2RB",        "Derm: IL15→IL2RB"),
+    ("IBD",                "TNFSF11|TNFRSF11A", "IBD: TNFSF11→TNFRSF11A"),
+    # Fibrotic / ECM / TGFb
+    ("Breast_cancer",      "TGFB1|TGFBR2",      "Breast: TGFB1→TGFBR2"),
+    ("Colorectal_cancer",  "COL10A1|ITGA1",     "CRC: COL10A1→ITGA1"),
+    ("IBD",                "LAMC1|ITGAV",       "IBD: LAMC1→ITGAV"),
+    # Pro-survival / Tumour MAPK vs Trail/p53
+    ("Colorectal_cancer",  "CDH1|ITGA2",        "CRC: CDH1→ITGA2"),
+    ("Colorectal_cancer",  "NTN4|UNC5B",        "CRC: NTN4→UNC5B"),
+    ("Colorectal_cancer",  "BMP2|ACVR2A",       "CRC: BMP2→ACVR2A"),
+    ("Breast_cancer",      "NTN4|NTRK2",        "Breast: NTN4→NTRK2"),
+    # Neuro-immune TREM2 (AD)
+    ("Alzheimers_disease", "APP|TREM2",         "AD: APP→TREM2"),
+    ("Alzheimers_disease", "APOE|TREM2",        "AD: APOE→TREM2"),
 ]
-e_rows = []
-for coh, pr, lbl in E_ORDER:
-    sub = ds_act[(ds_act["cohort"] == coh) & (ds_act["pair"] == pr)]
+prog_dis = prog_sum[prog_sum["state"] == "Disease"].copy()
+mat_e = np.zeros((len(E_CIRCUITS), len(PROGENY_COLS)), dtype=float)
+pmat_e = np.ones((len(E_CIRCUITS), len(PROGENY_COLS)), dtype=float)
+row_lbls_e = []
+for ri, (coh, pr, lbl) in enumerate(E_CIRCUITS):
+    sub = prog_dis[(prog_dis["cohort"] == coh) & (prog_dis["pair"] == pr)]
     if len(sub):
         r0 = sub.iloc[0]
-        e_rows.append((lbl, float(r0["excess_d"]), float(r0["pct_pos"]), float(r0["wilcoxon_p"]), int(r0["n_st"]), coh, pr))
-
-ye = np.arange(len(e_rows))[::-1]
-ax_e.axvline(0, color=INK, lw=0.75, zorder=2)
-for yi, (lbl, ed, pct, pv, nst, coh, pr) in zip(ye, e_rows):
-    if pr == "COL10A1->ITGA1":
-        col = C_UP
-    elif pr == "COL15A1->ITGA1":
-        col = C_DN
-    elif "breast" in coh.lower() or pr == "BMP2->ACVR2A":
-        col = "#4E79A7"
+        row_lbls_e.append(f"{lbl} ({int(r0['n_st'])}st)")
+        for ci, pw in enumerate(PROGENY_COLS):
+            mat_e[ri, ci] = float(r0[f"P_{pw}"])
+            pv = r0.get(f"pval_P_{pw}", np.nan)
+            pmat_e[ri, ci] = float(pv) if pd.notna(pv) else 1.0
     else:
-        col = C_PURP
-    ax_e.barh(yi, ed, height=0.62, color=col, edgecolor=INK, lw=0.45, alpha=0.9, zorder=3)
-    st = _pstars(pv)
-    if ed >= 0:
-        ax_e.text(ed + 0.025, yi, f"{ed:+.2f} {st} ({pct:.0f}%, {nst}st)", ha="left", va="center", fontsize=5.8,
-                  fontweight="bold" if st else "normal", color=INK)
-    else:
-        ax_e.text(ed - 0.025, yi, f"{ed:+.2f} {st}", ha="right", va="center", fontsize=5.8, fontweight="bold", color=C_DN)
+        row_lbls_e.append(lbl)
 
-ax_e.set_yticks(ye)
-ax_e.set_yticklabels([r[0] for r in e_rows], fontsize=6.0, color=INK)
-ax_e.set_xlim(-0.52, 1.32)
-ax_e.set_xlabel("Excess downstream activation (Cohen's d)\nLigand-proximal vs distant Receptor+ cells (vs expr.-matched null)", fontsize=7.0, color=INK)
-ax_e.set_title("In situ receiver downstream pathway activation", fontsize=8.6, fontweight="bold", color=INK, loc="left", pad=8)
-ax_e.spines["top"].set_visible(False); ax_e.spines["right"].set_visible(False)
-ax_e.grid(axis="x", color=GRID, lw=0.5); ax_e.set_axisbelow(True)
-ax_e.text(-0.54, 1.06, "e", transform=ax_e.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+im_e = ax_e.imshow(np.clip(mat_e, -6.0, 6.0), cmap="RdBu_r", vmin=-6.0, vmax=6.0, aspect="auto", interpolation="nearest")
+for ri in range(len(E_CIRCUITS)):
+    for ci in range(len(PROGENY_COLS)):
+        val = mat_e[ri, ci]
+        pv = pmat_e[ri, ci]
+        st = "***" if pv < 1e-3 else ("**" if pv < 1e-2 else ("*" if pv < 0.05 else ""))
+        if st:
+            txt_c = "white" if abs(val) >= 3.2 else INK
+            ax_e.text(ci, ri, st, ha="center", va="center", fontsize=6.2, fontweight="bold", color=txt_c)
 
-# Panel f: Top = Spatial distance-decay (Q1 closest -> Q5 farthest); Bottom = Individual ITGA1 downstream genes in CRC
-f_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[0.95, 1.15], hspace=0.42, subplot_spec=row3[2])
+# Thin horizontal module separators
+for sep_r in [2.5, 5.5, 9.5]:
+    ax_e.axhline(sep_r, color="white", lw=1.6, zorder=4)
+    ax_e.axhline(sep_r, color=MUT, lw=0.5, ls="--", zorder=5)
+
+ax_e.set_xticks(np.arange(len(PROGENY_COLS)))
+ax_e.set_xticklabels(PROGENY_COLS, fontsize=6.4, fontweight="bold", rotation=38, ha="right", color=INK)
+ax_e.set_yticks(np.arange(len(E_CIRCUITS)))
+ax_e.set_yticklabels(row_lbls_e, fontsize=6.0, color=INK)
+ax_e.set_title("Unbiased PROGENy activation (prox. vs dist.; * P<0.05, ** <0.01, *** <1e-3)", fontsize=7.2, fontweight="bold", color=INK, loc="left", pad=8)
+for sp in ax_e.spines.values():
+    sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
+
+# Sleek vertical colorbar on the right edge of Panel e (zero bottom clipping)
+from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+cax_e = inset_axes(ax_e, width="3.5%", height="68%", loc="center left", bbox_to_anchor=(1.025, 0.0, 1.0, 1.0), bbox_transform=ax_e.transAxes, borderpad=0)
+cb_e = plt.colorbar(im_e, cax=cax_e, orientation="vertical")
+cb_e.set_ticks([-6, -3, 0, 3, 6])
+cb_e.ax.tick_params(labelsize=5.5, length=2, pad=1.5)
+cb_e.set_label("Median PROGENy ULM t-stat", fontsize=5.6, color=INK, labelpad=2)
+ax_e.text(-0.46, 1.06, "e", transform=ax_e.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+
+# Panel f: Top = Independent OmniPath Receptor -> CollecTRI TF Cognate Validation (39 unique cohort-receptors);
+#          Bottom = Single-cell within-cell-type physical distance decay in um (Xenium 5K Dermatitis, CCR7+ T cells)
+f_gs = gridspec.GridSpecFromSubplotSpec(2, 1, height_ratios=[1.05, 1.00], hspace=0.44, subplot_spec=row3[2])
 ax_f1 = fig.add_subplot(f_gs[0])
 ax_f2 = fig.add_subplot(f_gs[1])
 
-DEC_PLOT = [
-    ("Colorectal_cancer", "COL10A1->ITGA1",     "CRC: COL10A1→ITGA1 (FAK/EMT)",  C_UP,   "o", 2.0),
-    ("IBD",               "RSPO3->LGR4",        "IBD: RSPO3→LGR4 (Wnt/Stem)",    C_TEAL, "s", 1.5),
-    ("IBD",               "TNFSF11->TNFRSF11A", "IBD: TNFSF11→TNFRSF11A (NF-κB)",C_PURP, "^", 1.5),
-    ("Colorectal_cancer", "COL15A1->ITGA1",     "CRC: COL15A1→ITGA1 (Homeo. Epi)",C_DN,  "D", 1.8),
-]
-ax_f1.axhline(0, color=MUT, ls="--", lw=0.75)
-for coh, pr, lbl, col, mk, lw_ in DEC_PLOT:
-    sub = ds_dec[(ds_dec["cohort"] == coh) & (ds_dec["pair"] == pr)]
-    if len(sub) == 0: continue
-    # Per-section centered relative to Q5 (farthest) so SEMs are clean!
-    piv = sub.pivot_table(index="accession", columns="dist_bin", values="excess_score", aggfunc="mean")
-    if 5 not in piv.columns: continue
-    rel = piv.sub(piv[5], axis=0)
-    bins = sorted(rel.columns)
-    means = [rel[b].mean() for b in bins]
-    sems  = [rel[b].sem() if rel[b].notna().sum() > 1 else 0.0 for b in bins]
-    ax_f1.errorbar(bins, means, yerr=sems, color=col, marker=mk, ms=4.5, lw=lw_, capsize=2.0, label=lbl, zorder=4)
+rec_b = tf_bench.groupby(["cohort", "receptor"])[["cog_abs_t", "non_abs_t"]].mean().reset_index()
+p_tf_b = wilcoxon(rec_b["cog_abs_t"], rec_b["non_abs_t"], alternative="greater").pvalue
+pct_tf_gt = 100.0 * (rec_b["cog_abs_t"] > rec_b["non_abs_t"]).mean()
 
-ax_f1.set_xticks([1, 2, 3, 4, 5])
-ax_f1.set_xticklabels(["Q1\n(closest)", "Q2", "Q3", "Q4", "Q5\n(farthest)"], fontsize=6.5, color=INK)
-ax_f1.set_ylabel("Excess downstream Δ\n(rel. to Q5 farthest)", fontsize=7.0, color=INK)
-ax_f1.set_title("Spatial decay of downstream targets from Ligand+ senders", fontsize=8.4, fontweight="bold", color=INK, loc="left", pad=6)
-ax_f1.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.6)
+lim_lo = 0.28
+lim_hi = max(rec_b["cog_abs_t"].max(), rec_b["non_abs_t"].max()) + 0.14
+ax_f1.plot([lim_lo, lim_hi], [lim_lo, lim_hi], color=MUT, ls="--", lw=0.85, zorder=1)
+ax_f1.fill_between([lim_lo, lim_hi], [lim_lo, lim_hi], [lim_hi, lim_hi], color="#FBF3F2", alpha=0.55, zorder=0)
+
+above = rec_b["cog_abs_t"] > rec_b["non_abs_t"]
+ax_f1.scatter(rec_b.loc[~above, "non_abs_t"], rec_b.loc[~above, "cog_abs_t"], s=20, color="#9AA0AC", alpha=0.72, edgecolor="white", lw=0.4, zorder=3)
+ax_f1.scatter(rec_b.loc[above, "non_abs_t"], rec_b.loc[above, "cog_abs_t"], s=28, color=C_UP, alpha=0.88, edgecolor="white", lw=0.4, zorder=4)
+
+TF_CALLOUTS = [
+    ("Breast_cancer",     "FZD4",   "FZD4 (Breast)",   (8, 2),    "left"),
+    ("Colorectal_cancer", "ACVR2A", "ACVR2A (CRC)",    (-10, 12), "right"),
+    ("Colorectal_cancer", "ITGA6",  "ITGA6 (CRC)",     (10, -2),  "left"),
+    ("Breast_cancer",     "TGFBR2", "TGFBR2 (Breast)", (16, -24), "left"),
+    ("Breast_cancer",     "NOTCH2", "NOTCH2 (Breast)", (-12, -2), "right"),
+    ("Dermatitis",        "IL2RB",  "IL2RB (Derm)",    (-8, 10),  "right"),
+    ("Colorectal_cancer", "ITGA2",  "ITGA2 (CRC)",     (12, 6),   "left"),
+]
+for coh_k, rec_k, lbl_k, (dx, dy), ha_k in TF_CALLOUTS:
+    sub_r = rec_b[(rec_b["cohort"] == coh_k) & (rec_b["receptor"] == rec_k)]
+    if len(sub_r):
+        rx, ry = float(sub_r["non_abs_t"].iloc[0]), float(sub_r["cog_abs_t"].iloc[0])
+        ax_f1.annotate(lbl_k, xy=(rx, ry), xytext=(dx, dy), textcoords="offset points",
+                       ha=ha_k, va="center", fontsize=5.2, color=INK,
+                       arrowprops=dict(arrowstyle="-", color="#888", lw=0.45), zorder=6)
+
+ax_f1.text(0.04, 0.94, f"{int(above.sum())}/{len(rec_b)} ({pct_tf_gt:.0f}%) cognate > non-cognate\nPaired Wilcoxon P = {p_tf_b:.1e} {_pstars(p_tf_b)}",
+           transform=ax_f1.transAxes, fontsize=5.7, fontweight="bold", color=C_UP, va="top", ha="left")
+ax_f1.set_xlim(lim_lo, lim_hi); ax_f1.set_ylim(lim_lo, lim_hi)
+ax_f1.set_xlabel("Non-cognate CollecTRI TFs (mean |t|)", fontsize=6.6, color=INK)
+ax_f1.set_ylabel("OmniPath cognate TFs (mean |t|)", fontsize=6.6, color=INK)
+ax_f1.set_title("OmniPath Receptor→TF validation (39 unique receptors)", fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=6)
 ax_f1.spines["top"].set_visible(False); ax_f1.spines["right"].set_visible(False)
-ax_f1.grid(axis="y", color=GRID, lw=0.5); ax_f1.set_axisbelow(True)
-ax_f1.text(-0.18, 1.12, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+ax_f1.grid(color=GRID, lw=0.5); ax_f1.set_axisbelow(True)
+ax_f1.text(-0.20, 1.11, "f", transform=ax_f1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Bottom of f: Individual canonical downstream genes in ITGA1+ receivers (24 CRC sections, 10 studies)
-g_rows = []
-for pr, genes_keep in [
-    ("COL10A1->ITGA1", ["FN1", "THBS2", "MMP11", "POSTN", "INHBA", "TIMP1", "MMP14", "CCN2"]),
-    ("COL15A1->ITGA1", ["GUCA2A", "CA1", "AQP8", "MUC2"]),
-]:
-    sub = ds_gen[ds_gen["pair"] == pr]
-    for g in genes_keep:
-        v = sub[sub["gene"] == g]["excess_delta"].values
-        if len(v) >= 5:
-            pv = wilcoxon(v).pvalue
-            g_rows.append((g, pr, float(np.median(v)), float((v > 0).mean()*100), pv))
-g_rows.sort(key=lambda x: x[2], reverse=True)
-xg = np.arange(len(g_rows))
-for xi, (g, pr, med, pct, pv) in enumerate(g_rows):
-    col = C_UP if med >= 0 else C_DN
-    ax_f2.bar(xi, med, width=0.62, color=col, edgecolor=INK, lw=0.45, alpha=0.9, zorder=3)
-    st = _pstars(pv)
-    if med >= 0:
-        ax_f2.text(xi, med + 0.015, st, ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=C_UP)
-    else:
-        ax_f2.text(xi, med - 0.015, st, ha="center", va="top", fontsize=5.8, fontweight="bold", color=C_DN)
-
-ax_f2.axhline(0, color=INK, lw=0.75)
-ax_f2.set_xticks(xg)
-ax_f2.set_xticklabels([r[0] for r in g_rows], fontsize=6.4, fontweight="bold", rotation=35, ha="right", color=INK)
-ax_f2.set_ylim(-0.16, 0.65)
-ax_f2.set_ylabel("Excess Δ log1p CP10K\n(prox vs dist ITGA1+)", fontsize=6.8, color=INK)
-ax_f2.set_title("Downstream effectors in ITGA1+ CRC cells (24 sec, 10 studies)", fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=5)
-leg_f2 = [
-    plt.Rectangle((0, 0), 1, 1, facecolor=C_UP, edgecolor=INK, lw=0.5, label="COL10A1-proximal (FAK/EMT/Invasion)"),
-    plt.Rectangle((0, 0), 1, 1, facecolor=C_DN, edgecolor=INK, lw=0.5, label="COL15A1-proximal (Homeostatic epi. lost)"),
+# Bottom of f: Single-cell strictly within-cell-type (CCR7+ T cells) physical distance decay in um (Xenium 5K Dermatitis)
+BIN_ORD = ["0–25", "25–50", "50–100", ">100"]
+xb = np.arange(len(BIN_ORD))
+ax_f2.axhline(0, color=MUT, ls="--", lw=0.75, zorder=1)
+SC_CURVES = [
+    ("Cognate CCL19+ senders",     "P_NFkB", "Cognate CCL19+ → PROGENy NF-κB", C_UP,     "-",  "o", 1.9),
+    ("Cognate CCL19+ senders",     "P_TNFa", "Cognate CCL19+ → PROGENy TNFα",  C_PURP,   "-",  "s", 1.7),
+    ("Control CCL19- fibroblasts", "P_NFkB", "Control CCL19− fibro → NF-κB",   "#7A8291","--", "^", 1.4),
 ]
-ax_f2.legend(handles=leg_f2, loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.4)
+for cond_s, col_s, lbl_s, color_s, ls_s, mk_s, lw_s in SC_CURVES:
+    sub_c = sc_dec[sc_dec["condition"] == cond_s]
+    means, sems = [], []
+    for bl in BIN_ORD:
+        vals = sub_c.loc[sub_c["bin"] == bl, col_s].dropna().values
+        means.append(float(np.mean(vals)) if len(vals) else np.nan)
+        sems.append(float(np.std(vals, ddof=1) / np.sqrt(len(vals))) if len(vals) > 1 else 0.0)
+    ax_f2.errorbar(xb, means, yerr=sems, color=color_s, ls=ls_s, marker=mk_s, ms=4.2, lw=lw_s, capsize=2.0, label=lbl_s, zorder=4)
+
+ax_f2.set_xticks(xb)
+ax_f2.set_xticklabels([f"{b} µm" for b in BIN_ORD], fontsize=6.3, color=INK)
+ax_f2.set_xlabel("Physical distance from sender to CCR7+ T cell (µm)", fontsize=6.6, color=INK)
+ax_f2.set_ylabel("PROGENy score Δ\n(within CCR7+ T cells)", fontsize=6.6, color=INK)
+ax_f2.set_title("Single-cell within-T-cell decay (Xenium 5K Derm, n=8)", fontsize=7.5, fontweight="bold", color=INK, loc="left", pad=5)
+ax_f2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.3)
 ax_f2.spines["top"].set_visible(False); ax_f2.spines["right"].set_visible(False)
 ax_f2.grid(axis="y", color=GRID, lw=0.5); ax_f2.set_axisbelow(True)
 
