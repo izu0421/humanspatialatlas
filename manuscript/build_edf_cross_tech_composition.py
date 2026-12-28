@@ -46,7 +46,7 @@ C_PURP = "#6B4E9B"
 C_GOLD = "#C98A2E"
 
 # Load all three precomputed tables
-u_df = pd.read_csv(BASE / "integration_umap_demo.csv")
+u_df = pd.read_parquet(BASE / "panatlas_integration_umap.parquet")
 df_dc = pd.read_csv(BASE / "panorgan_dclr_summary.csv")
 df_raw = pd.read_csv(BASE / "panorgan_cross_tech_samples.csv")
 df_cxg = pd.read_csv(BASE / "cross_tech_harmonised_samples.csv")
@@ -75,10 +75,12 @@ LIN_PAL = {
 }
 
 TECH_PAL = {
-    "Droplet scRNA":    "#3B6FA0",
-    "Spatial (Atera)":  "#B23A48",
-    "Spatial (Xenium)": "#2A8C82",
-    "Spatial (CosMx)":  "#E08E2B",
+    "Droplet scRNA": "#3B6FA0",
+    "Xenium":        "#2A8C82",
+    "CosMx":         "#E08E2B",
+    "Stereo-seq":    "#6B4E9B",
+    "Atera":         "#B23A48",
+    "Slide-seq":     "#59A14F",
 }
 
 
@@ -108,29 +110,30 @@ perm = rng_u.permutation(len(u_df))
 u_shuf = u_df.iloc[perm].reset_index(drop=True)
 
 for tech, col in TECH_PAL.items():
-    m = u_shuf["technology"] == tech
+    m = u_shuf["platform"] == tech
     if m.any():
-        ax_a1.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=2.6, color=col, alpha=0.62, linewidths=0, rasterized=True, label=tech)
+        ax_a1.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=0.45, color=col, alpha=0.48, linewidths=0, rasterized=True, label=tech)
 ax_a1.set_xticks([]); ax_a1.set_yticks([])
 ax_a1.set_xlabel("UMAP 1", fontsize=6.5, color=MUT); ax_a1.set_ylabel("UMAP 2", fontsize=6.5, color=MUT)
-ax_a1.set_title("Integrated by technology (Intestine, 3,897 genes)", fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=5)
-leg_a1 = [Line2D([], [], ls="", marker="o", color=c, ms=4.2, label=t) for t, c in TECH_PAL.items()]
-ax_a1.legend(handles=leg_a1, loc="lower left", frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=5.5, handletextpad=0.2, borderpad=0.3)
+ax_a1.set_title("Pan-atlas integration (93K stratified of 332M HSA + 21.6M droplet)", fontsize=7.0, fontweight="bold", color=INK, loc="left", pad=5)
+leg_a1 = [Line2D([], [], ls="", marker="o", color=c, ms=3.8, label=t) for t, c in TECH_PAL.items()]
+ax_a1.legend(handles=leg_a1, loc="lower left", ncol=2, frameon=True, facecolor="white", edgecolor="#D8DCE4",
+             fontsize=5.1, handletextpad=0.15, columnspacing=0.5, borderpad=0.28)
 for sp in ax_a1.spines.values():
     sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
 ax_a1.text(-0.10, 1.07, "a", transform=ax_a1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-show_lins_u = ["Epithelial", "Fibroblast", "Mural/Muscle", "Endothelial", "T/NK", "B/Plasma", "Myeloid"]
+show_lins_u = ["Epithelial", "Fibroblast", "Mural/Muscle", "Endothelial", "T/NK", "B/Plasma", "Myeloid", "Neuron", "Glia"]
 for lin in show_lins_u:
     m = u_shuf["lineage"] == lin
     if m.any():
-        ax_a2.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=2.6, color=LIN_PAL[lin], alpha=0.72, linewidths=0, rasterized=True)
+        ax_a2.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=0.45, color=LIN_PAL[lin], alpha=0.55, linewidths=0, rasterized=True)
 ax_a2.set_xticks([]); ax_a2.set_yticks([])
 ax_a2.set_xlabel("UMAP 1", fontsize=6.5, color=MUT)
-ax_a2.set_title("Harmonised cell-type lineages (shared PCA space)", fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=5)
-leg_a2 = [Line2D([], [], ls="", marker="o", color=LIN_PAL[l], ms=4.2, label=l) for l in show_lins_u]
-ax_a2.legend(handles=leg_a2, loc="lower left", ncol=2, frameon=True, facecolor="white", edgecolor="#D8DCE4",
-             fontsize=5.3, handletextpad=0.18, columnspacing=0.6, borderpad=0.3)
+ax_a2.set_title("Harmonised cell-type lineages (9 organs, shared PCA)", fontsize=7.3, fontweight="bold", color=INK, loc="left", pad=5)
+leg_a2 = [Line2D([], [], ls="", marker="o", color=LIN_PAL[l], ms=3.8, label=l) for l in show_lins_u]
+ax_a2.legend(handles=leg_a2, loc="lower left", ncol=3, frameon=True, facecolor="white", edgecolor="#D8DCE4",
+             fontsize=4.9, handletextpad=0.14, columnspacing=0.45, borderpad=0.25)
 for sp in ax_a2.spines.values():
     sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
 
