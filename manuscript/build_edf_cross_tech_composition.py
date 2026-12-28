@@ -115,7 +115,7 @@ for tech, col in TECH_PAL.items():
         ax_a1.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=0.45, color=col, alpha=0.48, linewidths=0, rasterized=True, label=tech)
 ax_a1.set_xticks([]); ax_a1.set_yticks([])
 ax_a1.set_xlabel("UMAP 1", fontsize=6.5, color=MUT); ax_a1.set_ylabel("UMAP 2", fontsize=6.5, color=MUT)
-ax_a1.set_title(f"Pan-atlas integration ({len(u_df)/1000:.1f}K stratified of 332M HSA + 21.6M droplet)", fontsize=6.9, fontweight="bold", color=INK, loc="left", pad=5)
+ax_a1.set_title(f"Pan-atlas scVI integration ({len(u_df)/1000:.1f}K of 332M HSA + 21.6M droplet)", fontsize=6.9, fontweight="bold", color=INK, loc="left", pad=5)
 leg_a1 = [Line2D([], [], ls="", marker="o", color=c, ms=3.8, label=t) for t, c in TECH_PAL.items()]
 ax_a1.legend(handles=leg_a1, loc="lower left", ncol=2, frameon=True, facecolor="white", edgecolor="#D8DCE4",
              fontsize=5.1, handletextpad=0.15, columnspacing=0.5, borderpad=0.28)
@@ -130,7 +130,7 @@ for lin in show_lins_u:
         ax_a2.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=0.45, color=LIN_PAL[lin], alpha=0.55, linewidths=0, rasterized=True)
 ax_a2.set_xticks([]); ax_a2.set_yticks([])
 ax_a2.set_xlabel("UMAP 1", fontsize=6.5, color=MUT)
-ax_a2.set_title("Harmonised cell-type lineages (9 organs, shared PCA)", fontsize=7.3, fontweight="bold", color=INK, loc="left", pad=5)
+ax_a2.set_title("Harmonised cell-type lineages (9 organs, scVI latent)", fontsize=7.3, fontweight="bold", color=INK, loc="left", pad=5)
 leg_a2 = [Line2D([], [], ls="", marker="o", color=LIN_PAL[l], ms=3.8, label=l) for l in show_lins_u]
 ax_a2.legend(handles=leg_a2, loc="lower left", ncol=3, frameon=True, facecolor="white", edgecolor="#D8DCE4",
              fontsize=4.9, handletextpad=0.14, columnspacing=0.45, borderpad=0.25)
