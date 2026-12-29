@@ -13,8 +13,8 @@ import pandas as pd
 import pertpy as pt
 import scanpy as sc
 
-OUT_DIR = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp/per_organ_4tech")
-ORGANS = ["Intestine", "Lung", "Skin", "Breast", "Kidney"]
+OUT_DIR = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp/per_organ_zinb")
+ORGANS = ["Intestine", "Lung", "Skin", "Breast", "Kidney", "Brain", "Liver"]
 
 summary_rows = []
 for org in ORGANS:
@@ -24,9 +24,10 @@ for org in ORGANS:
         continue
     print(f"\n=== Milo (edgeR) on {org} ===", flush=True)
     ad_lat = ad.read_h5ad(h5_p)
+    hca_mod = [m for m in ad_lat.obs["modality"].unique() if m != "HSA Spatial"][0]
     ad_lat.obs["modality"] = pd.Categorical(
         ad_lat.obs["modality"].astype(str),
-        categories=["HCA scRNA", "HSA Spatial"],  # ref = HCA scRNA -> positive logFC = Spatial enriched!
+        categories=[hca_mod, "HSA Spatial"],  # ref = HCA droplet -> positive logFC = Spatial enriched!
     )
     ad_lat.obs["donor_id"] = ad_lat.obs["donor_id"].astype(str)
 
@@ -72,7 +73,7 @@ for org in ORGANS:
     print(f"  {org}: {len(nh_obs)} nhoods, {len(sig)} sig (SpatialFDR<0.05)", flush=True)
 
     ct_sp = ad_lat.obs[ad_lat.obs["modality"] == "HSA Spatial"]["cell_type_scvi"].value_counts(normalize=True) * 100
-    ct_dr = ad_lat.obs[ad_lat.obs["modality"] == "HCA scRNA"]["cell_type_scvi"].value_counts(normalize=True) * 100
+    ct_dr = ad_lat.obs[ad_lat.obs["modality"] != "HSA Spatial"]["cell_type_scvi"].value_counts(normalize=True) * 100
     for ct, grp in nh_obs.groupby("nhood_annotation", observed=True):
         if len(grp) < 3:
             continue

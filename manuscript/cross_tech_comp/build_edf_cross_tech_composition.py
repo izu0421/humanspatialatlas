@@ -34,7 +34,7 @@ plt.rcParams.update({
 })
 
 BASE = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp")
-P4 = BASE / "per_organ_4tech"
+P4 = BASE / "per_organ_zinb"
 OUT = Path("/data/yzy21/yy/space_agent/hsa/manuscript/figures")
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -44,18 +44,19 @@ GRID = "#ECEEF2"
 C_SP = "#B23A48"   # Crimson = Spatial higher
 C_DR = "#3B6FA0"   # Cobalt = Droplet higher
 
-ORGANS_5 = [
+ORGANS_6 = [
     ("Intestine", "HCA Gut Atlas"),
     ("Lung",      "HLCA (Sikkema)"),
-    ("Skin",      "HCA Skin Atlas"),
-    ("Breast",    "HBCA (Reed/Kumar)"),
     ("Kidney",    "KPMP Kidney"),
+    ("Breast",    "HBCA (Reed/Kumar)"),
+    ("Skin",      "HCA Skin Atlas"),
+    ("Brain",     "Brain snRNA Atlas"),
 ]
 
 PLAT_PAL = {
     "HCA scRNA":         "#3B6FA0",
+    "HCA snRNA":         "#204E78",
     "Xenium 5K":         "#2A8C82",
-    "Xenium (targeted)": "#78C2AD",
     "Visium HD (cells)": "#6B4E9B",
     "Atera":             "#B23A48",
 }
@@ -91,14 +92,14 @@ outer = gridspec.GridSpec(
     left=0.055, right=0.955, top=0.945, bottom=0.048,
 )
 
-# ── ROW 1 & ROW 2: 5-organ scVI integration (a) + Milo DA (b) ───────────────
-row_a = gridspec.GridSpecFromSubplotSpec(1, 5, wspace=0.10, subplot_spec=outer[0])
-row_b = gridspec.GridSpecFromSubplotSpec(1, 5, wspace=0.10, subplot_spec=outer[1])
+# ── ROW 1 & ROW 2: 6-organ ZINB scVI integration (a) + Milo DA (b) ──────────
+row_a = gridspec.GridSpecFromSubplotSpec(1, 6, wspace=0.09, subplot_spec=outer[0])
+row_b = gridspec.GridSpecFromSubplotSpec(1, 6, wspace=0.09, subplot_spec=outer[1])
 
 rng = np.random.default_rng(0)
 sc_milo_last = None
 
-for ci, (org, hca_lbl) in enumerate(ORGANS_5):
+for ci, (org, hca_lbl) in enumerate(ORGANS_6):
     u = pd.read_parquet(P4 / f"{org.lower()}_scvi_umap.parquet")
     m = pd.read_csv(P4 / f"{org.lower()}_milo_nhoods.csv")
     fdr_col = "SpatialFDR" if "SpatialFDR" in m.columns else "FDR"
@@ -122,8 +123,8 @@ for ci, (org, hca_lbl) in enumerate(ORGANS_5):
     for sp in ax_a.spines.values():
         sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
     if ci == 0:
-        ax_a.set_ylabel("scVI UMAP 2\n(batch=platform, gene-batch)", fontsize=6.6, fontweight="bold", color=INK)
-        ax_a.text(-0.18, 1.14, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+        ax_a.set_ylabel("ZINB scVI UMAP 2\n(n_lat=10, LN, KL=2)", fontsize=6.4, fontweight="bold", color=INK)
+        ax_a.text(-0.22, 1.14, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
     # Panel b: Milo DA (edgeR, ~ modality)
     ax_b = fig.add_subplot(row_b[ci])
@@ -137,12 +138,12 @@ for ci, (org, hca_lbl) in enumerate(ORGANS_5):
     sc_milo_last = sc_m
     ax_b.set_xticks([]); ax_b.set_yticks([])
     ax_b.set_xlabel("UMAP 1", fontsize=6.0, color=MUT)
-    ax_b.set_title(f"Milo DA: {len(sig)}/{len(m)} nhoods (SpatialFDR < 0.05)", fontsize=6.6, color=MUT, pad=4)
+    ax_b.set_title(f"Milo DA: {len(sig)}/{len(m)} (FDR<0.05)", fontsize=6.3, color=MUT, pad=4)
     for sp in ax_b.spines.values():
         sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
     if ci == 0:
-        ax_b.set_ylabel("Milo DA (edgeR)\nRed=Spatial, Blue=HCA", fontsize=6.6, fontweight="bold", color=INK)
-        ax_b.text(-0.18, 1.09, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+        ax_b.set_ylabel("Milo DA (edgeR)\nRed=Spatial, Blue=HCA", fontsize=6.4, fontweight="bold", color=INK)
+        ax_b.text(-0.22, 1.09, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
 # Shared platform legend at very top
 leg_handles = [Line2D([], [], ls="", marker="o", color=c, ms=4.8, label=p) for p, c in PLAT_PAL.items()]
