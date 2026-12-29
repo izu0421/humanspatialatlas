@@ -34,23 +34,31 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 LR = Path("/data/yzy21/yy/space_agent/lr_atlas")
 
 ORGAN_RGX = {
-    "Intestine": "colon|intestin|gut|ileum|rectum",
-    "Lung":      "lung|airway|bronch",
-    "Skin":      "skin|dermis|epidermis",
-    "Breast":    "breast|mammary",
-    "Kidney":    "kidney|renal",
-    "Brain":     "brain|cortex|cerebell|hippocamp|frontal|temporal|spinal",
-    "Liver":     "liver|hepat",
+    "Intestine":   "colon|intestin|gut|ileum|rectum",
+    "Lung":        "lung|airway|bronch",
+    "Skin":        "skin|dermis|epidermis",
+    "Breast":      "breast|mammary",
+    "Kidney":      "kidney|renal",
+    "Brain":       "brain|cortex|cerebell|hippocamp|frontal|temporal|spinal",
+    "Liver":       "liver|hepat",
+    "Pancreas":    "pancrea",
+    "Lymphoid":    "lymph|tonsil|spleen|thymus",
+    "Bone_marrow": "bone marrow|marrow",
+    "Ovary":       "ovar",
 }
 
 VHD_KW = {
-    "Intestine": ["colon", "intestin", "rectum", "crc", "gut"],
-    "Lung":      ["lung", "bronch", "airway", "nsclc"],
-    "Skin":      ["skin", "melanom", "dermis", "epiderm"],
-    "Breast":    ["breast", "mammary"],
-    "Kidney":    ["kidney", "renal"],
-    "Brain":     ["brain", "cortex", "gliom", "gbm"],
-    "Liver":     ["liver", "hepat"],
+    "Intestine":   ["colon", "intestin", "rectum", "crc", "gut"],
+    "Lung":        ["lung", "bronch", "airway", "nsclc"],
+    "Skin":        ["skin", "melanom", "dermis", "epiderm"],
+    "Breast":      ["breast", "mammary"],
+    "Kidney":      ["kidney", "renal"],
+    "Brain":       ["brain", "cortex", "gliom", "gbm"],
+    "Liver":       ["liver", "hepat"],
+    "Pancreas":    ["pancrea"],
+    "Lymphoid":    ["lymph", "tonsil", "spleen"],
+    "Bone_marrow": ["marrow"],
+    "Ovary":       ["ovar"],
 }
 
 

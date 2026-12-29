@@ -14,7 +14,7 @@ import pertpy as pt
 import scanpy as sc
 
 OUT_DIR = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp/per_organ_zinb")
-ORGANS = ["Intestine", "Lung", "Skin", "Breast", "Kidney", "Brain", "Liver"]
+ORGANS = ["Intestine", "Lung", "Skin", "Breast", "Kidney", "Brain", "Pancreas", "Lymphoid", "Bone_marrow", "Ovary"]
 
 summary_rows = []
 for org in ORGANS:
