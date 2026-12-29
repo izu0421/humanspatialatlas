@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Build redesigned 4-panel Cross-Technology Cell-Type Composition figure
+Build 4-panel Cross-Technology Cell-Type Composition figure
 (EDF_CROSS_TECH_COMPOSITION.{png,pdf}):
-  a. Real 2D cross-technology integration UMAP (Intestine: Droplet scRNA + Spatial Atera,
-     Xenium, CosMx on 3,897 shared genes) colored by Technology (left) & Lineage (right).
-  b. Harmonisation workflow schematic (Per-dataset z-scaling -> Shared Reference PCA ->
-     CellHint bidirectional matching -> Study-level Compositional CLR).
-  c. Cell-type Lineage x Organ heatmap (9 organs x 9 lineages, 3,439 samples: 1,176 spatial
-     + 2,263 droplet; ΔCLR = Spatial − Droplet scRNA + Pan-organ median).
+  a. Per-organ scVI integration across 5 organs (Intestine, Lung, Skin, Breast, Kidney)
+     combining canonical HCA organ atlases with ALL Xenium samples (targeted + 5K),
+     Visium HD segmented cells, and Atera WTA (batch=platform, gene-batch dispersion,
+     cat=[donor_id, study_id], cont=[z-log n_genes_by_counts], zero cell-type capping).
+  b. Per-organ Milo differential abundance (pertpy/edgeR, ~ modality) overlaid directly
+     on each organ's scVI UMAP (Red = Spatial enriched, Blue = HCA scRNA enriched).
+  c. Pan-organ Cell-type Lineage x Organ capture bias heatmap (9 organs x 9 lineages,
+     3,439 samples: 1,176 spatial + 2,263 droplet; ΔCLR = Spatial − Droplet scRNA).
   d. Every fine cell type forest plot (all 27 harmonised PANGEA Level 1 cell types across
      136 spatial studies vs 81 droplet studies; median ΔCLR + 95% bootstrap CI).
 """
@@ -18,7 +20,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.gridspec as gridspec
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
@@ -33,6 +34,7 @@ plt.rcParams.update({
 })
 
 BASE = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp")
+P4 = BASE / "per_organ_4tech"
 OUT = Path("/data/yzy21/yy/space_agent/hsa/manuscript/figures")
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -41,13 +43,24 @@ MUT = "#5A6070"
 GRID = "#ECEEF2"
 C_SP = "#B23A48"   # Crimson = Spatial higher
 C_DR = "#3B6FA0"   # Cobalt = Droplet higher
-C_TEAL = "#2A8C82"
-C_PURP = "#6B4E9B"
-C_GOLD = "#C98A2E"
 
-# Load all precomputed tables
-u_df = pd.read_parquet(BASE / "panatlas_integration_umap.parquet")
-milo_df = pd.read_csv(BASE / "milo_nhoods.csv")
+ORGANS_5 = [
+    ("Intestine", "HCA Gut Atlas"),
+    ("Lung",      "HLCA (Sikkema)"),
+    ("Skin",      "HCA Skin Atlas"),
+    ("Breast",    "HBCA (Reed/Kumar)"),
+    ("Kidney",    "KPMP Kidney"),
+]
+
+PLAT_PAL = {
+    "HCA scRNA":         "#3B6FA0",
+    "Xenium 5K":         "#2A8C82",
+    "Xenium (targeted)": "#78C2AD",
+    "Visium HD (cells)": "#6B4E9B",
+    "Atera":             "#B23A48",
+}
+
+# Load pan-organ tables for Panels c & d
 df_dc = pd.read_csv(BASE / "panorgan_dclr_summary.csv")
 df_raw = pd.read_csv(BASE / "panorgan_cross_tech_samples.csv")
 df_cxg = pd.read_csv(BASE / "cross_tech_harmonised_samples.csv")
@@ -57,32 +70,10 @@ df_raw = df_raw[~((df_raw["organ"] == "Kidney") & (df_raw["modality"].str.starts
 df_raw = pd.concat([df_raw, kid_d], ignore_index=True)
 
 df_for = pd.read_csv(BASE / "panorgan_fine_celltypes_forest.csv")
-df_for = df_for.sort_values("delta_clr", ascending=True).reset_index(drop=True)  # bottom=Droplet, top=Spatial
+df_for = df_for.sort_values("delta_clr", ascending=True).reset_index(drop=True)
 
 ORG_ORD = ["Lung", "Brain", "Intestine", "Kidney", "Skin", "Breast", "Liver", "Pancreas", "Bone marrow"]
 ALL_LINS = ["Epithelial", "Fibroblast", "Mural/Muscle", "Endothelial", "T/NK", "B/Plasma", "Myeloid/Heme", "Neuron", "Glia"]
-
-LIN_PAL = {
-    "Epithelial":   "#E8B84B",
-    "Fibroblast":   "#59A14F",
-    "Mural/Muscle": "#9C755F",
-    "Endothelial":  "#76B7B2",
-    "T/NK":         "#E15759",
-    "B/Plasma":     "#F28E2B",
-    "Myeloid":      "#4E79A7",
-    "Neuron":       "#B07AA1",
-    "Glia":         "#BAB0AC",
-    "Other":        "#CBD0DA",
-}
-
-TECH_PAL = {
-    "Droplet scRNA": "#3B6FA0",
-    "Xenium":        "#2A8C82",
-    "CosMx":         "#E08E2B",
-    "Stereo-seq":    "#6B4E9B",
-    "Atera":         "#B23A48",
-    "Slide-seq":     "#59A14F",
-}
 
 
 def pstars(p):
@@ -93,133 +84,82 @@ def pstars(p):
     return ""
 
 
-# ── Build Figure (2 rows x 2 columns: Top = a, b; Bottom = c, d) ───────────
-fig = plt.figure(figsize=(18.0, 12.8), dpi=300)
-outer = gridspec.GridSpec(2, 1, height_ratios=[0.84, 1.38], hspace=0.28, figure=fig,
-                          left=0.055, right=0.985, top=0.955, bottom=0.055)
+# ── Build 3-row Figure: Row 1 = a (5-organ scVI), Row 2 = b (5-organ Milo DA), Row 3 = c & d ──
+fig = plt.figure(figsize=(18.4, 15.0), dpi=300)
+outer = gridspec.GridSpec(
+    3, 1, height_ratios=[0.74, 0.74, 1.30], hspace=0.26, figure=fig,
+    left=0.055, right=0.955, top=0.945, bottom=0.048,
+)
 
-# ── ROW 1: Panel a (scVI Integration + Milo DA) + Panel b (CellHint Workflow) ─
-row1 = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.44, 0.94], wspace=0.14, subplot_spec=outer[0])
+# ── ROW 1 & ROW 2: 5-organ scVI integration (a) + Milo DA (b) ───────────────
+row_a = gridspec.GridSpecFromSubplotSpec(1, 5, wspace=0.10, subplot_spec=outer[0])
+row_b = gridspec.GridSpecFromSubplotSpec(1, 5, wspace=0.10, subplot_spec=outer[1])
 
-# Panel a: 3 side-by-side UMAPs (Technology | Harmonised Lineage | Milo DA)
-a_gs = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[1.0, 1.0, 1.08], wspace=0.07, subplot_spec=row1[0])
-ax_a1 = fig.add_subplot(a_gs[0])
-ax_a2 = fig.add_subplot(a_gs[1])
-ax_a3 = fig.add_subplot(a_gs[2])
+rng = np.random.default_rng(0)
+sc_milo_last = None
 
-rng_u = np.random.default_rng(0)
-perm = rng_u.permutation(len(u_df))
-u_shuf = u_df.iloc[perm].reset_index(drop=True)
+for ci, (org, hca_lbl) in enumerate(ORGANS_5):
+    u = pd.read_parquet(P4 / f"{org.lower()}_scvi_umap.parquet")
+    m = pd.read_csv(P4 / f"{org.lower()}_milo_nhoods.csv")
+    fdr_col = "SpatialFDR" if "SpatialFDR" in m.columns else "FDR"
+    sig = m[m[fdr_col] < 0.05].copy()
+    ns = m[m[fdr_col] >= 0.05]
+    sig = sig.reindex(sig["logFC"].abs().sort_values().index)
 
-for tech, col in TECH_PAL.items():
-    m = u_shuf["platform"] == tech
-    if m.any():
-        ax_a1.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=0.38, color=col, alpha=0.45, linewidths=0, rasterized=True, label=tech)
-ax_a1.set_xticks([]); ax_a1.set_yticks([])
-ax_a1.set_xlabel("UMAP 1", fontsize=6.2, color=MUT); ax_a1.set_ylabel("UMAP 2", fontsize=6.2, color=MUT)
-ax_a1.set_title(f"scVI integration ({len(u_df)/1000:.1f}K cells)", fontsize=7.0, fontweight="bold", color=INK, loc="left", pad=5)
-leg_a1 = [Line2D([], [], ls="", marker="o", color=c, ms=3.4, label=t) for t, c in TECH_PAL.items()]
-ax_a1.legend(handles=leg_a1, loc="lower left", ncol=2, frameon=True, facecolor="white", edgecolor="#D8DCE4",
-             fontsize=4.7, handletextpad=0.12, columnspacing=0.42, borderpad=0.24)
-for sp in ax_a1.spines.values():
-    sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
-ax_a1.text(-0.14, 1.07, "a", transform=ax_a1.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+    u_sh = u.iloc[rng.permutation(len(u))]
 
-show_lins_u = ["Epithelial", "Fibroblast", "Mural/Muscle", "Endothelial", "T/NK", "B/Plasma", "Myeloid", "Neuron", "Glia"]
-for lin in show_lins_u:
-    m = u_shuf["lineage"] == lin
-    if m.any():
-        ax_a2.scatter(u_shuf.loc[m, "umap1"], u_shuf.loc[m, "umap2"], s=0.38, color=LIN_PAL[lin], alpha=0.52, linewidths=0, rasterized=True)
-ax_a2.set_xticks([]); ax_a2.set_yticks([])
-ax_a2.set_xlabel("UMAP 1", fontsize=6.2, color=MUT)
-ax_a2.set_title("Harmonised lineages (9 organs)", fontsize=7.0, fontweight="bold", color=INK, loc="left", pad=5)
-leg_a2 = [Line2D([], [], ls="", marker="o", color=LIN_PAL[l], ms=3.4, label=l) for l in show_lins_u]
-ax_a2.legend(handles=leg_a2, loc="lower left", ncol=3, frameon=True, facecolor="white", edgecolor="#D8DCE4",
-             fontsize=4.5, handletextpad=0.10, columnspacing=0.36, borderpad=0.22)
-for sp in ax_a2.spines.values():
-    sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
+    # Panel a: scVI integration by platform
+    ax_a = fig.add_subplot(row_a[ci])
+    for plat, col in PLAT_PAL.items():
+        mask = u_sh["platform"] == plat
+        if mask.any():
+            ax_a.scatter(u_sh.loc[mask, "umap1"], u_sh.loc[mask, "umap2"],
+                         s=0.35, color=col, alpha=0.45, lw=0, rasterized=True)
+    ax_a.set_xticks([]); ax_a.set_yticks([])
+    n_sp_sec = int(u[u["modality"] == "HSA Spatial"]["donor_id"].nunique())
+    ax_a.set_title(f"{org} — {hca_lbl}\n({len(u)/1000:.1f}K cells · {n_sp_sec} spatial sec.)",
+                   fontsize=7.2, fontweight="bold", color=INK, pad=4)
+    for sp in ax_a.spines.values():
+        sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
+    if ci == 0:
+        ax_a.set_ylabel("scVI UMAP 2\n(batch=platform, gene-batch)", fontsize=6.6, fontweight="bold", color=INK)
+        ax_a.text(-0.18, 1.14, "a", transform=ax_a.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel a3: Milo differential abundance (edgeR, ~ organ + modality) on scVI UMAP
-ax_a3.scatter(u_shuf["umap1"], u_shuf["umap2"], s=0.25, color="#E4E7EE", alpha=0.45, linewidths=0, rasterized=True, zorder=1)
-fdr_col = "SpatialFDR" if "SpatialFDR" in milo_df.columns else "FDR"
-ns_m = milo_df[milo_df[fdr_col] >= 0.05]
-sig_m = milo_df[milo_df[fdr_col] < 0.05].copy()
-sig_m = sig_m.reindex(sig_m["logFC"].abs().sort_values().index)  # draw strongest logFC on top
+    # Panel b: Milo DA (edgeR, ~ modality)
+    ax_b = fig.add_subplot(row_b[ci])
+    ax_b.scatter(u_sh["umap1"], u_sh["umap2"], s=0.22, color="#E4E7EE", alpha=0.42, lw=0, rasterized=True, zorder=1)
+    sz = lambda s: np.clip(s * 0.14, 4.5, 28.0)
+    ax_b.scatter(ns["umap1"], ns["umap2"], s=sz(ns["nhood_size"]),
+                 facecolor="#D8DCE4", edgecolor="#9AA2B2", lw=0.25, alpha=0.42, zorder=2)
+    sc_m = ax_b.scatter(sig["umap1"], sig["umap2"], s=sz(sig["nhood_size"]),
+                        c=np.clip(sig["logFC"], -5.0, 5.0), cmap=plt.cm.RdBu_r, vmin=-5.0, vmax=5.0,
+                        edgecolor="#222630", lw=0.22, alpha=0.88, zorder=3)
+    sc_milo_last = sc_m
+    ax_b.set_xticks([]); ax_b.set_yticks([])
+    ax_b.set_xlabel("UMAP 1", fontsize=6.0, color=MUT)
+    ax_b.set_title(f"Milo DA: {len(sig)}/{len(m)} nhoods (SpatialFDR < 0.05)", fontsize=6.6, color=MUT, pad=4)
+    for sp in ax_b.spines.values():
+        sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
+    if ci == 0:
+        ax_b.set_ylabel("Milo DA (edgeR)\nRed=Spatial, Blue=HCA", fontsize=6.6, fontweight="bold", color=INK)
+        ax_b.text(-0.18, 1.09, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-sz_scale = lambda s: np.clip(s * 0.14, 5.0, 32.0)
-ax_a3.scatter(ns_m["umap1"], ns_m["umap2"], s=sz_scale(ns_m["nhood_size"]),
-              facecolor="#D8DCE4", edgecolor="#9AA2B2", lw=0.3, alpha=0.45, zorder=2)
-sc_milo = ax_a3.scatter(sig_m["umap1"], sig_m["umap2"], s=sz_scale(sig_m["nhood_size"]),
-                        c=np.clip(sig_m["logFC"], -3.5, 3.5), cmap=plt.cm.RdBu_r, vmin=-3.5, vmax=3.5,
-                        edgecolor="#222630", lw=0.28, alpha=0.90, zorder=3)
-ax_a3.set_xticks([]); ax_a3.set_yticks([])
-ax_a3.set_xlabel("UMAP 1", fontsize=6.2, color=MUT)
-ax_a3.set_title(f"Milo DA ({len(sig_m)}/{len(milo_df)} nhoods, FDR<0.05)", fontsize=6.9, fontweight="bold", color=INK, loc="left", pad=5)
-for sp in ax_a3.spines.values():
-    sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
-cb_m = plt.colorbar(sc_milo, ax=ax_a3, fraction=0.046, pad=0.025)
-cb_m.set_label("Milo logFC (Red=Spatial, Blue=Droplet)", fontsize=5.3, color=INK)
-cb_m.ax.tick_params(labelsize=5.0)
-ax_a3.text(0.03, 0.03, "Grey = NS · size = nhood N", transform=ax_a3.transAxes,
-           fontsize=4.7, color=MUT, ha="left", va="bottom",
-           bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#D8DCE4", lw=0.5, alpha=0.9))
+# Shared platform legend at very top
+leg_handles = [Line2D([], [], ls="", marker="o", color=c, ms=4.8, label=p) for p, c in PLAT_PAL.items()]
+fig.legend(handles=leg_handles, loc="upper center", bbox_to_anchor=(0.505, 0.992), ncol=5,
+           frameon=True, facecolor="white", edgecolor="#D8DCE4", fontsize=7.4, handletextpad=0.28, columnspacing=1.3)
 
-# Panel b: Clean CellHint & Cross-Technology Harmonisation Workflow schematic
-ax_b = fig.add_subplot(row1[1])
-ax_b.set_xlim(0, 10.15); ax_b.set_ylim(-0.05, 6.2)
-ax_b.axis("off")
-ax_b.set_title("CellHint & shared-PCA harmonisation workflow (zero label-taxonomy bias)", fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=5)
-ax_b.text(-0.04, 1.07, "b", transform=ax_b.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
+# Shared Milo colorbar on right of Row 2
+cax_m = fig.add_axes([0.962, 0.485, 0.0095, 0.195])
+cb_m = fig.colorbar(sc_milo_last, cax=cax_m)
+cb_m.set_label("Milo logFC (Red=Spatial, Blue=HCA)", fontsize=6.5, color=INK)
+cb_m.ax.tick_params(labelsize=5.8)
 
-def _box(ax, x, y, w, h, title, body, fc, ec, title_col=INK):
-    p = mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.14,rounding_size=0.18",
-                                facecolor=fc, edgecolor=ec, lw=1.15, zorder=2)
-    ax.add_patch(p)
-    ax.text(x + w/2, y + h - 0.34, title, ha="center", va="top", fontsize=6.7, fontweight="bold", color=title_col, zorder=3)
-    ax.text(x + w/2, y + h/2 - 0.24, body, ha="center", va="center", fontsize=5.8, color=INK, linespacing=1.28, zorder=3)
+# ── ROW 3: Panel c (Lineage x Organ Heatmap) + Panel d (27 Cell Types Forest Plot) ──
+row3 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[0.16, 1.18, 1.14], wspace=0.34, subplot_spec=outer[2])
+ax_c = fig.add_subplot(row3[1])
+ax_d = fig.add_subplot(row3[2])
 
-# Step 1 (two stacked input boxes on left)
-_box(ax_b, 0.15, 3.55, 2.25, 2.15, "HSA Spatial (in situ)",
-     "1,182 single-cell sections\n149 studies, 9 organs\nXenium · CosMx · MERFISH\nSlide-seq · Stereo-seq · Atera",
-     "#FDF4F5", C_SP, C_SP)
-_box(ax_b, 0.15, 0.65, 2.25, 2.15, "Droplet Atlases",
-     "2,263 primary adult samples\n21.6M cells (scBaseCount,\nPANGEA & CELLxGENE)\nscRNA-seq & snRNA-seq",
-     "#F2F6FB", C_DR, C_DR)
-
-# Step 2 (Scale + Shared PCA)
-_box(ax_b, 2.95, 1.55, 2.05, 3.20, "1. Platform Alignment",
-     "Shared gene intersection\n\nIndependent per-dataset\nz-scaling (removes\nplatform count shift)\n\nProjection onto matched\nreference PCA (25 PCs)",
-     "#F7F8FA", "#7C8698", INK)
-
-# Step 3 (CellHint Bidirectional Harmonisation)
-_box(ax_b, 5.55, 1.55, 2.05, 3.20, "2. CellHint Matching",
-     "Bidirectional cell-to-type\ncosine distances:\n• '=' 1-to-1 match\n• '∈' fine-to-coarse subset\n• '∩' flag misannotations\n\nUnified 27 fine types\n& 9 major lineages",
-     "#F2FAF8", C_TEAL, C_TEAL)
-
-# Step 4 (Compositional CLR Test)
-_box(ax_b, 8.10, 1.55, 1.78, 3.20, "3. Compositional CLR",
-     "Study-level proportions\n(no cell-pooling bias)\n\nCLR transform removes\nsum-to-1 distortion\n\nΔCLR = Spatial − Droplet\n+ 95% bootstrap CI",
-     "#F8F5FC", C_PURP, C_PURP)
-
-# Arrows connecting workflow boxes
-arr_kw = dict(arrowstyle="-|>,head_width=0.22,head_length=0.28", color="#5A6070", lw=1.1, zorder=4)
-ax_b.annotate("", xy=(2.90, 3.85), xytext=(2.45, 4.45), arrowprops=arr_kw)
-ax_b.annotate("", xy=(2.90, 2.45), xytext=(2.45, 1.75), arrowprops=arr_kw)
-ax_b.annotate("", xy=(5.50, 3.15), xytext=(5.05, 3.15), arrowprops=arr_kw)
-ax_b.annotate("", xy=(8.05, 3.15), xytext=(7.65, 3.15), arrowprops=arr_kw)
-
-# Bottom validation strip inside Panel b (2-line wrapped, zero clipping)
-ax_b.text(5.05, 0.22,
-          "Validated on 11 benchmark sections (Atera & Xenium 5K): CellHint per-dataset scaled PCA lifts\ncross-platform lineage accuracy from 18–74% to 70–86% (76–96% at conf ≥ 0.8) & flags CellTypist errors.",
-          ha="center", va="center", fontsize=5.55, style="italic", color=MUT, linespacing=1.22,
-          bbox=dict(boxstyle="round,pad=0.26", facecolor="#F8F9FB", edgecolor="#D8DCE4", lw=0.7))
-
-# ── ROW 2: Panel c (Lineage x Organ Heatmap) + Panel d (Every Cell Type Forest Plot) ──
-row2 = gridspec.GridSpecFromSubplotSpec(1, 3, width_ratios=[0.18, 1.18, 1.12], wspace=0.34, subplot_spec=outer[1])
-ax_c = fig.add_subplot(row2[1])
-ax_d = fig.add_subplot(row2[2])
-
-# Panel c: Lineage x Organ ΔCLR heatmap (9 organs x 9 lineages + Pan-organ median)
 sc_dc = df_dc[df_dc["dplat"] == "Droplet scRNA"]
 mat_c = np.full((len(ORG_ORD) + 1, len(ALL_LINS)), np.nan)
 pmat_c = np.full((len(ORG_ORD) + 1, len(ALL_LINS)), np.nan)
@@ -261,7 +201,8 @@ ax_c.set_xticklabels(ALL_LINS, fontsize=6.6, fontweight="bold", rotation=26, ha=
 ax_c.set_yticks(np.arange(len(row_lbls_c)))
 ax_c.set_yticklabels(row_lbls_c, fontsize=6.5, color=INK)
 ax_c.get_yticklabels()[-1].set_fontweight("bold")
-ax_c.set_title("Lineage × Organ capture bias (ΔCLR = Spatial − Droplet scRNA; 3,439 samples)", fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=8)
+ax_c.set_title("Lineage × Organ capture bias (ΔCLR = Spatial − Droplet scRNA; 3,439 samples)",
+               fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=8)
 for sp in ax_c.spines.values():
     sp.set_edgecolor("#D0D4DD"); sp.set_linewidth(0.7)
 
@@ -270,7 +211,7 @@ cb_c.set_label("ΔCLR (Red = Spatial higher, Blue = Droplet higher)", fontsize=6
 cb_c.ax.tick_params(labelsize=5.8)
 ax_c.text(-0.28, 1.05, "c", transform=ax_c.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
 
-# Panel d: Every fine cell type forest plot (all 27 cell types, median ΔCLR + 95% bootstrap CI)
+# Panel d: Every fine cell type forest plot
 ax_d.axvline(0, color=INK, lw=0.95, ls="--", zorder=2)
 ax_d.axvspan(0, 3.6, color="#FDF6F6", alpha=0.65, zorder=0)
 ax_d.axvspan(-3.6, 0, color="#F4F8FD", alpha=0.65, zorder=0)
@@ -279,10 +220,7 @@ yf = np.arange(len(df_for))
 for yi, (_, r) in zip(yf, df_for.iterrows()):
     est, lo, hi, pv = float(r["delta_clr"]), float(r["ci_lo"]), float(r["ci_hi"]), float(r["pval"])
     sig = pv < 0.05
-    if est > 0:
-        col = C_SP if sig else "#D48891"
-    else:
-        col = C_DR if sig else "#8AA7C7"
+    col = (C_SP if sig else "#D48891") if est > 0 else (C_DR if sig else "#8AA7C7")
     ax_d.plot([lo, hi], [yi, yi], color=col, lw=1.45, zorder=3)
     ax_d.scatter([est], [yi], s=32 if sig else 20, color=col, edgecolor="white", lw=0.5, zorder=4)
     st = pstars(pv)
@@ -300,7 +238,8 @@ ax_d.set_ylim(-0.9, len(df_for) + 0.6)
 ax_d.text(-3.70, len(df_for) + 0.15, "← Captured more by Droplet scRNA", ha="left", va="center", fontsize=6.2, fontweight="bold", color=C_DR)
 ax_d.text(3.20,  len(df_for) + 0.15, "Captured more by Spatial →", ha="right", va="center", fontsize=6.2, fontweight="bold", color=C_SP)
 ax_d.set_xlabel("Pan-dataset ΔCLR (Spatial − Droplet scRNA; median & 95% bootstrap CI)", fontsize=7.0, color=INK)
-ax_d.set_title("Every cell type: Spatial vs Droplet capture across 9 organs (27 cell types)", fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=8)
+ax_d.set_title("Every cell type: Spatial vs Droplet capture across 9 organs (27 cell types)",
+               fontsize=7.9, fontweight="bold", color=INK, loc="left", pad=8)
 ax_d.spines["top"].set_visible(False); ax_d.spines["right"].set_visible(False)
 ax_d.grid(axis="x", color=GRID, lw=0.5); ax_d.set_axisbelow(True)
 ax_d.text(-0.26, 1.05, "d", transform=ax_d.transAxes, fontsize=14, fontweight="bold", va="bottom", ha="left", color=INK)
@@ -308,4 +247,4 @@ ax_d.text(-0.26, 1.05, "d", transform=ax_d.transAxes, fontsize=14, fontweight="b
 for ext in ("png", "pdf"):
     fig.savefig(OUT / f"EDF_CROSS_TECH_COMPOSITION.{ext}", dpi=300 if ext == "png" else None)
 plt.close(fig)
-print(f"Saved redesigned 4-panel {OUT}/EDF_CROSS_TECH_COMPOSITION.{{png,pdf}}")
+print(f"Saved 5-organ HCA + All-Xenium EDF 14 -> {OUT}/EDF_CROSS_TECH_COMPOSITION.{{png,pdf}}")
