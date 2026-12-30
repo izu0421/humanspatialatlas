@@ -34,8 +34,17 @@ BASE = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp")
 CORAL = BASE / "per_organ_zinb_coral"
 OUT = Path("/data/yzy21/yy/space_agent/hsa/manuscript/figures")
 
-# Load existing FIG1.png
-fig1_top = mpimg.imread("/data/yzy21/yy/space_agent/hsa/manuscript/figures/FIG1_latest_8439.png")
+# Load latest FIG1.png (8,439 samples) and trim outer whitespace cleanly
+fig1_raw = mpimg.imread("/data/yzy21/yy/space_agent/hsa/manuscript/figures/FIG1_latest_8439.png")
+if fig1_raw.ndim == 3:
+    nonwhite = np.any(fig1_raw[:, :, :3] < 0.985, axis=2)
+else:
+    nonwhite = fig1_raw < 0.985
+ys = np.where(nonwhite.any(axis=1))[0]
+xs = np.where(nonwhite.any(axis=0))[0]
+pad_px = 12
+fig1_top = fig1_raw[max(0, ys[0]-pad_px):min(fig1_raw.shape[0], ys[-1]+pad_px),
+                    max(0, xs[0]-pad_px):min(fig1_raw.shape[1], xs[-1]+pad_px)]
 h_top, w_top = fig1_top.shape[:2]
 aspect_top = h_top / w_top
 
@@ -65,21 +74,21 @@ LIN_PAL = {
     "Plasma cell": "#D97706", "Myeloid / Heme": "#4E79A7", "Glia": "#8C6BB1",
 }
 
-fig_w = 13.4
-top_h = fig_w * aspect_top
-bot_h = 4.05
-fig = plt.figure(figsize=(fig_w, top_h + bot_h + 0.45), dpi=250)
-outer = gridspec.GridSpec(2, 1, height_ratios=[top_h, bot_h], hspace=0.055, figure=fig,
-                          left=0.035, right=0.985, top=0.992, bottom=0.032)
+fig_w = 14.2
+top_h = fig_w * aspect_top * 0.88  # gentle vertical tightening while keeping crisp legibility
+bot_h = 3.15
+fig = plt.figure(figsize=(fig_w, top_h + bot_h + 0.25), dpi=300)
+outer = gridspec.GridSpec(2, 1, height_ratios=[top_h, bot_h], hspace=0.032, figure=fig,
+                          left=0.032, right=0.988, top=0.994, bottom=0.028)
 
-# Top: existing Panels a-d
+# Top: existing Panels a-d (exact aspect preserved inside tight box)
 ax_top = fig.add_subplot(outer[0])
-ax_top.imshow(fig1_top)
+ax_top.imshow(fig1_top, aspect="equal")
 ax_top.axis("off")
 
-# Bottom: Panel e (2 tight UMAPs) + generous gap + Panel f (Pan-atlas Milo beeswarm)
-bot_outer = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.12, 1.0], wspace=0.28, subplot_spec=outer[1])
-e_gs = gridspec.GridSpecFromSubplotSpec(1, 2, wspace=0.09, subplot_spec=bot_outer[0])
+# Bottom: Panel e (2 tight UMAPs) + clean gap + Panel f (Pan-atlas Milo beeswarm)
+bot_outer = gridspec.GridSpecFromSubplotSpec(1, 2, width_ratios=[1.08, 1.04], wspace=0.25, subplot_spec=outer[1])
+e_gs = gridspec.GridSpecFromSubplotSpec(1, 2, wspace=0.07, subplot_spec=bot_outer[0])
 ax_e1 = fig.add_subplot(e_gs[0])
 ax_e2 = fig.add_subplot(e_gs[1])
 ax_f  = fig.add_subplot(bot_outer[1])
@@ -157,6 +166,7 @@ ax_f.legend(handles=[
 ], loc="upper left", bbox_to_anchor=(0.0, 1.06), ncol=4, frameon=False, fontsize=5.6, handletextpad=0.15, columnspacing=0.55)
 ax_f.text(-0.34, 1.09, "f", transform=ax_f.transAxes, fontsize=14, fontweight="bold", color=INK)
 
-fig.savefig(OUT / "FIG1_with_milo.png", dpi=250)
+for ext in ("png", "pdf"):
+    fig.savefig(OUT / f"FIG1_with_milo.{ext}", dpi=300 if ext == "png" else None)
 plt.close(fig)
-print(f"Saved {OUT}/FIG1_with_milo.png")
+print(f"Saved {OUT}/FIG1_with_milo.{{png,pdf}} ({fig_w:.1f} x {top_h + bot_h + 0.25:.1f} in, aspect={(top_h+bot_h+0.25)/fig_w:.2f})")
