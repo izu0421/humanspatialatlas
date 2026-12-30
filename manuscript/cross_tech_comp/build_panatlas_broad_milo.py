@@ -25,7 +25,7 @@ plt.rcParams.update({
     "ps.fonttype": 42,
 })
 
-DIR = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp/per_organ_zinb")
+DIR = Path("/data/yzy21/yy/space_agent/hsa/manuscript/cross_tech_comp/per_organ_zinb_coral")
 OUT = Path("/data/yzy21/yy/space_agent/hsa/manuscript/figures")
 OUT.mkdir(parents=True, exist_ok=True)
 

@@ -1,0 +1,11 @@
+lineage,n_nhoods,n_organs,median_logFC,pct_sig_spatial,pct_sig_droplet
+Endothelial,732,9,1.15,29.6,3.7
+Myeloid / Heme,1316,9,1.04,27.1,5.5
+Epithelial,2982,7,0.52,24.2,3.2
+Plasma cell,211,7,0.38,22.7,3.8
+Fibroblast / Stroma,1668,9,0.34,26.1,6.8
+B cell,631,7,0.08,12.8,1.9
+T / NK / ILC,1814,10,-0.41,15.9,11.0
+Glia,801,4,-0.66,17.4,6.1
+Mural / Smooth muscle,276,6,-0.91,20.3,20.3
+Neuron,304,2,-1.56,11.2,27.3

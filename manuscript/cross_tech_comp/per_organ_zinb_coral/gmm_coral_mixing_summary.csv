@@ -1,0 +1,11 @@
+organ,mix20_before,mix20_after,med_after
+Intestine,58.2,72.2,0.3
+Lung,46.8,70.6,0.33
+Kidney,40.4,64.8,0.37
+Breast,36.0,63.0,0.27
+Skin,17.5,39.9,0.13
+Brain,41.1,57.5,0.27
+Lymphoid,46.7,69.2,0.4
+Bone_marrow,35.8,66.7,0.37
+Ovary,37.8,70.3,0.33
+Pancreas,17.7,54.3,0.23
