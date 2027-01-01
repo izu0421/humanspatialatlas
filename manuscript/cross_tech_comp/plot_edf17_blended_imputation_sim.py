@@ -184,16 +184,16 @@ def draw_annotated_equations(ax):
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
-    ax.set_title("a   Term-by-term intuition for HCA k-NN imputation & Empirical-Bayes adaptive blending",
-                 loc="left", fontweight="bold", pad=6, color=C_INK, fontsize=10.2)
+    ax.set_title("a   Term-by-term intuition for ISS-Patcher k-NN imputation & Empirical-Bayes adaptive blending",
+                 loc="left", fontweight="bold", pad=6, color=C_INK, fontsize=10.0)
 
     # Outer card
     ax.add_patch(FancyBboxPatch((0.0, 0.01), 1.0, 0.96, boxstyle="round,pad=0.012,rounding_size=0.025",
                                 facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=1.0))
 
-    # --- STEP 1: HCA k-NN Imputation ---
-    ax.text(0.02, 0.90, "Step 1 — Reference-guided k-NN denoising (zero spatial spillover)",
-            fontsize=8.6, fontweight="bold", color=C_IMP, va="center")
+    # --- STEP 1: ISS-Patcher HCA k-NN Imputation ---
+    ax.text(0.02, 0.90, "Step 1 — ISS-Patcher-style reference k-NN imputation (Teichlab/iss_patcher; zero spillover)",
+            fontsize=8.4, fontweight="bold", color=C_IMP, va="center")
     # Equation 1 centered cleanly at y = 0.72
     ax.text(0.04, 0.72, r"$\tilde{x}_{i,g}^{\mathrm{imp}}$", fontsize=13.5, fontweight="bold", color=C_IMP, va="center")
     ax.text(0.115, 0.72, r"$=$", fontsize=13.0, color=C_INK, va="center")
@@ -221,8 +221,8 @@ def draw_annotated_equations(ax):
     ax.plot([0.02, 0.98], [0.46, 0.46], color="#E2E8F0", lw=0.9)
 
     # --- STEP 2: Empirical-Bayes Adaptive Blending ---
-    ax.text(0.02, 0.41, "Step 2 — Empirical-Bayes adaptive blend (inverse-variance minimum-MSE shrinkage)",
-            fontsize=8.6, fontweight="bold", color=C_BLEND, va="center")
+    ax.text(0.02, 0.41, "Step 2 — Empirical-Bayes adaptive blending (plug-in minimum-MSE shrinkage over any imputer)",
+            fontsize=8.4, fontweight="bold", color=C_BLEND, va="center")
     # Equation 2 at y = 0.26
     ax.text(0.04, 0.26, r"$z_{i,g}^{\mathrm{blend}}$", fontsize=13.5, fontweight="bold", color=C_BLEND, va="center")
     ax.text(0.12, 0.26, r"$=$", fontsize=13.0, color=C_INK, va="center")

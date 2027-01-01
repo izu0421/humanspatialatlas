@@ -61,10 +61,10 @@ def main():
     # =========================================================================
     ax_a = fig.add_subplot(gs[0, 0])
     m_meta = [
-        ("Ours (SVD+kNN)", C_OURS,  "D", "Ours (SVD+kNN)\n1.1 s CPU",        (0.008,  0.0018)),
-        ("SpaGE",          C_SPAGE, "o", "SpaGE\n1.7 s CPU",                 (-0.025, -0.0052)),
-        ("Tangram",        C_TANG,  "s", "Tangram\n2.4 s H100",              (0.007,  0.0012)),
-        ("PASTA",          C_PASTA, "^", "PASTA\n57.6 s H100",               (0.008, -0.0038)),
+        ("Ours (SVD+kNN)", C_OURS,  "D", "ISS-Patcher (SVD+kNN)\n1.1 s CPU",  (0.008,  0.0018)),
+        ("SpaGE",          C_SPAGE, "o", "SpaGE\n1.7 s CPU",                  (-0.025, -0.0052)),
+        ("Tangram",        C_TANG,  "s", "Tangram\n2.4 s H100",               (0.007,  0.0012)),
+        ("PASTA",          C_PASTA, "^", "PASTA\n57.6 s H100",                (0.008, -0.0038)),
     ]
 
     ax_a.axhline(summ.loc["Raw measured", "med_auc_all"], color=C_RAW, ls="--", lw=1.2, zorder=1,
@@ -105,7 +105,7 @@ def main():
     # =========================================================================
     ax_b = fig.add_subplot(gs[0, 1])
     base_methods = ["Ours (SVD+kNN)", "SpaGE", "Tangram", "PASTA"]
-    short_names  = ["Ours\n(SVD+kNN)", "SpaGE", "Tangram", "PASTA"]
+    short_names  = ["ISS-Patcher\n(SVD+kNN)", "SpaGE", "Tangram", "PASTA"]
     cols_b       = [C_OURS, C_SPAGE, C_TANG, C_PASTA]
     x_b = np.arange(len(base_methods))
     w_b = 0.34
@@ -129,8 +129,8 @@ def main():
     ax_b.set_xticklabels(short_names, fontweight="bold", fontsize=8.6)
     ax_b.set_ylim(0.30, 0.465)
     ax_b.set_ylabel("Spearman ρ vs TRUE full-depth Atera SpatialDM\n(after 10% UMI binomial downsampling)", fontweight="bold")
-    ax_b.set_title("b   Empirical-Bayes blending improves ground-truth fidelity across 4/4 methods",
-                   loc="left", fontweight="bold", pad=8, color=C_INK)
+    ax_b.set_title("b   Empirical-Bayes blending improves 4/4 imputers on full-depth recovery",
+                   loc="left", fontweight="bold", pad=8, color=C_INK, fontsize=9.6)
     ax_b.legend(frameon=True, facecolor="white", edgecolor="#DDDDDD", loc="upper left", fontsize=7.6)
     ax_b.grid(axis="y", alpha=0.22, lw=0.6)
     ax_b.set_axisbelow(True)
@@ -142,7 +142,7 @@ def main():
     c_methods = ["Raw measured", "Ours (SVD+kNN)", "Ours (SVD+kNN) + EB Blend",
                  "SpaGE", "SpaGE + EB Blend", "Tangram", "Tangram + EB Blend",
                  "PASTA", "PASTA + EB Blend"]
-    c_labels  = ["Raw", "Ours\n(imp)", "Ours\n+EB", "SpaGE\n(imp)", "SpaGE\n+EB",
+    c_labels  = ["Raw", "ISS-P.\n(imp)", "ISS-P.\n+EB", "SpaGE\n(imp)", "SpaGE\n+EB",
                  "Tangram\n(imp)", "Tangram\n+EB", "PASTA\n(imp)", "PASTA\n+EB"]
     x_c = np.arange(len(c_methods))
     w_c = 0.36
@@ -179,7 +179,7 @@ def main():
     ax_d = fig.add_subplot(gs[1, 1])
     rt_methods = ["PASTA", "Tangram", "SpaGE", "Ours (SVD+kNN)"]
     rt_labels  = ["PASTA\n(H100 GPU, O(N_sc·N_sp))", "Tangram\n(H100 GPU, O(N_sc·N_sp))",
-                  "SpaGE\n(CPU, O(N))", "Ours: SVD+kNN + EB\n(CPU, O(N))"]
+                  "SpaGE\n(CPU, O(N))", "ISS-Patcher (SVD+kNN) + EB\n(CPU, O(N))"]
     rt_cols    = [C_PASTA, C_TANG, C_SPAGE, C_OURS]
     rt_vals    = [summ.loc[m, "med_runtime_s"] for m in rt_methods]
     y_d = np.arange(len(rt_methods))
